@@ -1,6 +1,8 @@
 //! `init_config`: one-time setup of the pinned settings.
 //!
-//! Accounts: `[deployer (signer, writable), config pda (writable), system program]`.
+//! Accounts: `[deployer (signer, writable), config pda (writable), system
+//! program, program data]`. The deployer must be the program's upgrade
+//! authority, read from its program-data account.
 //! Data (after the tag): `n_index u8, n_buffer u8, n_venues u8, pad u8,
 //! tolerance_bps u16, band_bps u16, min_deposit u64, tick_size u64,
 //! lots_lamports u64, asset_id u32`, then the pinned keys in this order:
@@ -20,16 +22,28 @@ use crate::error::TidemarkError;
 use crate::state::{
     CONFIG_SEED, CONFIG_TAG, MAX_INDEX_ACCOUNTS, MAX_VENUES, MIN_DEPOSIT_FLOOR, config,
 };
-use crate::{ID, SYSTEM_PROGRAM};
+use crate::{ID, SYSTEM_PROGRAM, UPGRADEABLE_LOADER};
 
 const FIXED: usize = 4 + 2 + 2 + 8 + 8 + 8 + 4;
 
 pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
-    let [deployer, config_account, system_program, ..] = accounts else {
+    let [deployer, config_account, system_program, program_data, ..] = accounts else {
         return Err(ProgramError::NotEnoughAccountKeys);
     };
     require(deployer.is_signer(), TidemarkError::NotOwnerSigner)?;
     require(system_program.key() == &SYSTEM_PROGRAM, ProgramError::IncorrectProgramId)?;
+
+    let (expected_data, _) = find_program_address(&[program_id.as_ref()], &UPGRADEABLE_LOADER);
+    require(program_data.key() == &expected_data, TidemarkError::NotUpgradeAuthority)?;
+    require(program_data.is_owned_by(&UPGRADEABLE_LOADER), TidemarkError::NotUpgradeAuthority)?;
+    {
+        // Program-data layout: u32 kind (3), u64 slot, option flag, authority.
+        let pd = program_data.try_borrow_data()?;
+        require(
+            pd.len() >= 45 && pd[0..4] == [3, 0, 0, 0] && pd[12] == 1 && &pd[13..45] == deployer.key().as_ref(),
+            TidemarkError::NotUpgradeAuthority,
+        )?;
+    }
 
     let (expected, bump) = find_program_address(&[CONFIG_SEED], program_id);
     require(config_account.key() == &expected, TidemarkError::ConfigMismatch)?;

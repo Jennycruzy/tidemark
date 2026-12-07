@@ -46,6 +46,8 @@ pub enum TidemarkError {
     PriceUnavailable = 6018,
     /// An amount was zero where it must not be.
     ZeroAmount = 6019,
+    /// `init_config` was not signed by the program's upgrade authority.
+    NotUpgradeAuthority = 6020,
 }
 
 impl From<TidemarkError> for ProgramError {

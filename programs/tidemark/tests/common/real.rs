@@ -13,6 +13,7 @@ use phoenix_rise_litesvm_test::{
     FixtureActor, LocalnetTransactionError, SdkLocalnetContext, SdkLocalnetProgram, SentTransaction,
     find_sdk_localnet_program_paths,
 };
+use solana_account::Account;
 use solana_instruction::{AccountMeta, Instruction};
 use solana_pubkey::Pubkey;
 use tidemark::TidemarkError;
@@ -49,6 +50,7 @@ pub struct Pins {
 pub struct Real {
     pub ctx: SdkLocalnetContext,
     pub program: Pubkey,
+    pub program_data: Pubkey,
     pub owner: Pubkey,
     pub stranger: Pubkey,
     /// The vault authority PDA (system account, signs for Phoenix).
@@ -113,6 +115,14 @@ pub fn setup_with_prefund(prefund: u64) -> Real {
     if prefund > 0 {
         ctx.svm.airdrop(&vault, prefund).expect("pre-fund vault address");
     }
+    // The program's program-data account, with the owner as upgrade authority.
+    let loader: Pubkey = "BPFLoaderUpgradeab1e11111111111111111111111".parse().unwrap();
+    let (program_data, _) = Pubkey::find_program_address(&[program.as_ref()], &loader);
+    let mut pd = vec![3u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+    pd.extend_from_slice(owner.as_ref());
+    ctx.svm
+        .set_account(program_data, Account { lamports: 1_000_000_000, data: pd, owner: loader, executable: false, rent_epoch: 0 })
+        .unwrap();
     let vault_actor = ctx.add_pda_trader(vault, 0).expect("register vault trader");
     let trader: Pubkey = vault_actor.trader_account.parse().unwrap();
 
@@ -136,7 +146,7 @@ pub fn setup_with_prefund(prefund: u64) -> Real {
         tick_size: market.tick_size,
         asset_id: market.asset_id,
     };
-    Real { ctx, program, owner, stranger, vault, state, trader, config, vault_actor, pins }
+    Real { ctx, program, program_data, owner, stranger, vault, state, trader, config, vault_actor, pins }
 }
 
 /// Settings `init_config` takes, other than the pinned accounts.
@@ -195,6 +205,7 @@ impl Real {
                 AccountMeta::new(deployer, true),
                 AccountMeta::new(self.config, false),
                 AccountMeta::new_readonly(SYSTEM, false),
+                AccountMeta::new_readonly(self.program_data, false),
             ],
             data,
         }
@@ -329,7 +340,6 @@ impl Real {
 
 use phoenix_rise_ix::native_sol::pack_venue_instructions;
 use phoenix_rise_ix::types::{AccountMeta as PhxMeta, Instruction as PhxInstruction};
-use solana_account::Account;
 
 /// Quote token account balance (bytes 64..72 of an SPL token account).
 pub fn token_amount(env: &Real, account: &Pubkey) -> u64 {

@@ -34,12 +34,22 @@ fn init_config_pins_the_exchange_accounts_and_settings() {
 fn init_config_cannot_run_twice() {
     let mut env = real::setup();
     env.init_config().expect("first init_config succeeds");
-    // A different deployer with different settings changes nothing.
-    let stranger = env.stranger;
-    let ix = env.init_config_ix(stranger, Settings { min_deposit: 99_000_000, ..Settings::default() });
-    assert_error(env.send_as("tidemark-stranger", vec![ix]), TidemarkError::ConfigAlreadyInitialized);
+    // Even the upgrade authority cannot change it by running it again.
+    let owner = env.owner;
+    let ix = env.init_config_ix(owner, Settings { min_deposit: 99_000_000, ..Settings::default() });
+    assert_error(env.send(vec![ix]), TidemarkError::ConfigAlreadyInitialized);
     let account = env.ctx.svm.get_account(&env.config).unwrap();
     assert_eq!(Config::load(&account.data).unwrap().min_deposit(), real::MIN_DEPOSIT);
+}
+
+#[test]
+fn only_the_upgrade_authority_can_set_the_config_up() {
+    let mut env = real::setup();
+    let stranger = env.stranger;
+    let ix = env.init_config_ix(stranger, Settings::default());
+    assert_error(env.send_as("tidemark-stranger", vec![ix]), TidemarkError::NotUpgradeAuthority);
+    assert!(env.ctx.svm.get_account(&env.config).map_or(true, |a| a.data.is_empty()), "nothing was created");
+    env.init_config().expect("the upgrade authority can");
 }
 
 #[test]
