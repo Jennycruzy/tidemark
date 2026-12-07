@@ -268,3 +268,35 @@ fn a_switch_that_cannot_close_the_short_sells_nothing() {
     assert_eq!(env.phoenix_sol(), DEPOSIT_SOL * SOL, "and so is the SOL behind it");
     assert_eq!(hedge_state(&env), tidemark::state::HEDGE_ON);
 }
+
+/// The keeper's route code and the program must agree on the packed format:
+/// bytes packed by the TypeScript match what Phoenix's own packing gives for the
+/// same instruction, and `switch` accepts them in both directions.
+#[test]
+fn switch_accepts_routes_packed_by_the_keeper_code() {
+    let mut env = real::setup();
+    env.ctx.set_mark_price("SOL", 150.0).unwrap();
+    env.open_and_deposit(DEPOSIT_SOL * SOL);
+    let hedge = env.hedge_ix();
+    env.send(vec![hedge]).unwrap();
+    env.observed_hours(8, 0.98);
+
+    let packed = env.venue_route(150.0, common::venue_id());
+    let fixture = env.route_from_fixture("sell");
+    assert_eq!(fixture.bytes, packed.bytes, "the TypeScript packing equals the SDK's for the same venue instruction");
+    let ix = env.switch_ix_with(Some(&fixture));
+    price(&mut env, 150.0);
+    env.send(vec![ix]).expect("a sale packed by the keeper code");
+    assert_eq!(hedge_state(&env), tidemark::state::HEDGE_OFF);
+    assert_eq!(env.phoenix_sol(), 0);
+
+    env.observed_hours(168, 1.0);
+    let packed = env.venue_buy_route(150.0, common::venue_id());
+    let fixture = env.route_from_fixture("buy");
+    assert_eq!(fixture.bytes, packed.bytes);
+    let ix = env.switch_ix_with(Some(&fixture));
+    price(&mut env, 150.0);
+    env.send(vec![ix]).expect("a purchase packed by the keeper code");
+    assert_eq!(hedge_state(&env), tidemark::state::HEDGE_ON);
+    assert!(env.position_lots() < 0);
+}

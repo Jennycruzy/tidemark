@@ -1,0 +1,76 @@
+{
+  "sell": {
+    "bytes": "01000000001100000000ffffffffffffffff80d1f008000000000800000007090d1114181c00",
+    "accounts": [
+      {
+        "label": "VENUE",
+        "writable": false
+      },
+      {
+        "label": "VAULT",
+        "writable": true
+      },
+      {
+        "label": "SINK",
+        "writable": true
+      },
+      {
+        "label": "POOL_TOKEN",
+        "writable": true
+      },
+      {
+        "label": "QUOTE",
+        "writable": true
+      },
+      {
+        "label": "POOL_AUTH",
+        "writable": false
+      },
+      {
+        "label": "SPL",
+        "writable": false
+      },
+      {
+        "label": "SYSTEM",
+        "writable": false
+      }
+    ]
+  },
+  "buy": {
+    "bytes": "01000000001200000000ffffffffffffffff80d1f00800000000010800000007090d1115181c00",
+    "accounts": [
+      {
+        "label": "VENUE",
+        "writable": false
+      },
+      {
+        "label": "VAULT",
+        "writable": true
+      },
+      {
+        "label": "SINK",
+        "writable": true
+      },
+      {
+        "label": "POOL_TOKEN",
+        "writable": true
+      },
+      {
+        "label": "QUOTE",
+        "writable": true
+      },
+      {
+        "label": "POOL_AUTH",
+        "writable": true
+      },
+      {
+        "label": "SPL",
+        "writable": false
+      },
+      {
+        "label": "SYSTEM",
+        "writable": false
+      }
+    ]
+  }
+}

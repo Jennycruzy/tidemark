@@ -503,6 +503,55 @@ impl Real {
         self.pack_route(venue_ix)
     }
 
+    /// The stand-in venue's sale (`"sell"`) or purchase (`"buy"`) as the keeper's
+    /// route code packed it (`keeper/scripts/make-route-fixture.ts`): the bytes
+    /// come from the file, and its account labels are replaced with this
+    /// environment's addresses, with the pools installed the way
+    /// `venue_route` and `venue_buy_route` do.
+    pub fn route_from_fixture(&mut self, name: &str) -> Route {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/route/test-venue-routes.json");
+        let json: serde_json::Value = serde_json::from_slice(&std::fs::read(path).expect("route fixture")).unwrap();
+        let entry = &json[name];
+        let (pool_authority, _) = Pubkey::find_program_address(&[b"pool"], &venue_id());
+        let mint = self.pins.quote_mint;
+        let pool_token = install_token_account(self, mint, pool_authority, if name == "sell" { 1_000_000_000_000 } else { 0 });
+        if name == "buy" {
+            self.ctx
+                .svm
+                .set_account(
+                    pool_authority,
+                    Account { lamports: 5_000_000_000_000, data: vec![], owner: SYSTEM, executable: false, rent_epoch: 0 },
+                )
+                .unwrap();
+        }
+        let resolve = |label: &str| -> Pubkey {
+            match label {
+                "VAULT" => self.vault,
+                "SINK" => Pubkey::new_unique(),
+                "POOL_TOKEN" => pool_token,
+                "QUOTE" => self.vault_quote_account(),
+                "POOL_AUTH" => pool_authority,
+                "SPL" => SPL_TOKEN,
+                "SYSTEM" => SYSTEM,
+                "VENUE" => venue_id(),
+                other => panic!("unknown label {other}"),
+            }
+        };
+        let bytes: Vec<u8> = (0..entry["bytes"].as_str().unwrap().len() / 2)
+            .map(|i| u8::from_str_radix(&entry["bytes"].as_str().unwrap()[2 * i..2 * i + 2], 16).unwrap())
+            .collect();
+        let accounts = entry["accounts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| {
+                let key = resolve(a["label"].as_str().unwrap());
+                if a["writable"].as_bool().unwrap() { AccountMeta::new(key, false) } else { AccountMeta::new_readonly(key, false) }
+            })
+            .collect();
+        Route { bytes, accounts }
+    }
+
     /// Withdraw instruction. `lamports` of `u64::MAX` takes everything.
     pub fn withdraw_ix(
         &self,
