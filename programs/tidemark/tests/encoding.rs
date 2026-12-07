@@ -77,13 +77,18 @@ fn hawkeye_return_data_decodes_the_same_fields_as_the_sdk_layout() {
 
     let funding = ViewFundingReturn {
         magic: hk::FUNDING_MAGIC,
-        flags: 1,
+        flags: 3,
         total_accumulated_funding_quote_lots: 5_000,
+        total_unsettled_funding_quote_lots: 300,
         ..Default::default()
     };
-    assert_eq!(hk::decode_funding(bytemuck::bytes_of(&funding)).unwrap().accumulated_quote_lots, Some(5_000));
+    let decoded = hk::decode_funding(bytemuck::bytes_of(&funding)).unwrap();
+    assert_eq!((decoded.accumulated_quote_lots, decoded.unsettled_quote_lots), (Some(5_000), Some(300)));
+    assert_eq!(decoded.earned_quote_lots(), 5_300);
     let funding = ViewFundingReturn { flags: 0, ..funding };
-    assert_eq!(hk::decode_funding(bytemuck::bytes_of(&funding)).unwrap().accumulated_quote_lots, None);
+    let decoded = hk::decode_funding(bytemuck::bytes_of(&funding)).unwrap();
+    assert_eq!((decoded.accumulated_quote_lots, decoded.unsettled_quote_lots), (None, None));
+    assert_eq!(decoded.earned_quote_lots(), 0);
 
     let bbo = ViewBboReturn { magic: hk::BBO_MAGIC, index_price_ticks: 14_950, ..Default::default() };
     assert_eq!(hk::decode_bbo(bytemuck::bytes_of(&bbo)).unwrap().index_price_ticks, 14_950);

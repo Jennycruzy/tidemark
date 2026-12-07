@@ -21,6 +21,7 @@ pub const FUNDING_MAGIC: u64 = 3_650_558_849_534_319_640;
 pub const BBO_MAGIC: u64 = 17_278_657_705_831_514_481;
 
 const FUNDING_HAS_ACCUMULATED: u8 = 1;
+const FUNDING_HAS_UNSETTLED: u8 = 2;
 const MAX_RETURN: usize = 128;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,7 +40,17 @@ pub struct Asset {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Funding {
+    /// Funding already settled into the quote balance over the position's life.
     pub accumulated_quote_lots: Option<i64>,
+    /// Funding owed or due that no order has settled yet.
+    pub unsettled_quote_lots: Option<i64>,
+}
+
+impl Funding {
+    /// Everything the position has earned from funding, settled or not.
+    pub fn earned_quote_lots(&self) -> i64 {
+        self.accumulated_quote_lots.unwrap_or(0).saturating_add(self.unsettled_quote_lots.unwrap_or(0))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,9 +80,10 @@ pub fn decode_asset(data: &[u8]) -> Result<Asset, ProgramError> {
 }
 
 pub fn decode_funding(data: &[u8]) -> Result<Funding, ProgramError> {
-    expect(data, FUNDING_MAGIC, 24)?;
+    expect(data, FUNDING_MAGIC, 32)?;
     let accumulated = (data[14] & FUNDING_HAS_ACCUMULATED != 0).then(|| i64_at(data, 16));
-    Ok(Funding { accumulated_quote_lots: accumulated })
+    let unsettled = (data[14] & FUNDING_HAS_UNSETTLED != 0).then(|| i64_at(data, 24));
+    Ok(Funding { accumulated_quote_lots: accumulated, unsettled_quote_lots: unsettled })
 }
 
 pub fn decode_bbo(data: &[u8]) -> Result<Bbo, ProgramError> {
