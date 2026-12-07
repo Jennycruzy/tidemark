@@ -31,7 +31,7 @@ proptest! {
         } else {
             prop_assert_eq!(after, position, "a long is never touched");
         }
-        // I4: whatever the start, the short never ends larger than the collateral.
+        // Whatever the start, the short never ends larger than the collateral.
         prop_assert!(after >= 0 || after.unsigned_abs() <= collateral);
     }
 
