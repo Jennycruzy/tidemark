@@ -508,6 +508,17 @@ impl Real {
         Pubkey::find_program_address(&[b"stake", self.state.as_ref(), &n.to_le_bytes()], &self.program).0
     }
 
+    /// `rebalance`, with the swap route when there is a debt to clear.
+    pub fn rebalance_ix(&self, route: Option<&Route>) -> Instruction {
+        let mut ix = self.with_phoenix(12, None, self.state, &[]);
+        ix.accounts.insert(3, AccountMeta::new(self.vault_quote_account(), false));
+        if let Some(route) = route {
+            ix.data.extend_from_slice(&route.bytes);
+            ix.accounts.extend(route.accounts.iter().cloned());
+        }
+        ix
+    }
+
     pub fn switch_ix(&self) -> Instruction {
         let mut ix = self.with_phoenix(7, None, self.state, &[]);
         ix.accounts.push(AccountMeta::new(self.conditional_orders(), false));
@@ -558,5 +569,12 @@ impl Real {
             let ix = self.observe_ix();
             self.send(vec![ix]).expect("observe");
         }
+    }
+}
+
+impl Real {
+    /// SOL the vault record says Phoenix holds.
+    pub fn vault_recorded_sol(&self) -> u64 {
+        u64::from_le_bytes(self.vault_data()[72..80].try_into().unwrap())
     }
 }
