@@ -73,6 +73,9 @@ pub fn process_instruction(
         t if t == Instruction::Hedge as u8 => {
             instructions::hedge::process(program_id, accounts, rest)
         }
+        t if t == Instruction::Observe as u8 => {
+            instructions::observe::process(program_id, accounts, rest)
+        }
         _ => Err(TidemarkError::InvalidInstruction.into()),
     }
 }

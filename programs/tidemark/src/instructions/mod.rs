@@ -1,6 +1,7 @@
 pub mod deposit;
 pub mod hedge;
 pub mod init_config;
+pub mod observe;
 pub mod open_vault;
 
 use pinocchio::account_info::AccountInfo;
