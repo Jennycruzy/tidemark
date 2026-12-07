@@ -148,3 +148,15 @@ fn swap_works_at_the_call_depth_of_a_routed_trade_and_not_deeper() {
     assert!(error.contains("CallDepth"), "failed for the depth limit: {}", &error[..error.len().min(300)]);
 }
 
+#[test]
+fn full_sol_withdrawal_waits_for_the_negative_balance_to_be_cleared() {
+    let mut env = vault_with_negative_quote_balance();
+    assert!(
+        env.withdraw_sol(10 * LAMPORTS_PER_SOL).is_err(),
+        "all SOL cannot leave while the quote balance is negative"
+    );
+    swap_sol_for_quote(&mut env, 300_000_000, 60_000_000, 0).unwrap();
+    let remaining = env.native_sol_collateral();
+    env.withdraw_sol(remaining).expect("the rest of the SOL can leave once the debt is cleared");
+    assert_eq!(env.native_sol_collateral(), 0);
+}
