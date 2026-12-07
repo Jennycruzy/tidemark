@@ -98,6 +98,8 @@ pub enum TidemarkError {
     SwapIncomplete = 6044,
     /// The hedge is off, so the deposit is held in dollars and takes no more SOL.
     DepositWhileHedgeOff = 6045,
+    /// The vault has not yet earned the funding that fills its cost reserve.
+    ReserveNotFull = 6046,
 }
 
 impl From<TidemarkError> for ProgramError {

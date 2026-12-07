@@ -2,7 +2,7 @@
 //! the hedge target, proportional close and the swap amounts. Pure host
 //! tests: no LiteSVM.
 use proptest::prelude::*;
-use tidemark::math::{advance_for, apply_refill, extra_lots_to_close, lamports_for_quote, pricing_rate, stake_room, Adjust, hedge_adjust, lots_for, price_ceiling, price_floor, quote_lots_for, swap_amounts, winnings_credit, health_bps, lots_for_health};
+use tidemark::math::{funding_above_reserve, reserve_target, purchase_floor, sale_floor, advance_for, apply_refill, extra_lots_to_close, lamports_for_quote, pricing_rate, stake_room, Adjust, hedge_adjust, lots_for, price_ceiling, price_floor, quote_lots_for, swap_amounts, winnings_credit, health_bps, lots_for_health};
 
 const LOT: u64 = 10_000_000;
 
@@ -193,5 +193,45 @@ proptest! {
             let new_health = if kept == 0 { u128::MAX } else { health as u128 * lots as u128 / kept as u128 };
             prop_assert!(new_health >= min as u128 || kept == 0 || health == 0);
         }
+    }
+
+    /// The reserve is the configured share of the deposit, rounded down, and
+    /// never negative; a bigger deposit or a bigger share never needs less.
+    #[test]
+    fn the_reserve_is_a_bounded_share_of_the_deposit(value in -1_000_000_000i128..1_000_000_000_000, bps in 0u64..=200, more in 0i128..1_000_000_000) {
+        let r = reserve_target(value, bps);
+        if value <= 0 || bps == 0 { prop_assert_eq!(r, 0); }
+        prop_assert!(r as i128 <= value.max(0) * bps as i128 / 10_000);
+        prop_assert!(r as i128 * 10_000 <= value.max(0) * bps as i128 + 9_999 * 0);
+        prop_assert!(reserve_target(value + more, bps) >= r);
+        prop_assert!(reserve_target(value, bps.saturating_add(1)) >= r);
+        // Never above 2 percent of the deposit, whatever the share asked for.
+        prop_assert!(r as i128 <= value.max(0) / 50);
+    }
+
+    /// The first funding fills the reserve and only the rest counts: what
+    /// counts plus what the reserve took is never more than what was earned,
+    /// and nothing counts until the reserve is full.
+    #[test]
+    fn only_funding_above_the_reserve_counts(earned in -1_000_000_000i64..1_000_000_000_000, reserve in 0u64..1_000_000_000) {
+        let above = funding_above_reserve(earned, reserve);
+        prop_assert!(above >= 0);
+        if earned <= reserve as i64 { prop_assert_eq!(above, 0); }
+        else { prop_assert_eq!(above, earned - reserve as i64); }
+        let kept = earned.max(0).min(reserve as i64);
+        prop_assert_eq!(kept + above, earned.max(0));
+    }
+
+    /// A fill at the floor, bought back at the floor, never turns into more
+    /// than the oracle value, and the floors never exceed it.
+    #[test]
+    fn floors_never_exceed_the_oracle_value(lamports in 0u64..1_000_000_000_000, price in 1u64..10_000_000, tol in 0u64..=1_000) {
+        let (tick, lot) = (100u64, LOT);
+        let value = quote_lots_for(lamports, price, tick, lot).unwrap();
+        let floor = sale_floor(lamports, price, tick, lot, tol).unwrap();
+        prop_assert!(floor <= value);
+        prop_assert!(floor as u128 * 10_000 >= value as u128 * (10_000 - tol as u128) - 10_000);
+        let back = purchase_floor(value, price, tick, lot, tol).unwrap();
+        prop_assert!(back <= lamports);
     }
 }

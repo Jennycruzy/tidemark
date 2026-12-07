@@ -16,12 +16,29 @@ use super::{check_vault, load_config};
 use crate::cpi::require;
 use crate::error::TidemarkError;
 use crate::hawkeye;
-use crate::math::apply_refill;
+use crate::math::{apply_refill, funding_above_reserve, quote_lots_for, reserve_target};
 use crate::phoenix::Phx;
 use crate::state::{Config, Reading, Vault};
 
 /// Seconds that must pass between two readings of one vault.
 pub const OBSERVE_INTERVAL: i64 = 3_600;
+
+/// The cost reserve a vault must have earned before it can stake: the
+/// configured share of what the deposit is worth, counting its SOL at the
+/// oracle price, its quote balance and the short's unrealised result.
+pub fn reserve_for(
+    phx: &Phx,
+    cfg: &Config,
+    margin: &hawkeye::Margin,
+    asset: &hawkeye::Asset,
+) -> Result<u64, ProgramError> {
+    let sol = phx.collateral_lamports()?;
+    let index = hawkeye::view_bbo(phx)?.index_price_ticks;
+    require(index > 0, TidemarkError::PriceUnavailable)?;
+    let sol_value = quote_lots_for(sol, index, cfg.tick_size(), cfg.lots_lamports()).ok_or(TidemarkError::MathOverflow)?;
+    let value = sol_value as i128 + margin.collateral_quote_lots as i128 + asset.unrealized_pnl_quote_lots as i128;
+    Ok(reserve_target(value, cfg.reserve_bps()))
+}
 
 pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
     let [state, authority, config, rest @ ..] = accounts else {
@@ -54,12 +71,16 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         market_funding,
         market_updated: u32::try_from(market_updated).unwrap_or(0),
     };
+    let reserve = reserve_for(&phx, &cfg, &margin, &asset)?;
     let mut data = state.try_borrow_mut_data()?;
     let mut vault = Vault(&mut data[..]);
     vault.push_reading(now, reading);
     vault.set_earned(accumulated);
-    // Funding earned beyond what was already counted refills advances.
-    let (outstanding, mark) = apply_refill(vault.advance_outstanding(), vault.refill_mark(), accumulated);
+    // The reserve only rises; the first funding earned fills it.
+    let reserve = reserve.max(vault.reserve());
+    vault.set_reserve(reserve);
+    // Funding earned beyond the reserve and beyond what was already counted refills advances.
+    let (outstanding, mark) = apply_refill(vault.advance_outstanding(), vault.refill_mark(), funding_above_reserve(accumulated, reserve));
     vault.set_advance_outstanding(outstanding);
     vault.set_refill_mark(mark);
     Ok(())

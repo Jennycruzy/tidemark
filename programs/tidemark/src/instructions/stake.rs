@@ -31,8 +31,10 @@ use crate::cpi::{create_pda, require};
 use crate::error::TidemarkError;
 use crate::hawkeye;
 use crate::math::{
-    advance_for, apply_refill, lamports_for_quote, lots_for, pricing_rate, quote_lots_for, stake_room,
+    advance_for, apply_refill, funding_above_reserve, lamports_for_quote, lots_for, pricing_rate, quote_lots_for,
+    stake_room,
 };
+use super::observe::reserve_for;
 use crate::phoenix::Phx;
 use crate::state::{Config, STAKE_SEED, StakeRecord, VAULT_SEED, Vault, stake};
 
@@ -54,10 +56,10 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let (vault_owner, authority_bump) = check_vault(program_id, state, authority)?;
     check_owner(owner, &vault_owner)?;
 
-    let (trader_key, n, outstanding, mark, points, fresh, off) = {
+    let (trader_key, n, outstanding, mark, points, fresh, off, reserve_stored) = {
         let mut data = state.try_borrow_mut_data()?;
         let vault = Vault(&mut data[..]);
-        (vault.trader(), vault.stake_count(), vault.advance_outstanding(), vault.refill_mark(), vault.funding_points(), vault.latest_market_fresh(cfg.max_funding_age_secs()), vault.hedge_off())
+        (vault.trader(), vault.stake_count(), vault.advance_outstanding(), vault.refill_mark(), vault.funding_points(), vault.latest_market_fresh(cfg.max_funding_age_secs()), vault.hedge_off(), vault.reserve())
     };
     // With the hedge off the deposit is dollars and earns no funding to advance against.
     require(!off, TidemarkError::HedgeSwitchedOff)?;
@@ -77,7 +79,11 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let sol_value = quote_lots_for(sol, index, cfg.tick_size(), lot).ok_or(TidemarkError::MathOverflow)?;
     let deposit_value = (sol_value as i128 + margin.collateral_quote_lots as i128).max(0) as u64;
     let earned_now = hawkeye::view_funding(&phx)?.earned_quote_lots();
-    let (outstanding, mark) = apply_refill(outstanding, mark, earned_now);
+    // No stake until the vault's first funding has filled its cost reserve;
+    // after that only funding above the reserve refills advances.
+    let reserve = reserve_for(&phx, &cfg, &margin, &hawkeye::view_asset(&phx)?)?.max(reserve_stored);
+    require(earned_now >= 0 && earned_now as u64 >= reserve, TidemarkError::ReserveNotFull)?;
+    let (outstanding, mark) = apply_refill(outstanding, mark, funding_above_reserve(earned_now, reserve));
 
     require(
         advance_quote <= stake_room(deposit_value, cfg.max_stake_bps(), outstanding),
@@ -129,6 +135,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     vault.set_stake_count(n + 1);
     vault.set_advance_outstanding(outstanding.checked_add(advance_quote).ok_or(TidemarkError::MathOverflow)?);
     vault.set_refill_mark(mark);
+    vault.set_reserve(reserve);
     vault.set_sol_lamports(left);
     Ok(())
 }

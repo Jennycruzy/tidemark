@@ -101,6 +101,22 @@ pub fn purchase_floor(quote_lots: u64, price_ticks: u64, tick_size: u64, lot_lam
     Some((value as u128 * 10_000u128.checked_sub(tolerance_bps as u128)? / 10_000) as u64)
 }
 
+/// The cost reserve for a deposit worth `deposit_value` quote lots: the
+/// configured share of it, in quote lots. Nothing for a deposit worth nothing.
+pub fn reserve_target(deposit_value: i128, reserve_bps: u64) -> u64 {
+    if deposit_value <= 0 {
+        return 0;
+    }
+    u64::try_from(deposit_value.saturating_mul(reserve_bps as i128) / 10_000).unwrap_or(u64::MAX)
+}
+
+/// The funding earned beyond the reserve: only this refills advances. The
+/// first funding a vault earns fills the reserve.
+pub fn funding_above_reserve(earned: i64, reserve: u64) -> i64 {
+    let above = earned as i128 - reserve as i128;
+    above.clamp(0, i64::MAX as i128) as i64
+}
+
 /// Extra lots to close before a sale so that the SOL sold to pay for the
 /// close does not leave the short larger than the SOL that remains.
 ///
@@ -244,6 +260,17 @@ mod tests {
         assert_eq!(purchase_floor(150_000_000, price, tick, lot, 100), Some(990_000_000));
         assert_eq!(sale_floor(0, price, tick, lot, 100), Some(0));
         assert_eq!(sale_floor(1, price, tick, lot, 10_001), None);
+    }
+
+    #[test]
+    fn the_reserve_is_a_share_of_the_deposit_and_takes_the_first_funding() {
+        assert_eq!(reserve_target(1_500_000_000, 50), 7_500_000);
+        assert_eq!(reserve_target(1_500_000_000, 0), 0);
+        assert_eq!(reserve_target(-5, 50), 0);
+        assert_eq!(funding_above_reserve(7_000_000, 7_500_000), 0);
+        assert_eq!(funding_above_reserve(7_500_000, 7_500_000), 0);
+        assert_eq!(funding_above_reserve(9_000_000, 7_500_000), 1_500_000);
+        assert_eq!(funding_above_reserve(-3, 0), 0);
     }
 
     #[test]
