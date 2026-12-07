@@ -83,7 +83,7 @@ function SetUp({ config }: { config: Config }) {
         <h3 style={{ fontSize: 30 }}>2. Open your vault</h3>
         <p>Your vault records your deposit, your hourly earnings and your stakes. Opening it costs rent of about <b>{rent ? sol(rent.vault, 3) : '…'}</b>, which stays locked while the vault exists.</p>
         <button className="btn" disabled={readOnly || !registered || open.busy} onClick={doOpen}>{open.busy ? 'Waiting for your wallet…' : 'Open my vault'}</button>
-        {!registered && <p className="source">Do step 1 first.</p>}
+        {!registered && <p className="source">Set up your Phoenix account first.</p>}
         <Result {...open} />
       </div>
     </div>
