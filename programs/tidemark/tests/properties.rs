@@ -2,7 +2,7 @@
 //! the hedge target, proportional close and the swap amounts. Pure host
 //! tests: no LiteSVM.
 use proptest::prelude::*;
-use tidemark::math::{advance_for, apply_refill, extra_lots_to_close, lamports_for_quote, pricing_rate, stake_room, Adjust, hedge_adjust, lots_for, price_ceiling, price_floor, quote_lots_for, swap_amounts, winnings_credit};
+use tidemark::math::{advance_for, apply_refill, extra_lots_to_close, lamports_for_quote, pricing_rate, stake_room, Adjust, hedge_adjust, lots_for, price_ceiling, price_floor, quote_lots_for, swap_amounts, winnings_credit, health_bps, lots_for_health};
 
 const LOT: u64 = 10_000_000;
 
@@ -176,5 +176,22 @@ proptest! {
         // Crediting again after the credit finds nothing new from the same cash.
         let (again, _) = winnings_credit(balance, pending + credited, amount, bps).unwrap();
         prop_assert!(again <= balance.saturating_sub(pending + credited));
+    }
+
+    /// A rebalance only ever shrinks the short, leaves it alone when healthy, and
+    /// the share it keeps restores at least the health asked for (to rounding).
+    #[test]
+    fn the_rebalanced_short_is_never_larger_and_restores_health(
+        lots in 0u64..1_000_000, eff in -1_000_000_000i64..10_000_000_000, maint in 0u64..1_000_000_000, min in 10_001u64..60_000
+    ) {
+        let health = health_bps(eff, maint);
+        let kept = lots_for_health(lots, health, min);
+        prop_assert!(kept <= lots);
+        if health >= min { prop_assert_eq!(kept, lots); }
+        if health < min && maint > 0 && lots > 0 {
+            // Maintenance margin scales with the short, so health scales inversely.
+            let new_health = if kept == 0 { u128::MAX } else { health as u128 * lots as u128 / kept as u128 };
+            prop_assert!(new_health >= min as u128 || kept == 0 || health == 0);
+        }
     }
 }
