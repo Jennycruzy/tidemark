@@ -64,6 +64,32 @@ from Solana mainnet. The test that shows each point is named next to it.
   turns back on after three good days flipped hundreds of times in a choppy year; the program waits for a
   full non-negative week and at least seven days between switches. (`scripts/funding_replay.py`,
   `tests/switch.rs`)
+- **Phoenix dollars are PhUsd, issued by Ember against USDC.** The quote token Phoenix settles in on
+  mainnet is PhUsd (`PhUsd11YkbjSaWjFncfAAmatntsjx3MgDR9B6g1ks3A`), minted 1:1 for USDC by the Ember
+  program (`EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy`). Ember's state account
+  (`6ur7v6AXNpnHeEb6xuk7PyezvZ1i5GrgYyWZkNCpzbRz`) and USDC vault
+  (`FKcEb4TdPDTRuMnQDpSEPQBcrm15S73xiUD6Qf8ZLUkq`) are program addresses derived from
+  `[phoenix_program, "state" | "vault"]` under Ember. Its `deposit` takes an amount of USDC; its
+  `withdraw` takes an optional amount (none redeems the whole balance). The data is the 8-byte
+  discriminant, then the amount.
+- **A route is more than a swap.** Routers swap between wrapped SOL and USDC, so Phoenix's own sales and
+  purchases wrap or close the wrapped SOL and cross between USDC and PhUsd through Ember. The sales read
+  from mainnet run: create the token accounts if missing, move the lamports Phoenix handed the signer
+  into a wrapped SOL account, sync it, swap on Titan, then call a small helper
+  (`PrtuqNtGg3ssmMP3mwj4cqzCm1yM69qdjexfgUQTqkL`, an upgradeable program) that deposits the signer's whole
+  USDC balance through Ember into the quote account. The purchase runs Ember withdraw, the swap, and a
+  token-program close of the wrapped account into the signer. The route builder produces the same
+  sequence with Jupiter as the router. (`keeper/src/route.ts`, `keeper/test/route.test.ts`)
+- **A real route calls five to seven programs:** associated token account, system, token, router, deposit
+  helper and Ember. The config pins every one of them.
+- **Real routes were decoded, not assumed.** Three Phoenix SwapNative instructions (one purchase, two
+  sales) were read from mainnet with read-only RPC and saved in
+  `keeper/test/fixtures/phoenix-mainnet-swaps.json`. The tests decode each packed route, pack it again to
+  the same bytes, and compare the deposit and withdraw layouts with the ones our builder produces. Only
+  the swap's signer signs.
+- **The vault cannot pay rent.** The vault authority is a data-less system account that Phoenix funds only
+  during the swap, so the keeper's fee payer creates the token accounts a route needs in the same
+  transaction, before `switch`.
 
 ## World
 
