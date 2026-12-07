@@ -80,7 +80,7 @@ fn the_stop_does_not_fire_below_its_trigger() {
 #[test]
 fn switching_the_hedge_off_cancels_the_stop() {
     let mut env = hedged(2);
-    env.observed_hours(8, 0.98);
+    env.observed_until_complete_days(7, 0.98);
     let ix = env.switch_ix();
     env.send(vec![ix]).expect("switch off");
     assert_eq!(env.position_lots(), 0);
