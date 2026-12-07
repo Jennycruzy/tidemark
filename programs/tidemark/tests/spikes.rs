@@ -70,7 +70,10 @@ fn exit_value(env: &mut Real, usd: f64) -> f64 {
 /// left them unhedged. The cost is the shortfall against it.
 fn report(name: &str, value: f64, expected: f64) {
     let cost = expected - value;
-    println!("SPIKE {name}: out {value:.2} usd, expected {expected:.2}, cost {cost:.2} usd = {:.2}% of the {BASIS_USD} deposit", cost / BASIS_USD * 100.0);
+    println!(
+        "SPIKE {name}: round trip (deposit, shock, full withdrawal) returned {value:.2} usd where {expected:.2} was expected: cost {cost:.2} usd = {:.2}% of the {BASIS_USD} usd deposit",
+        cost / BASIS_USD * 100.0
+    );
     assert!(value >= expected - BASIS_USD * 0.015, "{name}: cost above 1.5 percent of the deposit");
 }
 
