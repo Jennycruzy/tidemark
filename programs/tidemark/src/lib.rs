@@ -21,6 +21,7 @@ pub mod math;
 pub mod phoenix;
 pub mod state;
 pub mod venue;
+pub mod world;
 
 pub use error::TidemarkError;
 pub use state::{CONFIG_SEED, VAULT_SEED};
@@ -53,6 +54,9 @@ pub enum Instruction {
     Stake = 6,
     Switch = 7,
     PauseNewStakes = 8,
+    Attach = 9,
+    Credit = 10,
+    WithdrawWinnings = 11,
 }
 
 pub fn process_instruction(
@@ -93,6 +97,9 @@ pub fn process_instruction(
         }
         t if t == Instruction::PauseNewStakes as u8 => {
             instructions::pause_new_stakes::process(program_id, accounts, rest)
+        }
+        t if t == Instruction::Attach as u8 => {
+            instructions::attach::process(program_id, accounts, rest)
         }
         _ => Err(TidemarkError::InvalidInstruction.into()),
     }

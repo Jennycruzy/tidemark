@@ -64,6 +64,28 @@ pub enum TidemarkError {
     SwitchNotNeeded = 6027,
     /// The hedge was switched off and has not been switched back on.
     HedgeSwitchedOff = 6028,
+    /// The market account is not a World market account.
+    MarketNotWorld = 6029,
+    /// The mint is neither of the market's outcome mints.
+    MintNotInMarket = 6030,
+    /// The market is already determined, so a position in it can no longer be linked.
+    MarketAlreadyDetermined = 6031,
+    /// The market does not settle in CASH.
+    WrongSettlementMint = 6032,
+    /// The stake already has a position linked to it.
+    StakeAlreadyLinked = 6033,
+    /// The stake has no position linked to it, or is not the vault's.
+    StakeNotLinked = 6034,
+    /// The token account is not the vault's account for that mint, or holds nothing.
+    TokenAccountInvalid = 6035,
+    /// The market has not been determined yet.
+    MarketNotDetermined = 6036,
+    /// The outcome tokens have not been redeemed yet.
+    NotRedeemed = 6037,
+    /// Redemption has not paid anything this stake can be credited with.
+    NothingToCredit = 6038,
+    /// This stake's winnings were already credited.
+    AlreadyCredited = 6039,
 }
 
 impl From<TidemarkError> for ProgramError {

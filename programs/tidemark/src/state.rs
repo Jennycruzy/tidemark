@@ -187,6 +187,8 @@ pub mod vault {
     pub const STAKE_COUNT: usize = 104;
     /// Highest funding total already counted toward refilling advances.
     pub const REFILL_MARK: usize = 112;
+    /// CASH winnings credited to stakes and not yet paid out.
+    pub const CASH_PENDING: usize = 120;
     pub const RING: usize = 128;
     pub const SIZE: usize = RING + super::RING_CAPACITY * super::READING_SIZE;
 }
@@ -244,6 +246,12 @@ impl<'a> Vault<'a> {
     }
     pub fn refill_mark(&self) -> i64 {
         read_i64(self.0, vault::REFILL_MARK)
+    }
+    pub fn cash_pending(&self) -> u64 {
+        read_u64(self.0, vault::CASH_PENDING)
+    }
+    pub fn set_cash_pending(&mut self, value: u64) {
+        self.0[vault::CASH_PENDING..vault::CASH_PENDING + 8].copy_from_slice(&value.to_le_bytes());
     }
     pub fn set_refill_mark(&mut self, value: i64) {
         self.0[vault::REFILL_MARK..vault::REFILL_MARK + 8].copy_from_slice(&value.to_le_bytes());
@@ -329,8 +337,11 @@ impl<'a> Vault<'a> {
 pub mod stake {
     pub const TAG: usize = 0;
     pub const BUMP: usize = 1;
-    /// 0 open.
+    /// 0 open, 1 a World position is linked, 2 winnings credited.
     pub const STATUS: usize = 2;
+    pub const OPEN: u8 = 0;
+    pub const LINKED: u8 = 1;
+    pub const CREDITED: u8 = 2;
     pub const DAYS: usize = 4;
     pub const N: usize = 8;
     pub const VAULT: usize = 16;
@@ -342,11 +353,15 @@ pub mod stake {
     pub const CREATED: usize = 72;
     /// Funding that has to be earned to refill the advance, in quote lots.
     pub const REFILL_TARGET: usize = 80;
-    /// Room for the World position this stake is later linked to.
+    /// The World outcome mint linked to this stake.
     pub const MINT: usize = 88;
+    /// The World market that mint belongs to.
     pub const MARKET: usize = 120;
+    /// CASH credited to this stake once its market was determined and redeemed.
     pub const WINNINGS: usize = 152;
-    pub const SIZE: usize = 160;
+    /// Outcome tokens held when the position was linked.
+    pub const AMOUNT: usize = 160;
+    pub const SIZE: usize = 168;
 }
 
 pub const STAKE_SEED: &[u8] = b"stake";
