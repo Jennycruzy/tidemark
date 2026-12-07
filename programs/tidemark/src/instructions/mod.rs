@@ -1,4 +1,5 @@
 pub mod attach;
+pub mod credit;
 pub mod deposit;
 pub mod hedge;
 pub mod init_config;

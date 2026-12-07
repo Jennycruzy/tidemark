@@ -162,3 +162,40 @@ impl Real {
         }
     }
 }
+
+impl Real {
+    /// `credit` for `stake`; anyone may send it.
+    pub fn credit_ix(&self, stake: Pubkey, set: &Set, mint: Pubkey) -> Instruction {
+        Instruction {
+            program_id: self.program,
+            accounts: vec![
+                AccountMeta::new(self.state, false),
+                AccountMeta::new_readonly(self.vault, false),
+                AccountMeta::new(stake, false),
+                AccountMeta::new_readonly(set.market, false),
+                AccountMeta::new_readonly(self.ata(&self.vault, &mint), false),
+                AccountMeta::new_readonly(self.ata(&self.vault, &CASH), false),
+            ],
+            data: vec![10],
+        }
+    }
+
+    /// What World does to a holder after determination: burn the outcome
+    /// tokens and pay CASH into the holder's account.
+    pub fn world_redeems(&mut self, mint: &Pubkey, burned: u64, paid: u64) {
+        let outcome = self.ata(&self.vault, mint);
+        let mut a = self.ctx.svm.get_account(&outcome).unwrap();
+        let held = u64::from_le_bytes(a.data[64..72].try_into().unwrap());
+        a.data[64..72].copy_from_slice(&(held - burned).to_le_bytes());
+        self.ctx.svm.set_account(outcome, a).unwrap();
+        let cash = self.ata(&self.vault, &CASH);
+        let mut a = self.ctx.svm.get_account(&cash).unwrap();
+        let had = u64::from_le_bytes(a.data[64..72].try_into().unwrap());
+        a.data[64..72].copy_from_slice(&(had + paid).to_le_bytes());
+        self.ctx.svm.set_account(cash, a).unwrap();
+    }
+
+    pub fn cash_pending(&self) -> u64 {
+        u64::from_le_bytes(self.vault_data()[120..128].try_into().unwrap())
+    }
+}

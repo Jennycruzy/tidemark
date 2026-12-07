@@ -101,6 +101,9 @@ pub fn process_instruction(
         t if t == Instruction::Attach as u8 => {
             instructions::attach::process(program_id, accounts, rest)
         }
+        t if t == Instruction::Credit as u8 => {
+            instructions::credit::process(program_id, accounts, rest)
+        }
         _ => Err(TidemarkError::InvalidInstruction.into()),
     }
 }
