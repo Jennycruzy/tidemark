@@ -33,7 +33,7 @@ pub fn reserve_for(
     asset: &hawkeye::Asset,
 ) -> Result<u64, ProgramError> {
     let sol = phx.collateral_lamports()?;
-    let index = hawkeye::view_bbo(phx)?.index_price_ticks;
+    let index = phx.index_price()?;
     require(index > 0, TidemarkError::PriceUnavailable)?;
     let sol_value = quote_lots_for(sol, index, cfg.tick_size(), cfg.lots_lamports()).ok_or(TidemarkError::MathOverflow)?;
     let value = sol_value as i128 + margin.collateral_quote_lots as i128 + asset.unrealized_pnl_quote_lots as i128;

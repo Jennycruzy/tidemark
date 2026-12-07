@@ -90,7 +90,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         // All the SOL becomes dollars, at no less than the oracle price less the tolerance.
         let sol = phx.collateral_lamports()?;
         if sol > 0 {
-            let index = hawkeye::view_bbo(&phx)?.index_price_ticks;
+            let index = phx.index_price()?;
             require(index > 0, TidemarkError::PriceUnavailable)?;
             let floor = sale_floor(sol, index, cfg.tick_size(), lot, cfg.tolerance_bps()).ok_or(TidemarkError::MathOverflow)?;
             require(!route_accounts.is_empty(), TidemarkError::VenueDataInvalid)?;
@@ -106,7 +106,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         let margin = hawkeye::view_margin(&phx)?;
         let spend = (margin.collateral_quote_lots.max(0) as u64).min(margin.withdrawable_quote_lots);
         if spend > 0 {
-            let index = hawkeye::view_bbo(&phx)?.index_price_ticks;
+            let index = phx.index_price()?;
             require(index > 0, TidemarkError::PriceUnavailable)?;
             let floor = purchase_floor(spend, index, cfg.tick_size(), lot, cfg.tolerance_bps()).ok_or(TidemarkError::MathOverflow)?;
             require(!route_accounts.is_empty(), TidemarkError::VenueDataInvalid)?;

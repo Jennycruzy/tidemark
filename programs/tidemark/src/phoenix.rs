@@ -53,6 +53,8 @@ pub struct Phx<'a> {
     pub index: &'a [AccountInfo],
     pub buffer: &'a [AccountInfo],
     pub asset_id: u32,
+    /// The index price, read from Hawkeye the first time it is asked for (see `index_price`).
+    index_price: core::cell::Cell<Option<u64>>,
 }
 
 const FIXED_ACCOUNTS: usize = 13;
@@ -111,9 +113,23 @@ impl<'a> Phx<'a> {
                 index,
                 buffer,
                 asset_id: cfg.asset_id(),
+                index_price: core::cell::Cell::new(None),
             },
             rest,
         ))
+    }
+
+    /// Phoenix's index price in ticks, read once per instruction. Reading it means Hawkeye walks the whole
+    /// order book, about 240,000 compute units against the real SOL market, so an instruction that wants it
+    /// in several places (a stake that clears a debt wants it four times) would not fit in one transaction.
+    /// The index price comes from the oracle, which does not move within an instruction.
+    pub fn index_price(&self) -> Result<u64, ProgramError> {
+        if let Some(price) = self.index_price.get() {
+            return Ok(price);
+        }
+        let price = crate::hawkeye::view_bbo(self)?.index_price_ticks;
+        self.index_price.set(Some(price));
+        Ok(price)
     }
 
     /// Native SOL collateral Phoenix holds for the vault right now.

@@ -81,7 +81,7 @@ pub fn settle_for_staying<'a>(
     let mut margin = hawkeye::view_margin(phx)?;
     let mut sold = 0u64;
     if margin.collateral_quote_lots < 0 {
-        let index = hawkeye::view_bbo(phx)?.index_price_ticks;
+        let index = phx.index_price()?;
         require(index > 0, TidemarkError::PriceUnavailable)?;
         // Paying for the close with SOL lowers what the short may be sized
         // to, so close the lots that sale will free up now, while the loss
@@ -105,7 +105,7 @@ pub fn settle_for_staying<'a>(
     }
     if margin.collateral_quote_lots < 0 {
         let debt = margin.collateral_quote_lots.unsigned_abs();
-        let index = hawkeye::view_bbo(phx)?.index_price_ticks;
+        let index = phx.index_price()?;
         let amounts = swap_amounts(debt, index, cfg.tick_size(), lot, cfg.tolerance_bps())
             .ok_or(TidemarkError::MathOverflow)?;
         require(amounts.amount_in <= available, TidemarkError::CollateralTooLowForDebt)?;

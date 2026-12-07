@@ -72,7 +72,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     check_quote_account(vault_quote, &cfg, authority.key())?;
     let (phx, tail) = Phx::parse(rest, &cfg, &trader_key)?;
     let sol = phx.collateral_lamports()?;
-    let index = hawkeye::view_bbo(&phx)?.index_price_ticks;
+    let index = phx.index_price()?;
     require(index > 0, TidemarkError::PriceUnavailable)?;
     let lot = cfg.lots_lamports();
     let margin = hawkeye::view_margin(&phx)?;
