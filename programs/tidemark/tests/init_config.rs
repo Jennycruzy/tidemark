@@ -1,0 +1,60 @@
+//! Setting up the config (LiteSVM, real Phoenix binaries, the program built
+//! from this repo).
+mod common;
+
+use common::real::{self, Settings, assert_error};
+use tidemark::TidemarkError;
+use tidemark::state::{Config, config};
+
+#[test]
+fn init_config_pins_the_exchange_accounts_and_settings() {
+    let mut env = real::setup();
+    env.init_config().expect("init_config succeeds");
+
+    let account = env.ctx.svm.get_account(&env.config).expect("config exists");
+    assert_eq!(account.owner, env.program);
+    assert_eq!(account.data.len(), config::SIZE);
+    let cfg = Config::load(&account.data).unwrap();
+    assert_eq!(cfg.min_deposit(), real::MIN_DEPOSIT);
+    assert_eq!(cfg.tolerance_bps(), real::TOLERANCE_BPS as u64);
+    assert_eq!(cfg.band_bps(), real::BAND_BPS as u64);
+    assert_eq!(cfg.lots_lamports(), real::LOT_LAMPORTS);
+    assert_eq!(cfg.tick_size(), env.pins.tick_size);
+    assert_eq!(cfg.key(config::PERP_ASSET_MAP), env.pins.perp_asset_map.to_bytes());
+    assert_eq!(cfg.key(config::ORDERBOOK), env.pins.orderbook.to_bytes());
+    assert_eq!(cfg.key(config::WITHDRAW_QUEUE), env.pins.withdraw_queue.to_bytes());
+    assert_eq!(cfg.n_venues(), 1);
+    assert!(cfg.allows_venue(&common::venue_id().to_bytes()));
+    assert!(!cfg.allows_venue(&real::SPL_TOKEN.to_bytes()));
+    assert_eq!(cfg.index(0), env.pins.index[0].to_bytes());
+    assert_eq!(cfg.buffer(0), env.pins.buffer[0].to_bytes());
+}
+
+#[test]
+fn init_config_cannot_run_twice() {
+    let mut env = real::setup();
+    env.init_config().expect("first init_config succeeds");
+    // A different deployer with different settings changes nothing.
+    let stranger = env.stranger;
+    let ix = env.init_config_ix(stranger, Settings { min_deposit: 99_000_000, ..Settings::default() });
+    assert_error(env.send_as("tidemark-stranger", vec![ix]), TidemarkError::ConfigAlreadyInitialized);
+    let account = env.ctx.svm.get_account(&env.config).unwrap();
+    assert_eq!(Config::load(&account.data).unwrap().min_deposit(), real::MIN_DEPOSIT);
+}
+
+#[test]
+fn init_config_rejects_settings_outside_their_range() {
+    let mut env = real::setup();
+    let owner = env.owner;
+    for settings in [
+        Settings { min_deposit: real::MIN_DEPOSIT - 1, ..Settings::default() },
+        Settings { tolerance_bps: 0, ..Settings::default() },
+        Settings { tolerance_bps: 5_000, ..Settings::default() },
+        Settings { band_bps: 0, ..Settings::default() },
+        Settings { lot_lamports: 0, ..Settings::default() },
+    ] {
+        let ix = env.init_config_ix(owner, settings);
+        assert_error(env.send(vec![ix]), TidemarkError::ConfigInvalid);
+    }
+    assert!(env.ctx.svm.get_account(&env.config).map_or(true, |a| a.data.is_empty()));
+}

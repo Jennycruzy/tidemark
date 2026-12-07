@@ -1,0 +1,195 @@
+//! Local setup for the real program: LiteSVM with the program built from this
+//! repo, the real mainnet Phoenix, Ember and Hawkeye binaries, and the
+//! stand-in swap venue.
+#![allow(dead_code)]
+
+use std::path::PathBuf;
+
+use phoenix_rise_ix::constants::{
+    PHOENIX_GLOBAL_CONFIGURATION, PHOENIX_LOG_AUTHORITY, get_global_vault_address,
+    get_native_sol_authority_address,
+};
+use phoenix_rise_litesvm_test::{
+    FixtureActor, LocalnetTransactionError, SdkLocalnetContext, SdkLocalnetProgram, SentTransaction,
+    find_sdk_localnet_program_paths,
+};
+use solana_instruction::{AccountMeta, Instruction};
+use solana_pubkey::Pubkey;
+use tidemark::TidemarkError;
+
+use super::{LAMPORTS_PER_SOL, venue_id, with_compute_budget};
+
+pub const SYSTEM: Pubkey = solana_pubkey::pubkey!("11111111111111111111111111111111");
+pub const SPL_TOKEN: Pubkey = solana_pubkey::pubkey!("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+pub const HAWKEYE: Pubkey = solana_pubkey::pubkey!("RiSeVw3ZjNfsaXPRb4mgaqYaEEt41pNNJoDvVh7pgQj");
+
+pub const TOLERANCE_BPS: u16 = 100;
+pub const BAND_BPS: u16 = 200;
+pub const MIN_DEPOSIT: u64 = 50_000_000;
+pub const LOT_LAMPORTS: u64 = 10_000_000;
+
+/// Everything the config pins.
+#[derive(Clone)]
+pub struct Pins {
+    pub quote_mint: Pubkey,
+    pub perp_asset_map: Pubkey,
+    pub orderbook: Pubkey,
+    pub spline: Pubkey,
+    pub withdraw_queue: Pubkey,
+    pub global_config: Pubkey,
+    pub log_authority: Pubkey,
+    pub global_vault: Pubkey,
+    pub native_sol_authority: Pubkey,
+    pub index: Vec<Pubkey>,
+    pub buffer: Vec<Pubkey>,
+    pub tick_size: u64,
+    pub asset_id: u32,
+}
+
+pub struct Real {
+    pub ctx: SdkLocalnetContext,
+    pub program: Pubkey,
+    pub owner: Pubkey,
+    pub stranger: Pubkey,
+    pub vault: Pubkey,
+    pub trader: Pubkey,
+    pub config: Pubkey,
+    pub vault_actor: FixtureActor,
+    pub pins: Pins,
+}
+
+fn deploy_path(file: &str, var: &str) -> PathBuf {
+    if let Ok(path) = std::env::var(var) {
+        return PathBuf::from(path);
+    }
+    let target = std::env::var("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target"));
+    target.join("deploy").join(file)
+}
+
+pub fn program_id() -> Pubkey {
+    Pubkey::new_from_array(tidemark::ID)
+}
+
+/// The failing transaction's error contains the program's custom code.
+pub fn assert_error<T: std::fmt::Debug>(result: Result<T, LocalnetTransactionError>, expected: TidemarkError) {
+    match result {
+        Ok(_) => panic!("expected {expected:?}, but the transaction succeeded"),
+        Err(error) => {
+            let text = format!("{error:?}");
+            let code = format!("Custom({})", expected as u32);
+            assert!(text.contains(&code), "expected {expected:?} ({code}), got: {}", &text[..text.len().min(600)]);
+        }
+    }
+}
+
+pub fn setup() -> Real {
+    let paths = find_sdk_localnet_program_paths()
+        .expect("set PHOENIX_MAINNET_BPF_PROGRAMS=1 or point RISE_SDK_LOCALNET_*_SO at binaries");
+    let program = program_id();
+    let mut ctx = SdkLocalnetContext::builder(paths)
+        .extra_program(SdkLocalnetProgram::new(program, deploy_path("tidemark.so", "TIDEMARK_PROGRAM_SO")))
+        .extra_program(SdkLocalnetProgram::new(venue_id(), deploy_path("test_venue.so", "TEST_VENUE_SO")))
+        .build()
+        .expect("localnet builds");
+    ctx.svm.warp_to_slot(200);
+    let owner = ctx.add_signer("tidemark-owner", 100 * LAMPORTS_PER_SOL);
+    let stranger = ctx.add_signer("tidemark-stranger", 100 * LAMPORTS_PER_SOL);
+    let (vault, _) = Pubkey::find_program_address(&[b"vault", owner.as_ref()], &program);
+    let (config, _) = Pubkey::find_program_address(&[b"config"], &program);
+    // A few lamports at the vault address before the vault exists: opening
+    // the vault must still work.
+    ctx.svm.airdrop(&vault, LAMPORTS_PER_SOL / 1000).expect("pre-fund vault address");
+    let vault_actor = ctx.add_pda_trader(vault, 0).expect("register vault trader");
+    let trader: Pubkey = vault_actor.trader_account.parse().unwrap();
+
+    let metadata = ctx.metadata_unchecked().expect("metadata");
+    let market = metadata.get_market("SOL").expect("SOL market");
+    let keys = metadata.keys();
+    let parse = |list: &[String]| -> Vec<Pubkey> { list.iter().map(|k| k.parse().unwrap()).collect() };
+    let quote_mint = ctx.phoenix_collateral_mint();
+    let pins = Pins {
+        quote_mint,
+        perp_asset_map: keys.perp_asset_map.parse().unwrap(),
+        orderbook: market.market_pubkey.parse().unwrap(),
+        spline: market.spline_pubkey.parse().unwrap(),
+        withdraw_queue: ctx.fixture.addresses.withdraw_queue.parse().unwrap(),
+        global_config: *PHOENIX_GLOBAL_CONFIGURATION,
+        log_authority: *PHOENIX_LOG_AUTHORITY,
+        global_vault: get_global_vault_address(&quote_mint).unwrap(),
+        native_sol_authority: get_native_sol_authority_address().unwrap(),
+        index: parse(&keys.global_trader_index),
+        buffer: parse(&keys.active_trader_buffer),
+        tick_size: market.tick_size,
+        asset_id: market.asset_id,
+    };
+    Real { ctx, program, owner, stranger, vault, trader, config, vault_actor, pins }
+}
+
+/// Settings `init_config` takes, other than the pinned accounts.
+#[derive(Clone, Copy)]
+pub struct Settings {
+    pub tolerance_bps: u16,
+    pub band_bps: u16,
+    pub min_deposit: u64,
+    pub lot_lamports: u64,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self { tolerance_bps: TOLERANCE_BPS, band_bps: BAND_BPS, min_deposit: MIN_DEPOSIT, lot_lamports: LOT_LAMPORTS }
+    }
+}
+
+impl Real {
+    pub fn send_as(&mut self, seed: &str, ixs: Vec<Instruction>) -> Result<SentTransaction, LocalnetTransactionError> {
+        self.ctx.try_send_as(with_compute_budget(ixs), seed)
+    }
+
+    pub fn send(&mut self, ixs: Vec<Instruction>) -> Result<SentTransaction, LocalnetTransactionError> {
+        self.send_as("tidemark-owner", ixs)
+    }
+
+    pub fn init_config_ix(&self, deployer: Pubkey, settings: Settings) -> Instruction {
+        let p = &self.pins;
+        let mut data = vec![0u8, p.index.len() as u8, p.buffer.len() as u8, 1, 0];
+        data.extend_from_slice(&settings.tolerance_bps.to_le_bytes());
+        data.extend_from_slice(&settings.band_bps.to_le_bytes());
+        data.extend_from_slice(&settings.min_deposit.to_le_bytes());
+        data.extend_from_slice(&p.tick_size.to_le_bytes());
+        data.extend_from_slice(&settings.lot_lamports.to_le_bytes());
+        data.extend_from_slice(&p.asset_id.to_le_bytes());
+        for key in [
+            &p.quote_mint,
+            &p.perp_asset_map,
+            &p.orderbook,
+            &p.spline,
+            &p.withdraw_queue,
+            &p.global_config,
+            &p.log_authority,
+            &p.global_vault,
+            &p.native_sol_authority,
+        ] {
+            data.extend_from_slice(key.as_ref());
+        }
+        data.extend_from_slice(venue_id().as_ref());
+        for key in p.index.iter().chain(p.buffer.iter()) {
+            data.extend_from_slice(key.as_ref());
+        }
+        Instruction {
+            program_id: self.program,
+            accounts: vec![
+                AccountMeta::new(deployer, true),
+                AccountMeta::new(self.config, false),
+                AccountMeta::new_readonly(SYSTEM, false),
+            ],
+            data,
+        }
+    }
+
+    pub fn init_config(&mut self) -> Result<SentTransaction, LocalnetTransactionError> {
+        let ix = self.init_config_ix(self.owner, Settings::default());
+        self.send(vec![ix])
+    }
+}
