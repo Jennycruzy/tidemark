@@ -244,9 +244,41 @@ impl<'a> Phx<'a> {
         venue_accounts: &'a [AccountInfo],
         signers: &[Signer],
     ) -> ProgramResult {
+        self.swap_native(0, authority, quote_token_account, amount_in, min_amount_out, venue_bytes, venue_accounts, signers)
+    }
+
+    /// Buy SOL collateral with quote collateral through the route in
+    /// `venue_bytes`. `amount_in` is in quote lots and `min_amount_out` in
+    /// lamports. Phoenix checks `min_amount_out` against what the SOL
+    /// collateral gains.
+    pub fn swap_native_buy(
+        &self,
+        authority: &'a AccountInfo,
+        quote_token_account: &'a AccountInfo,
+        amount_in: u64,
+        min_amount_out: u64,
+        venue_bytes: &[u8],
+        venue_accounts: &'a [AccountInfo],
+        signers: &[Signer],
+    ) -> ProgramResult {
+        self.swap_native(1, authority, quote_token_account, amount_in, min_amount_out, venue_bytes, venue_accounts, signers)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn swap_native(
+        &self,
+        direction: u8,
+        authority: &'a AccountInfo,
+        quote_token_account: &'a AccountInfo,
+        amount_in: u64,
+        min_amount_out: u64,
+        venue_bytes: &[u8],
+        venue_accounts: &'a [AccountInfo],
+        signers: &[Signer],
+    ) -> ProgramResult {
         let mut data = Vec::with_capacity(25 + venue_bytes.len());
         data.extend_from_slice(&SWAP_NATIVE);
-        data.push(0); // sell: native SOL in, quote out
+        data.push(direction); // 0 sell: native SOL in, quote out; 1 buy: quote in, native SOL out
         data.extend_from_slice(&amount_in.to_le_bytes());
         data.extend_from_slice(&min_amount_out.to_le_bytes());
         data.extend_from_slice(venue_bytes);
