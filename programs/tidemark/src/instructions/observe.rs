@@ -16,6 +16,7 @@ use super::{check_vault, load_config};
 use crate::cpi::require;
 use crate::error::TidemarkError;
 use crate::hawkeye;
+use crate::math::apply_refill;
 use crate::phoenix::Phx;
 use crate::state::{Config, Reading, Vault};
 
@@ -54,5 +55,9 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let mut vault = Vault(&mut data[..]);
     vault.push_reading(now, reading);
     vault.set_earned(accumulated);
+    // Funding earned beyond what was already counted refills advances.
+    let (outstanding, mark) = apply_refill(vault.advance_outstanding(), vault.refill_mark(), accumulated);
+    vault.set_advance_outstanding(outstanding);
+    vault.set_refill_mark(mark);
     Ok(())
 }

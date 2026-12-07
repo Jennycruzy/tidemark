@@ -31,7 +31,7 @@ use crate::{TOKEN_PROGRAM, venue};
 
 /// Bring the short down to `target_lots` with a reduce-only buy. Never opens
 /// or grows a short.
-fn close_short_to(phx: &Phx, authority: &AccountInfo, cfg: &Config, signers: &[Signer], target_lots: u64) -> ProgramResult {
+pub fn close_short_to(phx: &Phx, authority: &AccountInfo, cfg: &Config, signers: &[Signer], target_lots: u64) -> ProgramResult {
     let asset = hawkeye::view_asset(phx)?;
     if let Adjust::Buy(lots) = hedge_adjust(asset.base_lots, target_lots) {
         require(asset.mark_price_ticks > 0, TidemarkError::PriceUnavailable)?;

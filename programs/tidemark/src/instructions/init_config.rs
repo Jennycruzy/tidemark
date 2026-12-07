@@ -5,8 +5,9 @@
 //! authority, read from its program-data account.
 //! Data (after the tag): `n_index u8, n_buffer u8, n_venues u8, pad u8,
 //! tolerance_bps u16, band_bps u16, min_deposit u64, tick_size u64,
-//! lots_lamports u64, asset_id u32`, then the pinned keys in this order:
-//! quote mint, perp asset map, orderbook, spline collection, withdraw queue,
+//! lots_lamports u64, asset_id u32, haircut_bps u16, max_stake_bps u16,
+//! min_days u16, max_days u16, min_readings u16, pad u16`, then the pinned
+//! keys in this order: pause key, quote mint, perp asset map, orderbook, spline collection, withdraw queue,
 //! global config, log authority, global vault, native SOL authority, the
 //! allowed swap programs, the global trader index accounts, the active
 //! trader buffer accounts.
@@ -20,11 +21,11 @@ use pinocchio::pubkey::{Pubkey, find_program_address};
 use crate::cpi::{create_pda, require};
 use crate::error::TidemarkError;
 use crate::state::{
-    CONFIG_SEED, CONFIG_TAG, MAX_INDEX_ACCOUNTS, MAX_VENUES, MIN_DEPOSIT_FLOOR, config,
+    CONFIG_SEED, CONFIG_TAG, MAX_INDEX_ACCOUNTS, MAX_VENUES, MIN_DEPOSIT_FLOOR, RING_CAPACITY, config,
 };
 use crate::{ID, SYSTEM_PROGRAM, UPGRADEABLE_LOADER};
 
-const FIXED: usize = 4 + 2 + 2 + 8 + 8 + 8 + 4;
+const FIXED: usize = 4 + 2 + 2 + 8 + 8 + 8 + 4 + 10 + 2;
 
 pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
     let [deployer, config_account, system_program, program_data, ..] = accounts else {
@@ -61,7 +62,16 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let min_deposit = u64::from_le_bytes(data[8..16].try_into().unwrap());
     let tick_size = u64::from_le_bytes(data[16..24].try_into().unwrap());
     let lots_lamports = u64::from_le_bytes(data[24..32].try_into().unwrap());
-    let valid = (1..=MAX_INDEX_ACCOUNTS).contains(&n_index)
+    let u16_at = |at: usize| u16::from_le_bytes([data[at], data[at + 1]]);
+    let (haircut, max_stake, min_days, max_days, min_readings) =
+        (u16_at(36), u16_at(38), u16_at(40), u16_at(42), u16_at(44));
+    let valid = (1..=10_000).contains(&haircut)
+        && (1..=2_000).contains(&max_stake)
+        && min_days >= 1
+        && max_days >= min_days
+        && max_days <= 365
+        && (1..=RING_CAPACITY).contains(&(min_readings as usize))
+        && (1..=MAX_INDEX_ACCOUNTS).contains(&n_index)
         && (1..=MAX_INDEX_ACCOUNTS).contains(&n_buffer)
         && (1..=MAX_VENUES).contains(&n_venues)
         && (1..=1_000).contains(&tolerance)
@@ -71,7 +81,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         && lots_lamports > 0;
     require(valid, TidemarkError::ConfigInvalid)?;
     let keys = &data[FIXED..];
-    require(keys.len() == 32 * (9 + n_venues + n_index + n_buffer), TidemarkError::InvalidInstruction)?;
+    require(keys.len() == 32 * (10 + n_venues + n_index + n_buffer), TidemarkError::InvalidInstruction)?;
 
     let bump_seed = [bump];
     let seeds = [Seed::from(CONFIG_SEED), Seed::from(&bump_seed)];
@@ -91,7 +101,18 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     out[config::DEPLOYER..config::DEPLOYER + 32].copy_from_slice(deployer.key());
     out[config::ASSET_ID..config::ASSET_ID + 4].copy_from_slice(&data[32..36]);
 
+    for (at, value) in [
+        (config::HAIRCUT_BPS, haircut),
+        (config::MAX_STAKE_BPS, max_stake),
+        (config::MIN_DAYS, min_days),
+        (config::MAX_DAYS, max_days),
+        (config::MIN_READINGS, min_readings),
+    ] {
+        out[at..at + 2].copy_from_slice(&value.to_le_bytes());
+    }
+
     let singles = [
+        config::PAUSE_KEY,
         config::QUOTE_MINT,
         config::PERP_ASSET_MAP,
         config::ORDERBOOK,

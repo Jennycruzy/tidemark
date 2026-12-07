@@ -53,6 +53,8 @@ pub struct Real {
     pub program_data: Pubkey,
     pub owner: Pubkey,
     pub stranger: Pubkey,
+    /// The key allowed to pause new stakes.
+    pub pause_key: Pubkey,
     /// The vault authority PDA (system account, signs for Phoenix).
     pub vault: Pubkey,
     /// The PDA holding the vault's recorded state.
@@ -107,6 +109,7 @@ pub fn setup_with_prefund(prefund: u64) -> Real {
     ctx.svm.warp_to_slot(200);
     let owner = ctx.add_signer("tidemark-owner", 100 * LAMPORTS_PER_SOL);
     let stranger = ctx.add_signer("tidemark-stranger", 100 * LAMPORTS_PER_SOL);
+    let pause_key = ctx.add_signer("tidemark-pauser", 10 * LAMPORTS_PER_SOL);
     let (vault, _) = Pubkey::find_program_address(&[b"vault", owner.as_ref()], &program);
     let (state, _) = Pubkey::find_program_address(&[b"state", owner.as_ref()], &program);
     let (config, _) = Pubkey::find_program_address(&[b"config"], &program);
@@ -146,7 +149,7 @@ pub fn setup_with_prefund(prefund: u64) -> Real {
         tick_size: market.tick_size,
         asset_id: market.asset_id,
     };
-    Real { ctx, program, program_data, owner, stranger, vault, state, trader, config, vault_actor, pins }
+    Real { ctx, program, program_data, owner, stranger, pause_key, vault, state, trader, config, vault_actor, pins }
 }
 
 /// Settings `init_config` takes, other than the pinned accounts.
@@ -156,11 +159,22 @@ pub struct Settings {
     pub band_bps: u16,
     pub min_deposit: u64,
     pub lot_lamports: u64,
+    pub haircut_bps: u16,
+    pub max_stake_bps: u16,
+    pub min_days: u16,
+    pub max_days: u16,
+    pub min_readings: u16,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { tolerance_bps: TOLERANCE_BPS, band_bps: BAND_BPS, min_deposit: MIN_DEPOSIT, lot_lamports: LOT_LAMPORTS }
+        Self { tolerance_bps: TOLERANCE_BPS, band_bps: BAND_BPS, min_deposit: MIN_DEPOSIT, lot_lamports: LOT_LAMPORTS,
+            haircut_bps: 5_000,
+            max_stake_bps: 500,
+            min_days: 1,
+            max_days: 30,
+            min_readings: 6,
+        }
     }
 }
 
@@ -182,7 +196,11 @@ impl Real {
         data.extend_from_slice(&p.tick_size.to_le_bytes());
         data.extend_from_slice(&settings.lot_lamports.to_le_bytes());
         data.extend_from_slice(&p.asset_id.to_le_bytes());
+        for value in [settings.haircut_bps, settings.max_stake_bps, settings.min_days, settings.max_days, settings.min_readings, 0] {
+            data.extend_from_slice(&value.to_le_bytes());
+        }
         for key in [
+            &self.pause_key,
             &p.quote_mint,
             &p.perp_asset_map,
             &p.orderbook,
@@ -446,5 +464,64 @@ impl Real {
 
     pub fn lamports_of(&self, key: &Pubkey) -> u64 {
         self.ctx.svm.get_account(key).map_or(0, |a| a.lamports)
+    }
+}
+
+impl Real {
+    /// Stake instruction for the vault's next stake.
+    pub fn stake_ix(&self, signer: Pubkey, days: u16) -> Instruction {
+        let n = self.stake_count();
+        let (stake, _) = Pubkey::find_program_address(&[b"stake", self.state.as_ref(), &n.to_le_bytes()], &self.program);
+        let mut ix = self.with_phoenix(6, Some(signer), self.state, &days.to_le_bytes());
+        ix.accounts.insert(4, AccountMeta::new(stake, false));
+        ix
+    }
+
+    pub fn stake_address(&self, n: u32) -> Pubkey {
+        Pubkey::find_program_address(&[b"stake", self.state.as_ref(), &n.to_le_bytes()], &self.program).0
+    }
+
+    pub fn switch_ix(&self) -> Instruction {
+        self.with_phoenix(7, None, self.state, &[])
+    }
+
+    /// Pause (1) or resume (0) new stakes, signed by `signer`.
+    pub fn pause_ix(&self, signer: Pubkey, flag: u8) -> Instruction {
+        Instruction {
+            program_id: self.program,
+            accounts: vec![AccountMeta::new_readonly(signer, true), AccountMeta::new(self.config, false)],
+            data: vec![8, flag],
+        }
+    }
+
+    pub fn stake_count(&self) -> u32 {
+        let data = self.vault_data();
+        u32::from_le_bytes(data[tidemark::state::vault::STAKE_COUNT..][..4].try_into().unwrap())
+    }
+
+    pub fn outstanding(&self) -> u64 {
+        let mut data = self.vault_data();
+        tidemark::state::Vault::load(&mut data).unwrap().advance_outstanding()
+    }
+
+    /// An hour passes with the perp trading at `perp_over_spot` times spot:
+    /// above 1 a short is paid funding, below 1 it pays.
+    pub fn funding_hour(&mut self, perp_over_spot: f64) {
+        use phoenix_rise_litesvm_test::{FixtureOraclePriceUpdate, FixturePrice};
+        let _ = self.ctx.advance_time(3600);
+        self.ctx.update_oracle_prices(&[FixtureOraclePriceUpdate::new(
+            "SOL",
+            Some(FixturePrice::from_usd(150.0 * perp_over_spot)),
+            FixturePrice::from_usd(150.0),
+        )]);
+    }
+
+    /// `hours` hours of funding, each followed by an observation.
+    pub fn observed_hours(&mut self, hours: usize, perp_over_spot: f64) {
+        for _ in 0..hours {
+            self.funding_hour(perp_over_spot);
+            let ix = self.observe_ix();
+            self.send(vec![ix]).expect("observe");
+        }
     }
 }

@@ -48,6 +48,22 @@ pub enum TidemarkError {
     ZeroAmount = 6019,
     /// `init_config` was not signed by the program's upgrade authority.
     NotUpgradeAuthority = 6020,
+    /// The vault has fewer readings than a stake needs.
+    TooFewReadings = 6021,
+    /// The advance would take outstanding advances past the limit.
+    StakeOverLimit = 6022,
+    /// Recent funding is not positive, so there is nothing to advance against.
+    NoFundingToStake = 6023,
+    /// The number of days is outside the configured bounds.
+    DaysOutOfRange = 6024,
+    /// New stakes are paused.
+    StakesPaused = 6025,
+    /// The signer is not the pause key.
+    NotPauseKey = 6026,
+    /// The switch rule asks for no change.
+    SwitchNotNeeded = 6027,
+    /// The hedge was switched off and has not been switched back on.
+    HedgeSwitchedOff = 6028,
 }
 
 impl From<TidemarkError> for ProgramError {

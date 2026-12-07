@@ -116,6 +116,62 @@ pub fn extra_lots_to_close(
     Some(x.min(short_lots as u128) as u64)
 }
 
+/// Funding earned per day over the newest `window_hours` of readings, in
+/// quote lots, from points of (timestamp, funding earned so far). Needs two
+/// points with time between them.
+pub fn funding_per_day(points: &[(u32, i64)], window_hours: u64) -> Option<i64> {
+    let (end_time, end_total) = *points.last()?;
+    let from = (end_time as u64).saturating_sub(window_hours * 3_600);
+    let (start_time, start_total) = *points.iter().find(|(t, _)| *t as u64 >= from)?;
+    let span = end_time.checked_sub(start_time)? as i128;
+    if span == 0 {
+        return None;
+    }
+    let delta = end_total as i128 - start_total as i128;
+    i64::try_from(delta * 86_400 / span).ok()
+}
+
+/// The funding rate an advance is priced on: the lower of the trailing week
+/// and the trailing three days. `None` when either cannot be measured.
+pub fn pricing_rate(points: &[(u32, i64)]) -> Option<i64> {
+    Some(funding_per_day(points, 168)?.min(funding_per_day(points, 72)?))
+}
+
+/// Quote lots to advance for `days` of funding at `rate_per_day`, after the haircut.
+pub fn advance_for(rate_per_day: i64, days: u64, haircut_bps: u64) -> Option<u64> {
+    if rate_per_day <= 0 {
+        return None;
+    }
+    let value = rate_per_day as u128 * days as u128 * haircut_bps as u128 / 10_000;
+    u64::try_from(value).ok()
+}
+
+/// How much more may be advanced: the limit share of the deposit's value less
+/// what is already outstanding.
+pub fn stake_room(deposit_value: u64, max_stake_bps: u64, outstanding: u64) -> u64 {
+    let limit = (deposit_value as u128 * max_stake_bps as u128 / 10_000) as u64;
+    limit.saturating_sub(outstanding)
+}
+
+/// Funding earned beyond the highest total already counted pays down what is
+/// outstanding. Returns the new outstanding amount and the new mark.
+pub fn apply_refill(outstanding: u64, mark: i64, earned_now: i64) -> (u64, i64) {
+    if earned_now <= mark {
+        return (outstanding, mark);
+    }
+    let gain = (earned_now as i128 - mark as i128).min(u64::MAX as i128) as u64;
+    (outstanding.saturating_sub(gain), earned_now)
+}
+
+/// Lamports worth `quote_lots` at the index price (rounded down).
+pub fn lamports_for_quote(quote_lots: u64, price_ticks: u64, tick_size: u64, lot_lamports: u64) -> Option<u64> {
+    let per_lot = (price_ticks as u128).checked_mul(tick_size as u128)?;
+    if per_lot == 0 {
+        return None;
+    }
+    u64::try_from(quote_lots as u128 * lot_lamports as u128 / per_lot).ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

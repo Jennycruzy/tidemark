@@ -25,6 +25,10 @@ pub const MIN_DEPOSIT_FLOOR: u64 = 50_000_000;
 pub const LAMPORTS_PER_LOT: u64 = 10_000_000;
 
 /// Hourly readings kept per vault (one week).
+/// Hedge state byte: never hedged, hedge on, hedge switched off.
+pub const HEDGE_ON: u8 = 1;
+pub const HEDGE_OFF: u8 = 2;
+
 pub const RING_CAPACITY: usize = 168;
 pub const READING_SIZE: usize = 24;
 
@@ -73,7 +77,19 @@ pub mod config {
     pub const INDEX: usize = VENUES + 32 * MAX_VENUES;
     pub const BUFFER: usize = INDEX + 32 * MAX_INDEX_ACCOUNTS;
     pub const ASSET_ID: usize = BUFFER + 32 * MAX_INDEX_ACCOUNTS;
-    pub const SIZE: usize = ASSET_ID + 8;
+    /// Share of the observed funding rate the advance is priced on.
+    pub const HAIRCUT_BPS: usize = ASSET_ID + 8;
+    /// Most the outstanding advances may be, as a share of the deposit's value.
+    pub const MAX_STAKE_BPS: usize = HAIRCUT_BPS + 2;
+    pub const MIN_DAYS: usize = MAX_STAKE_BPS + 2;
+    pub const MAX_DAYS: usize = MIN_DAYS + 2;
+    /// Readings a vault needs before it can stake.
+    pub const MIN_READINGS: usize = MAX_DAYS + 2;
+    /// 1 while new stakes are paused.
+    pub const PAUSED: usize = MIN_READINGS + 2;
+    /// The key allowed to pause and resume new stakes. It can do nothing else.
+    pub const PAUSE_KEY: usize = PAUSED + 8;
+    pub const SIZE: usize = PAUSE_KEY + 32;
 }
 
 /// Read access to a config account's bytes.
@@ -109,6 +125,24 @@ impl<'a> Config<'a> {
     }
     pub fn lots_lamports(&self) -> u64 {
         read_u64(self.0, config::LOTS_LAMPORTS)
+    }
+    pub fn haircut_bps(&self) -> u64 {
+        read_u16(self.0, config::HAIRCUT_BPS) as u64
+    }
+    pub fn max_stake_bps(&self) -> u64 {
+        read_u16(self.0, config::MAX_STAKE_BPS) as u64
+    }
+    pub fn min_days(&self) -> u64 {
+        read_u16(self.0, config::MIN_DAYS) as u64
+    }
+    pub fn max_days(&self) -> u64 {
+        read_u16(self.0, config::MAX_DAYS) as u64
+    }
+    pub fn min_readings(&self) -> usize {
+        read_u16(self.0, config::MIN_READINGS) as usize
+    }
+    pub fn paused(&self) -> bool {
+        self.0[config::PAUSED] != 0
     }
     pub fn asset_id(&self) -> u32 {
         read_u32(self.0, config::ASSET_ID)
@@ -146,10 +180,14 @@ pub mod vault {
     pub const SOL_LAMPORTS: usize = 72;
     /// Funding earned in quote lots, as of the last observation.
     pub const EARNED: usize = 80;
-    /// Always zero in this version; reserved for stakes.
+    /// Advances paid out and not yet refilled by funding, in quote lots.
     pub const ADVANCE_OUTSTANDING: usize = 88;
     pub const LAST_OBSERVED: usize = 96;
-    pub const RING: usize = 104;
+    /// Number of stakes made so far; the next stake's index.
+    pub const STAKE_COUNT: usize = 104;
+    /// Highest funding total already counted toward refilling advances.
+    pub const REFILL_MARK: usize = 112;
+    pub const RING: usize = 128;
     pub const SIZE: usize = RING + super::RING_CAPACITY * super::READING_SIZE;
 }
 
@@ -183,10 +221,36 @@ impl<'a> Vault<'a> {
         self.0[vault::BUMP]
     }
     pub fn hedge_on(&self) -> bool {
-        self.0[vault::HEDGE_ON] != 0
+        self.0[vault::HEDGE_ON] == HEDGE_ON
+    }
+    /// True once the switch has turned the hedge off.
+    pub fn hedge_off(&self) -> bool {
+        self.0[vault::HEDGE_ON] == HEDGE_OFF
     }
     pub fn set_hedge_on(&mut self, on: bool) {
-        self.0[vault::HEDGE_ON] = on as u8;
+        self.0[vault::HEDGE_ON] = if on { HEDGE_ON } else { HEDGE_OFF };
+    }
+    pub fn stake_count(&self) -> u32 {
+        read_u32(self.0, vault::STAKE_COUNT)
+    }
+    pub fn set_stake_count(&mut self, value: u32) {
+        self.0[vault::STAKE_COUNT..vault::STAKE_COUNT + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    pub fn set_advance_outstanding(&mut self, value: u64) {
+        self.0[vault::ADVANCE_OUTSTANDING..vault::ADVANCE_OUTSTANDING + 8].copy_from_slice(&value.to_le_bytes());
+    }
+    pub fn refill_mark(&self) -> i64 {
+        read_i64(self.0, vault::REFILL_MARK)
+    }
+    pub fn set_refill_mark(&mut self, value: i64) {
+        self.0[vault::REFILL_MARK..vault::REFILL_MARK + 8].copy_from_slice(&value.to_le_bytes());
+    }
+    /// Every reading, oldest first, as (timestamp, funding earned so far).
+    pub fn funding_points(&self) -> alloc::vec::Vec<(u32, i64)> {
+        (0..self.ring_len())
+            .filter_map(|i| self.reading(i))
+            .map(|r| (r.timestamp, r.funding_accumulated))
+            .collect()
     }
     pub fn owner(&self) -> Pubkey {
         read_key(self.0, vault::OWNER)
@@ -246,5 +310,60 @@ impl<'a> Vault<'a> {
             quote_lots: read_i64(self.0, at + 8),
             funding_accumulated: read_i64(self.0, at + 16),
         })
+    }
+}
+
+/// One stake: an advance paid in SOL against expected funding.
+pub mod stake {
+    pub const TAG: usize = 0;
+    pub const BUMP: usize = 1;
+    /// 0 open.
+    pub const STATUS: usize = 2;
+    pub const DAYS: usize = 4;
+    pub const N: usize = 8;
+    pub const VAULT: usize = 16;
+    pub const ADVANCE_LAMPORTS: usize = 48;
+    /// The advance in quote lots (millionths of a dollar).
+    pub const ADVANCE_QUOTE_LOTS: usize = 56;
+    /// Phoenix index price, in ticks, the advance was converted at.
+    pub const INDEX_PRICE_TICKS: usize = 64;
+    pub const CREATED: usize = 72;
+    /// Funding that has to be earned to refill the advance, in quote lots.
+    pub const REFILL_TARGET: usize = 80;
+    /// Room for the World position this stake is later linked to.
+    pub const MINT: usize = 88;
+    pub const MARKET: usize = 120;
+    pub const WINNINGS: usize = 152;
+    pub const SIZE: usize = 160;
+}
+
+pub const STAKE_SEED: &[u8] = b"stake";
+pub const STAKE_TAG: u8 = 3;
+
+pub struct StakeRecord<'a>(pub &'a mut [u8]);
+
+impl<'a> StakeRecord<'a> {
+    #[allow(clippy::too_many_arguments)]
+    pub fn init(
+        data: &'a mut [u8],
+        bump: u8,
+        n: u32,
+        vault_state: &Pubkey,
+        days: u16,
+        advance_lamports: u64,
+        advance_quote_lots: u64,
+        index_price_ticks: u64,
+        created: i64,
+    ) {
+        data[stake::TAG] = STAKE_TAG;
+        data[stake::BUMP] = bump;
+        data[stake::DAYS..stake::DAYS + 2].copy_from_slice(&days.to_le_bytes());
+        data[stake::N..stake::N + 4].copy_from_slice(&n.to_le_bytes());
+        data[stake::VAULT..stake::VAULT + 32].copy_from_slice(vault_state);
+        data[stake::ADVANCE_LAMPORTS..stake::ADVANCE_LAMPORTS + 8].copy_from_slice(&advance_lamports.to_le_bytes());
+        data[stake::ADVANCE_QUOTE_LOTS..stake::ADVANCE_QUOTE_LOTS + 8].copy_from_slice(&advance_quote_lots.to_le_bytes());
+        data[stake::INDEX_PRICE_TICKS..stake::INDEX_PRICE_TICKS + 8].copy_from_slice(&index_price_ticks.to_le_bytes());
+        data[stake::CREATED..stake::CREATED + 8].copy_from_slice(&created.to_le_bytes());
+        data[stake::REFILL_TARGET..stake::REFILL_TARGET + 8].copy_from_slice(&advance_quote_lots.to_le_bytes());
     }
 }
