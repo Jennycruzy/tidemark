@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CASH_MINT, CONFIG_AT, HAWKEYE_PROGRAM, PHOENIX_PROGRAM, PROGRAM_ID, TOKEN_2022,
   advanceFor, applyRefill, attach, configAddress, credit, decodeConfig, decodeMarketAccount, decodeStake, decodeVault, deposit, expectedWinnings,
-  fundingPerDay, hedge, hedgeAdjust, linkMarker, observe, openVault, phoenixTrader, pricingRate, rebalance, redemptionBps, stake, stakeAddress,
+  fundingAboveReserve, reserveTarget, fundingPerDay, hedge, hedgeAdjust, linkMarker, observe, openVault, phoenixTrader, pricingRate, rebalance, redemptionBps, stake, stakeAddress,
   stakeRoom, switchHedge, token2022Ata, vaultAuthority, vaultState, withdraw, withdrawWinnings, WITHDRAW_ALL, conditionalOrders, quoteAta,
   type Config,
 } from './index'
@@ -23,14 +23,16 @@ function configBytes(): Uint8Array {
   put(360, 20); put(488, 21); put(616, 22)
   v.setUint32(744, 7, true)
   const u16 = (at: number, n: number) => v.setUint16(at, n, true)
-  u16(752, 5000); u16(754, 500); u16(756, 1); u16(758, 30); u16(760, 6); d[762] = 1; u16(764, 120); u16(766, 2500); u16(768, 15000)
-  put(770, 30)
+  u16(752, 5000); u16(754, 500); u16(756, 1); u16(758, 30); u16(760, 6); d[762] = 1; u16(764, 120); u16(766, 2500); u16(768, 15000); u16(770, 50)
+  put(772, 30)
   return d
 }
 
+const c0 = () => decodeConfig(configBytes())
 describe('settings account', () => {
   it('decodes the offsets the program writes', () => {
-    expect(CONFIG_AT.size).toBe(802)
+    expect(CONFIG_AT.size).toBe(804)
+    expect(c0().reserveBps).toBe(50)
     const c = decodeConfig(configBytes())
     expect(c.haircutBps).toBe(5000)
     expect(c.maxStakeBps).toBe(500)
@@ -55,7 +57,7 @@ describe('settings account', () => {
 })
 
 function vaultBytes(len: number, head: number): Uint8Array {
-  const d = new Uint8Array(6856)
+  const d = new Uint8Array(6864)
   const v = new DataView(d.buffer)
   d[0] = 2; d[2] = 2
   v.setUint16(4, len, true); v.setUint16(6, head, true)
@@ -68,8 +70,9 @@ function vaultBytes(len: number, head: number): Uint8Array {
   v.setBigInt64(112, -5n, true)
   v.setBigUint64(120, 27_440_000n, true)
   v.setBigInt64(128, 1_790_000_000n, true)
+  v.setBigUint64(136, 7_500_000n, true)
   for (let i = 0; i < 168; i++) {
-    const at = 136 + i * 40
+    const at = 144 + i * 40
     v.setUint32(at, 1000 + i, true)
     v.setInt32(at + 4, -666, true)
     v.setBigInt64(at + 8, BigInt(i) * 10n, true)
@@ -81,7 +84,7 @@ function vaultBytes(len: number, head: number): Uint8Array {
 }
 
 describe('vault account', () => {
-  it('has the size the docs give', () => expect(vaultBytes(0, 0).length).toBe(6856))
+  it('has the size the docs give', () => expect(vaultBytes(0, 0).length).toBe(6864))
   it('decodes the fields', () => {
     const v = decodeVault(vaultBytes(3, 3))
     expect(v.owner.equals(owner)).toBe(true)
@@ -94,6 +97,7 @@ describe('vault account', () => {
     expect(v.refillMark).toBe(-5n)
     expect(v.cashPending).toBe(27_440_000n)
     expect(v.lastSwitch).toBe(1_790_000_000)
+    expect(v.reserve).toBe(7_500_000n)
     expect(v.readings.map((r) => r.timestamp)).toEqual([1000, 1001, 1002])
     expect(v.readings[2]).toEqual({ timestamp: 1002, baseLots: -666, quoteLots: 20n, fundingAccumulated: 200n, marketFunding: 14n, marketUpdated: 902 })
   })
@@ -175,6 +179,15 @@ describe('arithmetic', () => {
     expect(hedgeAdjust(-8n, 5n)).toEqual({ kind: 'buy', lots: 3n })
     expect(hedgeAdjust(4n, 5n).kind).toBe('nothing')
   })
+  it('takes the first funding for the cost reserve, like the program tests', () => {
+    expect(reserveTarget(1_500_000_000n, 50)).toBe(7_500_000n)
+    expect(reserveTarget(1_500_000_000n, 0)).toBe(0n)
+    expect(reserveTarget(-5n, 50)).toBe(0n)
+    expect(fundingAboveReserve(7_000_000n, 7_500_000n)).toBe(0n)
+    expect(fundingAboveReserve(7_500_000n, 7_500_000n)).toBe(0n)
+    expect(fundingAboveReserve(9_000_000n, 7_500_000n)).toBe(1_500_000n)
+    expect(fundingAboveReserve(-3n, 0n)).toBe(0n)
+  })
   it('rounds winnings up like the program', () => {
     expect(expectedWinnings(27_440_000n, 10_000)).toBe(27_440_000n)
     expect(expectedWinnings(1n, 1)).toBe(1n)
@@ -220,14 +233,26 @@ describe('instructions', () => {
     expect(ix.keys[8].pubkey.equals(trader)).toBe(true)
     expect(ix.keys[16].pubkey.equals(HAWKEYE_PROGRAM)).toBe(true)
   })
-  it('hedge, observe and switch take no data; hedge and switch end with the stop account', () => {
-    for (const [ix, tag] of [[hedge(owner, cfg), 3], [observe(owner, cfg), 4], [switchHedge(owner, cfg), 7]] as const) {
+  it('hedge and observe take no data; hedge ends with the stop account', () => {
+    for (const [ix, tag] of [[hedge(owner, cfg), 3], [observe(owner, cfg), 4]] as const) {
       expect([...ix.data]).toEqual([tag])
       expect(ix.keys.some((k) => k.isSigner)).toBe(false)
     }
     expect(hedge(owner, cfg).keys.at(-1)!.pubkey.equals(conditionalOrders(trader))).toBe(true)
-    expect(switchHedge(owner, cfg).keys).toHaveLength(3 + phxBlockLen + 1)
     expect(observe(owner, cfg).keys).toHaveLength(3 + phxBlockLen)
+  })
+  it('switch: vault quote account after config, the stop account, then the route', () => {
+    const plain = switchHedge(owner, cfg)
+    expect([...plain.data]).toEqual([7])
+    expect(plain.keys).toHaveLength(4 + phxBlockLen + 1)
+    expect(plain.keys[3].pubkey.equals(quoteAta(auth, cfg.quoteMint))).toBe(true)
+    expect(plain.keys[4].pubkey.equals(PHOENIX_PROGRAM)).toBe(true)
+    expect(plain.keys.at(-1)!.pubkey.equals(conditionalOrders(trader))).toBe(true)
+    const route = { data: Uint8Array.of(1, 0, 0, 0), accounts: [{ pubkey: key(88), isSigner: false, isWritable: true }] }
+    const routed = switchHedge(owner, cfg, route)
+    expect([...routed.data]).toEqual([7, 1, 0, 0, 0])
+    expect(routed.keys.at(-1)!.pubkey.equals(key(88))).toBe(true)
+    expect(routed.keys.at(-2)!.pubkey.equals(conditionalOrders(trader))).toBe(true)
   })
   it('withdraw: tag 5, amount, then the route if there is one', () => {
     expect([...withdraw(owner, cfg, WITHDRAW_ALL).data]).toEqual([5, 255, 255, 255, 255, 255, 255, 255, 255])

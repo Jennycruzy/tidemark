@@ -7,7 +7,10 @@ import { phoenixBlock, r, Route, signer, w } from './accounts'
 
 /**
  * withdraw: takes SOL back to the owner and nobody else. `lamports` of
- * U64_MAX means everything that is left after any loss is cleared. A swap
+ * U64_MAX means everything that is left after any loss is cleared. While the
+ * hedge is on the amount is lamports of SOL; while it is off the deposit is
+ * dollars, the amount is in quote lots (millionths of a dollar) and the owner
+ * is paid in the quote token. A swap
  * route is needed only when closing the short realises a loss.
  */
 export function withdraw(owner: PublicKey, cfg: Config, lamports: bigint, route?: Route): TransactionInstruction {

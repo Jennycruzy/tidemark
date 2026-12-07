@@ -77,3 +77,14 @@ export function hedgeAdjust(positionLots: bigint, collateralLots: bigint): { kin
 export function expectedWinnings(amount: bigint, bps: number): bigint {
   return (amount * BigInt(bps) + 9_999n) / 10_000n
 }
+
+/** The funding earned beyond the cost reserve: only this refills advances. */
+export function fundingAboveReserve(earned: bigint, reserve: bigint): bigint {
+  const above = earned - reserve
+  return above > 0n ? above : 0n
+}
+
+/** The reserve for a deposit worth `depositValue` quote lots. */
+export function reserveTarget(depositValue: bigint, reserveBps: number): bigint {
+  return depositValue <= 0n ? 0n : (depositValue * BigInt(reserveBps)) / 10_000n
+}

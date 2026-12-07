@@ -13,6 +13,7 @@
     "fundingAgeMinutes": 120,
     "stopBps": 2500,
     "minHealthBps": 15000,
+    "reserveBps": 200,
     "assetId": 0
   },
   "pins": {

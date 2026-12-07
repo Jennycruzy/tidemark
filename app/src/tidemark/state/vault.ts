@@ -22,8 +22,9 @@ export const VAULT_AT = {
   refillMark: 112,
   cashPending: 120,
   lastSwitch: 128,
-  ring: 136,
-  size: 136 + RING_CAPACITY * READING_SIZE,
+  reserve: 136,
+  ring: 144,
+  size: 144 + RING_CAPACITY * READING_SIZE,
 } as const
 
 /** One hourly reading the vault recorded. Money is in quote lots (millionths of a dollar). */
@@ -54,6 +55,8 @@ export interface Vault {
   /** CASH credited to stakes and not yet withdrawn, in CASH base units. */
   cashPending: bigint
   lastSwitch: number
+  /** Funding the vault must earn before it can stake, in quote lots. */
+  reserve: bigint
   /** Readings, oldest first. */
   readings: Reading[]
 }
@@ -93,6 +96,7 @@ export function decodeVault(data: Uint8Array): Vault {
     refillMark: readI64(data, VAULT_AT.refillMark),
     cashPending: readU64(data, VAULT_AT.cashPending),
     lastSwitch: Number(readI64(data, VAULT_AT.lastSwitch)),
+    reserve: readU64(data, VAULT_AT.reserve),
     readings,
   }
 }

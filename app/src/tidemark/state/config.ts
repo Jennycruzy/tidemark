@@ -39,8 +39,9 @@ export const CONFIG_AT = {
   fundingAgeMinutes: 360 + 32 * MAX_VENUES + 64 * MAX_INDEX + 20,
   stopBps: 360 + 32 * MAX_VENUES + 64 * MAX_INDEX + 22,
   minHealthBps: 360 + 32 * MAX_VENUES + 64 * MAX_INDEX + 24,
-  pauseKey: 360 + 32 * MAX_VENUES + 64 * MAX_INDEX + 26,
-  size: 360 + 32 * MAX_VENUES + 64 * MAX_INDEX + 26 + 32,
+  reserveBps: 360 + 32 * MAX_VENUES + 64 * MAX_INDEX + 26,
+  pauseKey: 360 + 32 * MAX_VENUES + 64 * MAX_INDEX + 28,
+  size: 360 + 32 * MAX_VENUES + 64 * MAX_INDEX + 28 + 32,
 } as const
 
 export interface Config {
@@ -74,6 +75,8 @@ export interface Config {
   fundingAgeMinutes: number
   stopBps: number
   minHealthBps: number
+  /** Share of the deposit's value, in basis points, that the first funding fills as a cost reserve. */
+  reserveBps: number
   pauseKey: PublicKey
 }
 
@@ -111,6 +114,7 @@ export function decodeConfig(data: Uint8Array): Config {
     fundingAgeMinutes: readU16(data, CONFIG_AT.fundingAgeMinutes),
     stopBps: readU16(data, CONFIG_AT.stopBps),
     minHealthBps: readU16(data, CONFIG_AT.minHealthBps),
+    reserveBps: readU16(data, CONFIG_AT.reserveBps),
     pauseKey: key(CONFIG_AT.pauseKey),
   }
 }

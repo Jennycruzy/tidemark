@@ -32,7 +32,7 @@ const kept = cumulative.slice(-168)
 const owner = new PublicKey(createHash('sha256').update('local preview owner').digest())
 const trader = new PublicKey(createHash('sha256').update('local preview trader').digest())
 
-const state = new Uint8Array(136 + 168 * 40)
+const state = new Uint8Array(144 + 168 * 40)
 const dv = new DataView(state.buffer)
 state[0] = 2
 state[2] = 1 // hedge on
@@ -43,7 +43,7 @@ state.set(trader.toBytes(), 40)
 const sol = 6_660_000_000n // 6.66 SOL, whole lots, about $999 at $150
 dv.setBigUint64(72, sol, true)
 kept.forEach(([t, f], i) => {
-  const at = 136 + i * 40
+  const at = 144 + i * 40
   dv.setUint32(at, t, true)
   dv.setInt32(at + 4, -666, true) // short of 6.66 SOL in 0.01 SOL lots
   dv.setBigInt64(at + 8, f, true)
@@ -54,7 +54,12 @@ kept.forEach(([t, f], i) => {
 const earned = kept[kept.length - 1][1]
 dv.setBigInt64(80, earned, true)
 dv.setBigInt64(96, BigInt(kept[kept.length - 1][0]), true)
-dv.setBigInt64(112, earned, true) // refill mark
+// Cost reserve: 2% (the share the program's reserve tests use) of the deposit's value, SOL at $150 plus the quote balance.
+const RESERVE_BPS = 200n
+const solValue = (sol * price_ticks * TICK) / LOT
+const reserve = ((solValue + earned) * RESERVE_BPS) / 10000n
+dv.setBigUint64(136, reserve, true)
+dv.setBigInt64(112, earned - reserve, true) // refill mark: only funding above the reserve counts
 
 // One stake priced the way the program prices it: lower of 7-day and 3-day rate, half of it, times the days.
 const perDay = (hours) => {
@@ -94,7 +99,7 @@ const key = (label) => new PublicKey(createHash('sha256').update('stand-in ' + l
 out('config.json', {
   tickSize: String(TICK),
   lotsLamports: String(LOT),
-  settings: { toleranceBps: 100, bandBps: 200, minDeposit: '50000000', haircutBps: 5000, maxStakeBps: 500, minDays: 1, maxDays: 30, minReadings: 6, fundingAgeMinutes: 120, stopBps: 2500, minHealthBps: 15000, assetId: 0 },
+  settings: { toleranceBps: 100, bandBps: 200, minDeposit: '50000000', haircutBps: 5000, maxStakeBps: 500, minDays: 1, maxDays: 30, minReadings: 6, fundingAgeMinutes: 120, stopBps: 2500, minHealthBps: 15000, reserveBps: 200, assetId: 0 },
   pins: Object.fromEntries(['pauseKey', 'quoteMint', 'perpAssetMap', 'orderbook', 'spline', 'withdrawQueue', 'globalVault', 'nativeSolAuthority', 'venue', 'index0', 'buffer0'].map((k) => [k, key(k)])),
   logAuthority: 'GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS',
   globalConfig: '2zskx2iyCvb6Stg7RBZkt1f6MrF4dpYtMG3yMvKwqtUZ',
