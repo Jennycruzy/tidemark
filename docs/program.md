@@ -93,6 +93,29 @@ visible in that transaction, though Ember can only pay what its USDC vault holds
   redeems the owner's PhUsd through Ember. The program does not do this itself; the owner signs the whole transaction, so
   these are ordinary instructions placed after the withdraw.
 
+## Caller-supplied routes
+
+`switch` and `rebalance` can be sent by anyone, and the caller supplies the swap route. The program does not
+choose a router. What it checks is the route's shape and the result:
+
+- every program the route calls must be one of the pinned programs (no wildcard);
+- only the vault may sign inside the route, and no bytes may follow it;
+- the amount sold or spent comes from Phoenix's collateral, and the least accepted back is computed from
+  Phoenix's oracle price less `tolerance_bps` (`sale_floor`, `purchase_floor`). Phoenix reverts the swap if
+  it returns less.
+
+So a hostile caller cannot take anything but the gap below that floor. The most a hostile route can cost
+is `tolerance_bps` of the amount swapped. With the proposed tolerance of 50 basis points (0.5 percent)
+that is $0.50 per $100 of deposit for one swap. `switch` runs only when the funding rule allows it and not
+more than once in seven days, so a vault can lose at most that much on the way off and again on the way
+back on in any week, and only if someone sends a hostile route before the keeper's honest one.
+`rebalance` runs only while the vault is unhealthy, and swaps only what the debt needs. `withdraw` and
+`stake` routes are sent by the owner, who has no reason to cheat their own vault.
+
+A tighter tolerance would cost nothing for real routes on SOL against USDC, which fill within a few basis
+points. Giving `switch` its own tolerance (for example 25 basis points) separate from `rebalance` and
+`withdraw`, which must succeed in a fast market, would halve the figure above. It is not built.
+
 ## Errors
 
 | Code | Name | Code | Name |
