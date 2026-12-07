@@ -204,7 +204,9 @@ pub mod vault {
     pub const REFILL_MARK: usize = 112;
     /// CASH winnings credited to stakes and not yet paid out.
     pub const CASH_PENDING: usize = 120;
-    pub const RING: usize = 128;
+    /// Unix time of the last hedge switch; 0 until the first one.
+    pub const LAST_SWITCH: usize = 128;
+    pub const RING: usize = 136;
     pub const SIZE: usize = RING + super::RING_CAPACITY * super::READING_SIZE;
 }
 
@@ -275,6 +277,12 @@ impl<'a> Vault<'a> {
     }
     pub fn set_cash_pending(&mut self, value: u64) {
         self.0[vault::CASH_PENDING..vault::CASH_PENDING + 8].copy_from_slice(&value.to_le_bytes());
+    }
+    pub fn last_switch(&self) -> i64 {
+        read_i64(self.0, vault::LAST_SWITCH)
+    }
+    pub fn set_last_switch(&mut self, value: i64) {
+        self.0[vault::LAST_SWITCH..vault::LAST_SWITCH + 8].copy_from_slice(&value.to_le_bytes());
     }
     pub fn set_refill_mark(&mut self, value: i64) {
         self.0[vault::REFILL_MARK..vault::REFILL_MARK + 8].copy_from_slice(&value.to_le_bytes());
