@@ -4,7 +4,7 @@
 //! mark price and the pinned band.
 //!
 //! Accounts: `[vault state (writable), vault authority, config, ...Phoenix
-//! accounts]`. No data.
+//! accounts, the vault's conditional-orders account]`. No data. The stop is re-armed on every hedge.
 
 use pinocchio::ProgramResult;
 use pinocchio::account_info::AccountInfo;
@@ -50,6 +50,48 @@ pub fn hedge_to(
     )
 }
 
+/// Index Phoenix gives the vault's stop: the first free slot of its
+/// conditional-orders account, which only this program ever fills.
+const STOP_INDEX: u8 = 1;
+const COND_HEADER: usize = 96;
+const COND_ENTRY: usize = 112;
+/// Where an entry's greater-than leg keeps its flags; bit 0 is "active".
+const COND_GREATER_FLAGS: usize = 81;
+
+/// Whether the vault's stop is armed.
+pub fn stop_is_active(conditional: &AccountInfo) -> Result<bool, ProgramError> {
+    let d = conditional.try_borrow_data()?;
+    let at = COND_HEADER + COND_ENTRY * STOP_INDEX as usize + COND_GREATER_FLAGS;
+    Ok(d.get(at).is_some_and(|f| f & 1 != 0))
+}
+
+/// Re-arm the vault's stop for the short it holds: cancel the old one, then
+/// place a stop that buys the whole short back once the mark has risen by the
+/// configured distance. With no short, the old stop is only cancelled. The
+/// trigger comes from the oracle and the config; the caller supplies only the
+/// account the stop lives in.
+pub fn refresh_stop<'a>(
+    phx: &Phx<'a>,
+    authority: &'a AccountInfo,
+    conditional: Option<&'a AccountInfo>,
+    cfg: &Config,
+    signers: &[Signer],
+) -> ProgramResult {
+    let conditional = conditional.ok_or(ProgramError::NotEnoughAccountKeys)?;
+    let (expected, _) = crate::phoenix::conditional_orders_address(phx.trader.key());
+    require(conditional.key() == &expected, TidemarkError::TraderAccountInvalid)?;
+    if stop_is_active(conditional)? {
+        phx.cancel_stop(authority, conditional, STOP_INDEX, signers)?;
+    }
+    let asset = hawkeye::view_asset(phx)?;
+    if asset.base_lots < 0 {
+        require(asset.mark_price_ticks > 0, TidemarkError::PriceUnavailable)?;
+        let trigger = asset.mark_price_ticks.saturating_add(asset.mark_price_ticks.saturating_mul(cfg.stop_bps()) / 10_000);
+        phx.place_stop(authority, conditional, trigger, signers)?;
+    }
+    Ok(())
+}
+
 pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
     let [state, authority, config, rest @ ..] = accounts else {
         return Err(ProgramError::NotEnoughAccountKeys);
@@ -64,14 +106,16 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         (vault.trader(), vault.hedge_off())
     };
     require(!switched_off, TidemarkError::HedgeSwitchedOff)?;
-    let (phx, _) = Phx::parse(rest, &cfg, &trader_key)?;
+    let (phx, tail) = Phx::parse(rest, &cfg, &trader_key)?;
     // Size from what Phoenix holds, not from the record.
     let sol_lamports = phx.collateral_lamports()?;
     let collateral_lots = lots_for(sol_lamports, cfg.lots_lamports());
 
     let bump_seed = [bump];
     let seeds = [Seed::from(VAULT_SEED), Seed::from(owner.as_ref()), Seed::from(&bump_seed)];
-    hedge_to(&phx, authority, &cfg, &[Signer::from(&seeds)], collateral_lots)?;
+    let signers = [Signer::from(&seeds)];
+    hedge_to(&phx, authority, &cfg, &signers, collateral_lots)?;
+    refresh_stop(&phx, authority, tail.first(), &cfg, &signers)?;
 
     let mut data = state.try_borrow_mut_data()?;
     let mut vault = Vault(&mut data[..]);

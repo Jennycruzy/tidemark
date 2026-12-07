@@ -336,7 +336,9 @@ impl Real {
 
 impl Real {
     pub fn hedge_ix(&self) -> Instruction {
-        self.with_phoenix(3, None, self.state, &[])
+        let mut ix = self.with_phoenix(3, None, self.state, &[]);
+        ix.accounts.push(AccountMeta::new(self.conditional_orders(), false));
+        ix
     }
 
     /// The vault's SOL-PERP position in base lots (negative is short).
@@ -507,7 +509,9 @@ impl Real {
     }
 
     pub fn switch_ix(&self) -> Instruction {
-        self.with_phoenix(7, None, self.state, &[])
+        let mut ix = self.with_phoenix(7, None, self.state, &[]);
+        ix.accounts.push(AccountMeta::new(self.conditional_orders(), false));
+        ix
     }
 
     /// Pause (1) or resume (0) new stakes, signed by `signer`.

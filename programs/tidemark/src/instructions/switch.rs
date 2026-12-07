@@ -45,7 +45,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let turn_on = off && !turn_off && three_days.is_some_and(|d| d >= 0);
     require(turn_off || turn_on, TidemarkError::SwitchNotNeeded)?;
 
-    let (phx, _) = Phx::parse(rest, &cfg, &trader_key)?;
+    let (phx, tail) = Phx::parse(rest, &cfg, &trader_key)?;
     let bump_seed = [bump];
     let seeds = [Seed::from(VAULT_SEED), Seed::from(owner.as_ref()), Seed::from(&bump_seed)];
     let signers = [Signer::from(&seeds)];
@@ -55,6 +55,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         let sol = phx.collateral_lamports()?;
         hedge_to(&phx, authority, &cfg, &signers, lots_for(sol, cfg.lots_lamports()))?;
     }
+    super::hedge::refresh_stop(&phx, authority, tail.first(), &cfg, &signers)?;
     Vault(&mut state.try_borrow_mut_data()?[..]).set_hedge_on(turn_on);
     Ok(())
 }
