@@ -5,7 +5,7 @@
 //! may call it, and it only ever applies this rule to the stored readings of
 //! the vault.
 //!
-//! Hedge off means dollars: the short is closed and all the SOL collateral is
+//! Hedge off means Phoenix dollars (PhUsd, redeemable for USDC through Ember): the short is closed and all the SOL collateral is
 //! sold for quote collateral, so the deposit keeps its dollar value while the
 //! hedge is off. Switching back on spends the quote collateral on SOL
 //! collateral and opens the equal short again. Both sales go through the

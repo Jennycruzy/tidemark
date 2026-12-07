@@ -1,0 +1,36 @@
+{
+ "note": "An Ember withdraw read from Solana mainnet (read-only RPC), signature 4Yx7X2g7zejDq4xHEnTnQn4975kwTdYhM2YWMLpUjRGeCDoQ3WgkkMZnT47mYWzHEP7bSoFUofUXdNZVZ7otLWCC. The holder's USDC rose by exactly 48913 and Ember's vault USDC and PhUsd supply each fell by 48913 in the same transaction. Account flags are the program's own (the vault and mints came from a lookup table).",
+ "holder": "B6a5Tg2G53SHy56j77QtNLnNabSJ9H63ynWNiM1SLPH4",
+ "amount": 48913,
+ "data": "b712469c946da1220111bf000000000000",
+ "accounts": [
+  "B6a5Tg2G53SHy56j77QtNLnNabSJ9H63ynWNiM1SLPH4",
+  "6ur7v6AXNpnHeEb6xuk7PyezvZ1i5GrgYyWZkNCpzbRz",
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "PhUsd11YkbjSaWjFncfAAmatntsjx3MgDR9B6g1ks3A",
+  "BeqVZ5khmF6RNsrf1ZCkJix6yKQYdybw8GLvr2e3v44B",
+  "AWeLWoAXCTEWiQnE3xBaYCHqdu1yuJUgzBTirSYNBQG2",
+  "FKcEb4TdPDTRuMnQDpSEPQBcrm15S73xiUD6Qf8ZLUkq",
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+ ],
+ "writable": [
+  false,
+  false,
+  false,
+  true,
+  true,
+  true,
+  true,
+  false
+ ],
+ "signer": [
+  true,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false
+ ]
+}

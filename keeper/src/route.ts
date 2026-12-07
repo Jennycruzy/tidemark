@@ -207,6 +207,39 @@ export function sellInstructions(vault: string, lamports: bigint, swap: JupiterS
 }
 
 /**
+ * Ember's withdraw: burns `amount` of the holder's PhUsd and pays the same
+ * number of USDC base units from Ember's vault into the holder's USDC account.
+ * With no amount it redeems the holder's whole PhUsd balance.
+ */
+export function emberWithdraw(holder: string, amount?: bigint): RouteIx {
+  const a = vaultAccounts(holder);
+  return {
+    programId: EMBER_PROGRAM,
+    accounts: [
+      meta(holder, false, true),
+      meta(EMBER_STATE, false),
+      meta(USDC_MINT, false),
+      meta(PHOENIX_USD_MINT, true),
+      meta(a.usdc, true),
+      meta(a.quote, true),
+      meta(EMBER_VAULT, true),
+      meta(TOKEN_PROGRAM, false),
+    ],
+    data: concat(amount === undefined ? [EMBER_WITHDRAW, Uint8Array.of(0)] : [EMBER_WITHDRAW, Uint8Array.of(1), u64(amount)]),
+  };
+}
+
+/**
+ * What the owner appends to a `withdraw` that paid PhUsd (a vault whose hedge
+ * is off): create the owner's USDC account if missing (the owner pays), then
+ * redeem PhUsd for USDC through Ember, one for one. The owner signs the whole
+ * transaction, so this is ordinary instructions, not a route.
+ */
+export function redeemToUsdc(owner: string, amount?: bigint): RouteIx[] {
+  return [createAtaIdempotent(owner, owner, USDC_MINT), createAtaIdempotent(owner, owner, PHOENIX_USD_MINT), emberWithdraw(owner, amount)];
+}
+
+/**
  * The venue instructions of a purchase with `quoteLots` of quote collateral:
  * turn the quote tokens Phoenix hands the vault into USDC through Ember, swap
  * them for wrapped SOL, and close the wrapped account so the lamports land in
@@ -215,20 +248,7 @@ export function sellInstructions(vault: string, lamports: bigint, swap: JupiterS
 export function buyInstructions(vault: string, quoteLots: bigint, swap: JupiterSwap): RouteIx[] {
   const a = vaultAccounts(vault);
   return [
-    {
-      programId: EMBER_PROGRAM,
-      accounts: [
-        meta(vault, false, true),
-        meta(EMBER_STATE, false),
-        meta(USDC_MINT, false),
-        meta(PHOENIX_USD_MINT, true),
-        meta(a.usdc, true),
-        meta(a.quote, true),
-        meta(EMBER_VAULT, true),
-        meta(TOKEN_PROGRAM, false),
-      ],
-      data: concat([EMBER_WITHDRAW, Uint8Array.of(1), u64(quoteLots)]),
-    },
+    emberWithdraw(vault, quoteLots),
     jupiterIx(swap.swapInstruction),
     {
       programId: TOKEN_PROGRAM,

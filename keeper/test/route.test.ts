@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   ATA_PROGRAM, DEPOSIT_ALL_PROGRAM, EMBER_PROGRAM, JUPITER_PROGRAM, SYSTEM_PROGRAM, TOKEN_PROGRAM,
-  assembleRoute, buildRoute, decodeRoute, packRoute, vaultAccounts, type JupiterSwap,
+  assembleRoute, buildRoute, decodeRoute, packRoute, redeemToUsdc, vaultAccounts, type JupiterSwap,
 } from "../src/route.ts";
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
@@ -158,5 +158,31 @@ describe("buildRoute", () => {
   it("refuses a quote for a different amount", async () => {
     const fetchFn = (async () => ({ ok: true, status: 200, json: async () => sell.quote }) as Response) as unknown as typeof fetch;
     await expect(buildRoute({ direction: "sell", amount: 5n, vault: VAULT, payer: PAYER, pinned: PINNED, fetchFn })).rejects.toThrow(/amount/);
+  });
+});
+
+describe("redeemToUsdc", () => {
+  const real = fixture("ember-withdraw-mainnet.json");
+
+  it("builds the Ember withdraw a mainnet holder sent, byte for byte", () => {
+    const ixs = redeemToUsdc(real.holder, BigInt(real.amount));
+    const ember = ixs.at(-1)!;
+    expect(ember.programId).toBe(EMBER_PROGRAM);
+    expect(hex(ember.data)).toBe(real.data);
+    expect(ember.accounts.map((m) => m.pubkey)).toEqual(real.accounts);
+    expect(ember.accounts.map((m) => m.isWritable)).toEqual(real.writable);
+    expect(ember.accounts.map((m) => m.isSigner)).toEqual(real.signer);
+  });
+
+  it("creates the owner's USDC account first, paid by the owner", () => {
+    const [usdc, phusd] = redeemToUsdc(real.holder);
+    expect(usdc.programId).toBe(ATA_PROGRAM);
+    expect(usdc.accounts[0]).toMatchObject({ pubkey: real.holder, isSigner: true });
+    expect(usdc.accounts[1].pubkey).toBe(real.accounts[4]);
+    expect(phusd.accounts[1].pubkey).toBe(real.accounts[5]);
+  });
+
+  it("redeems the whole balance when no amount is given", () => {
+    expect(hex(redeemToUsdc(real.holder).at(-1)!.data)).toBe("b712469c946da12200");
   });
 });

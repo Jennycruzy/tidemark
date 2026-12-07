@@ -26,7 +26,7 @@ outcome token account per attached World mint.
 | 2 | `deposit` | owner (signer), vault state, vault authority, config, Phoenix accounts | `lamports u64`; refused while the hedge is off |
 | 3 | `hedge` | vault state, vault authority, config, Phoenix accounts, conditional-orders account | none |
 | 4 | `observe` | vault state, vault authority, config, Phoenix accounts | none |
-| 5 | `withdraw` | owner (signer), vault state, vault authority, config, owner's quote account, vault's quote account, Phoenix accounts, then the swap route's accounts if there is a loss to clear | `lamports u64` (`u64::MAX` = all), then the packed route if needed. While the hedge is off the amount is in quote lots and pays quote tokens to the owner's account |
+| 5 | `withdraw` | owner (signer), vault state, vault authority, config, owner's quote account, vault's quote account, Phoenix accounts, then the swap route's accounts if there is a loss to clear | `lamports u64` (`u64::MAX` = all), then the packed route if needed. While the hedge is off the amount is in quote lots and pays PhUsd to the owner's account |
 | 6 | `stake` | owner (signer), vault state, vault authority, config, stake, vault's quote account, Phoenix accounts, then the swap route's accounts if closing realises a loss | `days u16`, then the packed route if needed. Refused while the hedge is off and until the cost reserve is full |
 | 7 | `switch` | vault state, vault authority, config, vault's quote account, Phoenix accounts, the vault's conditional-orders account, then the swap route's accounts | the packed route (a sale when turning off, a purchase when turning on) |
 | 8 | `pause_new_stakes` | pause key (signer), config | `1` pause, `0` resume |
@@ -49,14 +49,14 @@ exact account order.
   of bounds, stakes are paused, or the outstanding advance would pass the configured share of the deposit.
 - **Switch:** off when the funding the vault earned over the trailing 168 hours is negative; on when the
   market's funding over a full week of fresh readings is not negative; never within 7 days of the last
-  switch. Hedge off means dollars: switching off closes the short (refused unless the whole short closed)
+  switch. Hedge off means Phoenix dollars: switching off closes the short (refused unless the whole short closed)
   and sells all the SOL collateral for quote collateral; switching on spends the quote balance on SOL
   collateral and opens the equal short with its stop. Each swap goes through the pinned routers, with the
   amount taken from Phoenix's collateral and the least accepted back set from the oracle price less the
   configured tolerance. The caller supplies only the route; any bytes outside it are refused.
 - **While the hedge is off:** `deposit` is refused (SOL added now would ride the price with nothing against
   it) and `stake` is refused (no funding is being earned to advance against); `hedge` is refused;
-  `withdraw` pays quote tokens only to the owner's own token account; `observe` keeps recording the
+  `withdraw` pays Phoenix dollars (PhUsd) only to the owner's own PhUsd token account (see "What the owner receives"); `observe` keeps recording the
   market's funding, which is what lets the hedge come back; `rebalance` finds nothing to do for a vault
   with no position and no debt; `credit` and `withdraw_winnings` are not affected.
 - **Cost reserve:** a vault's reserve is `reserve_bps` of the deposit's dollar value (SOL at the oracle
@@ -75,6 +75,23 @@ exact account order.
   SOL for debt.
 - **Credit:** only after the market's decision slot has passed and World has redeemed the tokens; capped by
   the CASH that arrived and was not yet credited, and by the stake's amount at the market's redemption value.
+
+## What the owner receives
+
+Phoenix settles in PhUsd, its own dollar token. Ember issues it one for one against USDC and redeems it
+the same way. Evidence: a mainnet Ember withdraw of 48,913 base units credited exactly 48,913 USDC to the
+holder while Ember's vault and the PhUsd supply each fell by 48,913, in the same transaction, with no fee
+taken and nothing queued (`keeper/test/fixtures/ember-withdraw-mainnet.json`). No limit or delay is
+visible in that transaction, though Ember can only pay what its USDC vault holds.
+
+- **Hedge on:** `withdraw` pays native SOL to the owner. Any quote balance left when everything is
+  withdrawn (funding earned) is paid as PhUsd to the owner's PhUsd token account.
+- **Hedge off:** the deposit is Phoenix dollars, so `withdraw` pays PhUsd into the owner's PhUsd token
+  account. Phoenix's own withdrawal queue and fee apply to quote withdrawals and are read in the findings.
+- **To get USDC:** append `redeemToUsdc(owner)` from `keeper/src/route.ts` to the withdraw transaction. It
+  creates the owner's USDC and PhUsd token accounts if they are missing (the owner pays the rent) and
+  redeems the owner's PhUsd through Ember. The program does not do this itself; the owner signs the whole transaction, so
+  these are ordinary instructions placed after the withdraw.
 
 ## Errors
 

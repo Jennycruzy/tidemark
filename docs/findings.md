@@ -11,7 +11,7 @@ from Solana mainnet. The test that shows each point is named next to it.
   `build-register-ixs` endpoint returns. (`tests/register_vault_trader.rs`)
 - **Native SOL collateral needs raw CPI.** The Rise SDK's typed CPI covers market orders, cancels, stop
   orders and USDC withdrawal. Depositing SOL (realloc, transfer, sync) and withdrawing it, plus the SOL to
-  USDC swap, are built as raw instructions from the SDK's own builders. (`tests/sol_collateral.rs`,
+  Phoenix-dollar swap, are built as raw instructions from the SDK's own builders. (`tests/sol_collateral.rs`,
   `tests/encoding.rs`)
 - **Phoenix does not cap a short at the collateral.** A 1-lot short on a 0.001 SOL deposit is accepted.
   "The short never exceeds the SOL held" is therefore enforced by Tidemark's program on every hedge, stake

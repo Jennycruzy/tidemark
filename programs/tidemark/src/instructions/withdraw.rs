@@ -9,7 +9,8 @@
 //! only place Phoenix pays quote to).
 //!
 //! While the hedge is off the deposit is held as quote collateral, so what
-//! leaves is dollars, paid into the owner's quote token account: `u64::MAX`
+//! leaves is Phoenix dollars (PhUsd, redeemable for USDC through Ember), paid into
+//! the owner's quote token account: `u64::MAX`
 //! takes everything (any stray SOL too), and any other amount is in quote lots
 //! (millionths of a dollar).
 //!
