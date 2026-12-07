@@ -393,6 +393,8 @@ pub mod stake {
 }
 
 pub const STAKE_SEED: &[u8] = b"stake";
+/// Marks a mint as linked to one of a vault's stakes.
+pub const LINK_SEED: &[u8] = b"link";
 pub const STAKE_TAG: u8 = 3;
 
 pub struct StakeRecord<'a>(pub &'a mut [u8]);
