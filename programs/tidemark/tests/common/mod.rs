@@ -22,13 +22,18 @@ pub struct Env {
 }
 
 fn program_path() -> PathBuf {
-    if let Ok(path) = std::env::var("TIDEMARK_PROGRAM_SO") {
+    if let Ok(path) = std::env::var("TEST_FORWARDER_SO") {
         return PathBuf::from(path);
     }
     let target = std::env::var("CARGO_TARGET_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target"));
-    target.join("deploy/tidemark.so")
+    target.join("deploy/test_forwarder.so")
+}
+
+/// Address the test-only forwarder program is loaded at in local runs.
+pub fn forwarder_id() -> Pubkey {
+    Pubkey::new_from_array([0x7f; 32])
 }
 
 /// Address the stand-in swap venue is loaded at in local runs.
@@ -46,13 +51,13 @@ fn venue_path() -> PathBuf {
     target.join("deploy/test_venue.so")
 }
 
-/// Exchange with SOL and BTC markets, our program loaded, an owner wallet with
+/// Exchange with SOL and BTC markets, the test-only forwarder loaded, an owner wallet with
 /// 100 SOL, and a Phoenix trader account whose authority is the owner's vault
 /// PDA (no USDC deposited).
 pub fn setup() -> Env {
     let paths = find_sdk_localnet_program_paths()
         .expect("set PHOENIX_MAINNET_BPF_PROGRAMS=1 or point RISE_SDK_LOCALNET_*_SO at binaries");
-    let program_id = Pubkey::new_from_array(tidemark::ID);
+    let program_id = forwarder_id();
     let mut ctx = SdkLocalnetContext::builder(paths)
         .extra_program(SdkLocalnetProgram::new(program_id, program_path()))
         .extra_program(SdkLocalnetProgram::new(venue_id(), venue_path()))
@@ -61,7 +66,7 @@ pub fn setup() -> Env {
     ctx.svm.warp_to_slot(200);
     let owner = ctx.add_signer("tidemark-owner", 100 * LAMPORTS_PER_SOL);
     let (vault, bump) =
-        Pubkey::find_program_address(&[tidemark::VAULT_SEED, owner.as_ref()], &program_id);
+        Pubkey::find_program_address(&[b"vault", owner.as_ref()], &program_id);
     ctx.svm
         .airdrop(&vault, LAMPORTS_PER_SOL / 100)
         .expect("fund vault rent");
