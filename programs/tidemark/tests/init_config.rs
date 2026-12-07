@@ -66,9 +66,25 @@ fn init_config_rejects_settings_outside_their_range() {
         Settings { stop_bps: 9_500, ..Settings::default() },
         Settings { min_health_bps: 10_000, ..Settings::default() },
         Settings { funding_age_minutes: 0, ..Settings::default() },
+        Settings { reserve_bps: 201, ..Settings::default() },
     ] {
         let ix = env.init_config_ix(owner, settings);
         assert_error(env.send(vec![ix]), TidemarkError::ConfigInvalid);
     }
     assert!(env.ctx.svm.get_account(&env.config).map_or(true, |a| a.data.is_empty()));
+}
+
+#[test]
+fn the_cost_reserve_is_set_once_within_its_bound() {
+    for bps in [0u16, 200] {
+        let mut env = real::setup();
+        let owner = env.owner;
+        let ix = env.init_config_ix(owner, Settings { reserve_bps: bps, ..Settings::default() });
+        env.send(vec![ix]).expect("a reserve inside the bound is accepted");
+        let data = env.ctx.account_data(&env.config);
+        assert_eq!(u16::from_le_bytes(data[tidemark::state::config::RESERVE_BPS..][..2].try_into().unwrap()), bps);
+        // And it cannot be set again.
+        let ix = env.init_config_ix(owner, Settings { reserve_bps: 10, ..Settings::default() });
+        assert_error(env.send(vec![ix]), TidemarkError::ConfigAlreadyInitialized);
+    }
 }

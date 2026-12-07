@@ -94,7 +94,10 @@ pub mod config {
     pub const STOP_BPS: usize = PAUSED + 4;
     /// Effective collateral over maintenance margin, in basis points, below which a rebalance may run.
     pub const MIN_HEALTH_BPS: usize = PAUSED + 6;
-    pub const PAUSE_KEY: usize = PAUSED + 8;
+    /// Share of the deposit's dollar value, in basis points, that the first
+    /// funding a vault earns is held back as a cost reserve.
+    pub const RESERVE_BPS: usize = PAUSED + 8;
+    pub const PAUSE_KEY: usize = PAUSED + 10;
     pub const SIZE: usize = PAUSE_KEY + 32;
 }
 
@@ -156,6 +159,9 @@ impl<'a> Config<'a> {
     pub fn min_health_bps(&self) -> u64 {
         read_u16(self.0, config::MIN_HEALTH_BPS) as u64
     }
+    pub fn reserve_bps(&self) -> u64 {
+        read_u16(self.0, config::RESERVE_BPS) as u64
+    }
     pub fn paused(&self) -> bool {
         self.0[config::PAUSED] != 0
     }
@@ -206,7 +212,10 @@ pub mod vault {
     pub const CASH_PENDING: usize = 120;
     /// Unix time of the last hedge switch; 0 until the first one.
     pub const LAST_SWITCH: usize = 128;
-    pub const RING: usize = 136;
+    /// Funding the vault must have earned before it can stake, in quote lots:
+    /// the cost reserve. It only ever rises, and it stays in the vault.
+    pub const RESERVE: usize = 136;
+    pub const RING: usize = 144;
     pub const SIZE: usize = RING + super::RING_CAPACITY * super::READING_SIZE;
 }
 
@@ -277,6 +286,12 @@ impl<'a> Vault<'a> {
     }
     pub fn set_cash_pending(&mut self, value: u64) {
         self.0[vault::CASH_PENDING..vault::CASH_PENDING + 8].copy_from_slice(&value.to_le_bytes());
+    }
+    pub fn reserve(&self) -> u64 {
+        read_u64(self.0, vault::RESERVE)
+    }
+    pub fn set_reserve(&mut self, value: u64) {
+        self.0[vault::RESERVE..vault::RESERVE + 8].copy_from_slice(&value.to_le_bytes());
     }
     pub fn last_switch(&self) -> i64 {
         read_i64(self.0, vault::LAST_SWITCH)

@@ -6,7 +6,7 @@
 //! Data (after the tag): `n_index u8, n_buffer u8, n_venues u8, pad u8,
 //! tolerance_bps u16, band_bps u16, min_deposit u64, tick_size u64,
 //! lots_lamports u64, asset_id u32, haircut_bps u16, max_stake_bps u16,
-//! min_days u16, max_days u16, min_readings u16, max_funding_age_minutes u16, stop_bps u16, min_health_bps u16`, then the pinned
+//! min_days u16, max_days u16, min_readings u16, max_funding_age_minutes u16, stop_bps u16, min_health_bps u16, reserve_bps u16`, then the pinned
 //! keys in this order: pause key, quote mint, perp asset map, orderbook, spline collection, withdraw queue,
 //! global config, log authority, global vault, native SOL authority, the
 //! allowed swap programs, the global trader index accounts, the active
@@ -25,7 +25,10 @@ use crate::state::{
 };
 use crate::{ID, SYSTEM_PROGRAM, UPGRADEABLE_LOADER};
 
-const FIXED: usize = 4 + 2 + 2 + 8 + 8 + 8 + 4 + 10 + 2 + 4;
+/// Largest cost reserve the config may ask for: 2 percent of the deposit.
+pub const MAX_RESERVE_BPS: u16 = 200;
+
+const FIXED: usize = 4 + 2 + 2 + 8 + 8 + 8 + 4 + 10 + 2 + 4 + 2;
 
 pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
     let [deployer, config_account, system_program, program_data, ..] = accounts else {
@@ -65,10 +68,11 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let u16_at = |at: usize| u16::from_le_bytes([data[at], data[at + 1]]);
     let (haircut, max_stake, min_days, max_days, min_readings, funding_age) =
         (u16_at(36), u16_at(38), u16_at(40), u16_at(42), u16_at(44), u16_at(46));
-    let (stop_bps, min_health) = (u16_at(48), u16_at(50));
+    let (stop_bps, min_health, reserve) = (u16_at(48), u16_at(50), u16_at(52));
     let valid = (1..=1_440).contains(&funding_age)
         && (100..=9_000).contains(&stop_bps)
         && (10_001..=60_000).contains(&min_health)
+        && reserve <= MAX_RESERVE_BPS
         && (1..=10_000).contains(&haircut)
         && (1..=2_000).contains(&max_stake)
         && min_days >= 1
@@ -114,6 +118,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         (config::FUNDING_AGE_MINUTES, funding_age),
         (config::STOP_BPS, stop_bps),
         (config::MIN_HEALTH_BPS, min_health),
+        (config::RESERVE_BPS, reserve),
     ] {
         out[at..at + 2].copy_from_slice(&value.to_le_bytes());
     }

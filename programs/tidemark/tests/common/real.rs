@@ -53,6 +53,8 @@ pub struct Real {
     pub program_data: Pubkey,
     pub owner: Pubkey,
     pub stranger: Pubkey,
+    /// Settings `init_config` is called with; tests may change them before the config exists.
+    pub settings: Settings,
     /// The key allowed to pause new stakes.
     pub pause_key: Pubkey,
     /// The vault authority PDA (system account, signs for Phoenix).
@@ -149,7 +151,7 @@ pub fn setup_with_prefund(prefund: u64) -> Real {
         tick_size: market.tick_size,
         asset_id: market.asset_id,
     };
-    Real { ctx, program, program_data, owner, stranger, pause_key, vault, state, trader, config, vault_actor, pins }
+    Real { ctx, program, program_data, owner, stranger, pause_key, vault, state, trader, config, vault_actor, pins, settings: Settings::default() }
 }
 
 /// Settings `init_config` takes, other than the pinned accounts.
@@ -167,6 +169,7 @@ pub struct Settings {
     pub funding_age_minutes: u16,
     pub stop_bps: u16,
     pub min_health_bps: u16,
+    pub reserve_bps: u16,
 }
 
 impl Default for Settings {
@@ -180,6 +183,7 @@ impl Default for Settings {
             funding_age_minutes: 120,
             stop_bps: 2_500,
             min_health_bps: 15_000,
+            reserve_bps: 0,
         }
     }
 }
@@ -202,7 +206,7 @@ impl Real {
         data.extend_from_slice(&p.tick_size.to_le_bytes());
         data.extend_from_slice(&settings.lot_lamports.to_le_bytes());
         data.extend_from_slice(&p.asset_id.to_le_bytes());
-        for value in [settings.haircut_bps, settings.max_stake_bps, settings.min_days, settings.max_days, settings.min_readings, settings.funding_age_minutes, settings.stop_bps, settings.min_health_bps] {
+        for value in [settings.haircut_bps, settings.max_stake_bps, settings.min_days, settings.max_days, settings.min_readings, settings.funding_age_minutes, settings.stop_bps, settings.min_health_bps, settings.reserve_bps] {
             data.extend_from_slice(&value.to_le_bytes());
         }
         for key in [
@@ -236,7 +240,7 @@ impl Real {
     }
 
     pub fn init_config(&mut self) -> Result<SentTransaction, LocalnetTransactionError> {
-        let ix = self.init_config_ix(self.owner, Settings::default());
+        let ix = self.init_config_ix(self.owner, self.settings);
         self.send(vec![ix])
     }
 }
