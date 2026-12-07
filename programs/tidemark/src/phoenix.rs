@@ -271,27 +271,6 @@ impl<'a> Phx<'a> {
 
     /// Market order (immediate-or-cancel) from the vault's trader account.
     /// `ask` sells; `limit_ticks` is the worst price the order may fill at.
-    /// Create the vault's conditional-orders account, paid for by `payer`.
-    pub fn create_conditional_orders(
-        &self,
-        payer: &'a AccountInfo,
-        wallet: &'a AccountInfo,
-        conditional: &'a AccountInfo,
-    ) -> ProgramResult {
-        let mut data = [0u8; 9];
-        data[..8].copy_from_slice(&CREATE_CONDITIONAL_ORDERS);
-        data[8] = CONDITIONAL_CAPACITY;
-        let mut call = Call::with_capacity(8);
-        self.add_logs(&mut call);
-        call.add(self.global_config, false, false);
-        call.add(payer, true, true);
-        call.add(wallet, false, false);
-        call.add(self.trader, false, false);
-        call.add(conditional, true, false);
-        call.add(self.system_program, false, false);
-        call.invoke(self.program.key(), &data, &[])
-    }
-
     /// Place a stop that buys back the whole short once the mark reaches
     /// `trigger_ticks`, at any price.
     pub fn place_stop(
@@ -417,6 +396,34 @@ pub fn native_sol_from_trader(data: &[u8]) -> Result<u64, ProgramError> {
 }
 
 pub const MARKET_ORDER_LEN: usize = 65;
+
+/// Create a trader's conditional-orders account, paid for by `payer`. The
+/// accounts are in the order Phoenix expects.
+#[allow(clippy::too_many_arguments)]
+pub fn create_conditional_orders<'a>(
+    program: &'a AccountInfo,
+    log_authority: &'a AccountInfo,
+    global_config: &'a AccountInfo,
+    payer: &'a AccountInfo,
+    wallet: &'a AccountInfo,
+    trader: &'a AccountInfo,
+    conditional: &'a AccountInfo,
+    system_program: &'a AccountInfo,
+) -> ProgramResult {
+    let mut data = [0u8; 9];
+    data[..8].copy_from_slice(&CREATE_CONDITIONAL_ORDERS);
+    data[8] = CONDITIONAL_CAPACITY;
+    let mut call = Call::with_capacity(8);
+    call.add(program, false, false);
+    call.add(log_authority, false, false);
+    call.add(global_config, false, false);
+    call.add(payer, true, true);
+    call.add(wallet, false, false);
+    call.add(trader, false, false);
+    call.add(conditional, true, false);
+    call.add(system_program, false, false);
+    call.invoke(program.key(), &data, &[])
+}
 
 /// Where Phoenix keeps a trader's conditional orders.
 pub fn conditional_orders_address(trader: &[u8; 32]) -> ([u8; 32], u8) {

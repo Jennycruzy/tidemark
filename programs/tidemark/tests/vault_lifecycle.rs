@@ -83,3 +83,19 @@ fn only_the_owner_can_deposit_into_a_vault() {
     assert_error(env.send_as("tidemark-stranger", vec![ix]), TidemarkError::VaultOwnerMismatch);
     assert_eq!(env.phoenix_sol(), MIN_DEPOSIT);
 }
+
+#[test]
+fn opening_a_vault_creates_its_conditional_orders_account_paid_by_the_owner() {
+    let mut env = real::setup();
+    env.init_config().expect("config");
+    let before = env.lamports_of(&env.owner);
+    let ix = env.open_vault_ix(env.owner);
+    let sent = env.send(vec![ix]).expect("open vault");
+    let account = env.ctx.svm.get_account(&env.conditional_orders()).expect("the stop's home exists");
+    assert_eq!(account.owner, *phoenix_rise_ix::constants::PHOENIX_PROGRAM_ID);
+    assert_eq!(account.data.len(), 96 + 112 * 16);
+    let state_rent = env.ctx.svm.minimum_balance_for_rent_exemption(tidemark::state::vault::SIZE);
+    let paid = before - env.lamports_of(&env.owner) - sent.metadata.fee;
+    println!("conditional orders account: {} bytes, {} lamports rent", account.data.len(), account.lamports);
+    assert_eq!(paid, state_rent + account.lamports, "the owner paid the state rent and the stop account's rent (the authority was pre-funded)");
+}

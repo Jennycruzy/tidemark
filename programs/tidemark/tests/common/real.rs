@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 use phoenix_rise_ix::constants::{
-    PHOENIX_GLOBAL_CONFIGURATION, PHOENIX_LOG_AUTHORITY, get_global_vault_address,
+    PHOENIX_GLOBAL_CONFIGURATION, PHOENIX_LOG_AUTHORITY, PHOENIX_PROGRAM_ID, get_global_vault_address,
     get_native_sol_authority_address,
 };
 use phoenix_rise_litesvm_test::{
@@ -267,6 +267,11 @@ impl Real {
         metas
     }
 
+    /// Phoenix's conditional-orders account for the vault's trader.
+    pub fn conditional_orders(&self) -> Pubkey {
+        Pubkey::find_program_address(&[b"conditional_orders", self.trader.as_ref()], &*PHOENIX_PROGRAM_ID).0
+    }
+
     pub fn open_vault_ix(&self, owner: Pubkey) -> Instruction {
         let (vault, _) = Pubkey::find_program_address(&[b"vault", owner.as_ref()], &self.program);
         let (state, _) = Pubkey::find_program_address(&[b"state", owner.as_ref()], &self.program);
@@ -279,6 +284,10 @@ impl Real {
                 AccountMeta::new_readonly(self.config, false),
                 AccountMeta::new_readonly(self.trader, false),
                 AccountMeta::new_readonly(SYSTEM, false),
+                AccountMeta::new_readonly(*PHOENIX_PROGRAM_ID, false),
+                AccountMeta::new_readonly(self.pins.log_authority, false),
+                AccountMeta::new_readonly(self.pins.global_config, false),
+                AccountMeta::new(self.conditional_orders(), false),
             ],
             data: vec![1],
         }
