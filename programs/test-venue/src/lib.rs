@@ -8,7 +8,10 @@
 //!
 //! Accounts: `[signer, sol_sink, pool_token, destination_token, pool_authority,
 //! token_program, system_program, this_program]`.
-//! Data: `[hops: u8, lamports: u64 le, quote_out: u64 le]`.
+//! Data: `[hops: u8, lamports: u64 le, quote_out: u64 le]`. If `lamports` is
+//! `u64::MAX` the venue takes every lamport the signer holds above the
+//! rent-exempt minimum of a plain account, and `quote_out` is then a price in
+//! quote lots per SOL.
 
 use pinocchio::account_info::AccountInfo;
 use pinocchio::cpi::{slice_invoke_signed};
@@ -20,6 +23,8 @@ use pinocchio::{ProgramResult, entrypoint};
 entrypoint!(process_instruction);
 
 pub const POOL_SEED: &[u8] = b"pool";
+/// Rent-exempt minimum of an account with no data.
+const RENT_EXEMPT_EMPTY: u64 = 890_880;
 
 pub fn process_instruction(
     _program_id: &Pubkey,
@@ -58,6 +63,13 @@ pub fn process_instruction(
             &[],
         );
     }
+
+    let (lamports, quote_out) = if lamports == u64::MAX {
+        let take = signer.lamports().saturating_sub(RENT_EXEMPT_EMPTY);
+        (take, (take as u128 * quote_out as u128 / 1_000_000_000) as u64)
+    } else {
+        (lamports, quote_out)
+    };
 
     // SOL from the signer to the sink.
     let mut transfer = [0u8; 12];
