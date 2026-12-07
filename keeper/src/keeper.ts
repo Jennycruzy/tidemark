@@ -58,7 +58,12 @@ export type Outcome = "sent" | "dry-run" | "done already" | "not yet" | "skipped
 /** Exponential backoff per key, from an injected clock. */
 export class Backoff {
   private failures = new Map<string, { n: number; until: number }>();
-  constructor(private baseSecs = 30, private maxSecs = 3600) {}
+  private baseSecs: number;
+  private maxSecs: number;
+  constructor(baseSecs = 30, maxSecs = 3600) {
+    this.baseSecs = baseSecs;
+    this.maxSecs = maxSecs;
+  }
   ready(key: string, now: number): boolean {
     return (this.failures.get(key)?.until ?? 0) <= now;
   }
@@ -76,7 +81,10 @@ export class Backoff {
 export class Keeper {
   readonly backoff = new Backoff();
   private cfg?: Config;
-  constructor(private o: KeeperOptions) {}
+  private o: KeeperOptions;
+  constructor(o: KeeperOptions) {
+    this.o = o;
+  }
 
   private async config(): Promise<Config> {
     if (!this.cfg) {
