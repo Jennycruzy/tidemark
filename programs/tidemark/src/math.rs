@@ -87,6 +87,20 @@ pub fn swap_amounts(
     Some(SwapAmounts { amount_in, min_amount_out })
 }
 
+/// The least quote lots a sale of `lamports` may return: the oracle value
+/// less the tolerance.
+pub fn sale_floor(lamports: u64, price_ticks: u64, tick_size: u64, lot_lamports: u64, tolerance_bps: u64) -> Option<u64> {
+    let value = quote_lots_for(lamports, price_ticks, tick_size, lot_lamports)?;
+    Some((value as u128 * 10_000u128.checked_sub(tolerance_bps as u128)? / 10_000) as u64)
+}
+
+/// The least lamports a purchase with `quote_lots` may return: the oracle
+/// value less the tolerance.
+pub fn purchase_floor(quote_lots: u64, price_ticks: u64, tick_size: u64, lot_lamports: u64, tolerance_bps: u64) -> Option<u64> {
+    let value = lamports_for_quote(quote_lots, price_ticks, tick_size, lot_lamports)?;
+    Some((value as u128 * 10_000u128.checked_sub(tolerance_bps as u128)? / 10_000) as u64)
+}
+
 /// Extra lots to close before a sale so that the SOL sold to pay for the
 /// close does not leave the short larger than the SOL that remains.
 ///
@@ -220,6 +234,16 @@ mod tests {
         assert_eq!(hedge_adjust(-5, 5), Adjust::Nothing);
         assert_eq!(hedge_adjust(-8, 5), Adjust::Buy(3));
         assert_eq!(hedge_adjust(4, 5), Adjust::Nothing);
+    }
+
+    #[test]
+    fn floors_sit_the_tolerance_under_the_oracle_value() {
+        // 15,000 ticks of 100 quote lots, per lot of 10_000_000 lamports: 150 USD per SOL.
+        let (price, tick, lot) = (15_000u64, 100u64, 10_000_000u64);
+        assert_eq!(sale_floor(1_000_000_000, price, tick, lot, 100), Some(148_500_000));
+        assert_eq!(purchase_floor(150_000_000, price, tick, lot, 100), Some(990_000_000));
+        assert_eq!(sale_floor(0, price, tick, lot, 100), Some(0));
+        assert_eq!(sale_floor(1, price, tick, lot, 10_001), None);
     }
 
     #[test]
