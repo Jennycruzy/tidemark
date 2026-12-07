@@ -1,0 +1,242 @@
+//! Account layouts. Both accounts are plain byte arrays with fixed offsets.
+
+use pinocchio::program_error::ProgramError;
+use pinocchio::pubkey::Pubkey;
+
+use crate::error::TidemarkError;
+
+pub const CONFIG_SEED: &[u8] = b"config";
+pub const VAULT_SEED: &[u8] = b"vault";
+
+pub const CONFIG_TAG: u8 = 1;
+pub const VAULT_TAG: u8 = 2;
+
+pub const MAX_VENUES: usize = 4;
+pub const MAX_INDEX_ACCOUNTS: usize = 4;
+
+/// Smallest deposit `init_config` will accept as a minimum: 0.05 SOL.
+pub const MIN_DEPOSIT_FLOOR: u64 = 50_000_000;
+/// One hedge lot is 0.01 SOL.
+pub const LAMPORTS_PER_LOT: u64 = 10_000_000;
+
+/// Hourly readings kept per vault (one week).
+pub const RING_CAPACITY: usize = 168;
+pub const READING_SIZE: usize = 24;
+
+fn read_u16(data: &[u8], at: usize) -> u16 {
+    u16::from_le_bytes(data[at..at + 2].try_into().unwrap())
+}
+fn read_u32(data: &[u8], at: usize) -> u32 {
+    u32::from_le_bytes(data[at..at + 4].try_into().unwrap())
+}
+fn read_u64(data: &[u8], at: usize) -> u64 {
+    u64::from_le_bytes(data[at..at + 8].try_into().unwrap())
+}
+fn read_i64(data: &[u8], at: usize) -> i64 {
+    i64::from_le_bytes(data[at..at + 8].try_into().unwrap())
+}
+fn read_key(data: &[u8], at: usize) -> Pubkey {
+    data[at..at + 32].try_into().unwrap()
+}
+
+/// Settings fixed when the program is set up. Nothing can change them
+/// afterwards: there is no instruction that writes the config again.
+pub mod config {
+    use super::*;
+
+    pub const TAG: usize = 0;
+    pub const BUMP: usize = 1;
+    pub const N_INDEX: usize = 2;
+    pub const N_BUFFER: usize = 3;
+    pub const N_VENUES: usize = 4;
+    pub const TOLERANCE_BPS: usize = 6;
+    pub const BAND_BPS: usize = 8;
+    pub const MIN_DEPOSIT: usize = 16;
+    pub const TICK_SIZE: usize = 24;
+    pub const LOTS_LAMPORTS: usize = 32;
+    pub const DEPLOYER: usize = 40;
+    pub const QUOTE_MINT: usize = 72;
+    pub const PERP_ASSET_MAP: usize = 104;
+    pub const ORDERBOOK: usize = 136;
+    pub const SPLINE: usize = 168;
+    pub const WITHDRAW_QUEUE: usize = 200;
+    pub const GLOBAL_CONFIG: usize = 232;
+    pub const LOG_AUTHORITY: usize = 264;
+    pub const GLOBAL_VAULT: usize = 296;
+    pub const NATIVE_SOL_AUTHORITY: usize = 328;
+    pub const VENUES: usize = 360;
+    pub const INDEX: usize = VENUES + 32 * MAX_VENUES;
+    pub const BUFFER: usize = INDEX + 32 * MAX_INDEX_ACCOUNTS;
+    pub const ASSET_ID: usize = BUFFER + 32 * MAX_INDEX_ACCOUNTS;
+    pub const SIZE: usize = ASSET_ID + 8;
+}
+
+/// Read access to a config account's bytes.
+pub struct Config<'a>(pub &'a [u8]);
+
+impl<'a> Config<'a> {
+    pub fn load(data: &'a [u8]) -> Result<Self, ProgramError> {
+        if data.len() != config::SIZE || data[config::TAG] != CONFIG_TAG {
+            return Err(TidemarkError::ConfigMismatch.into());
+        }
+        Ok(Self(data))
+    }
+    pub fn n_index(&self) -> usize {
+        self.0[config::N_INDEX] as usize
+    }
+    pub fn n_buffer(&self) -> usize {
+        self.0[config::N_BUFFER] as usize
+    }
+    pub fn n_venues(&self) -> usize {
+        self.0[config::N_VENUES] as usize
+    }
+    pub fn tolerance_bps(&self) -> u64 {
+        read_u16(self.0, config::TOLERANCE_BPS) as u64
+    }
+    pub fn band_bps(&self) -> u64 {
+        read_u16(self.0, config::BAND_BPS) as u64
+    }
+    pub fn min_deposit(&self) -> u64 {
+        read_u64(self.0, config::MIN_DEPOSIT)
+    }
+    pub fn tick_size(&self) -> u64 {
+        read_u64(self.0, config::TICK_SIZE)
+    }
+    pub fn lots_lamports(&self) -> u64 {
+        read_u64(self.0, config::LOTS_LAMPORTS)
+    }
+    pub fn asset_id(&self) -> u32 {
+        read_u32(self.0, config::ASSET_ID)
+    }
+    pub fn key(&self, at: usize) -> Pubkey {
+        read_key(self.0, at)
+    }
+    pub fn venue(&self, i: usize) -> Pubkey {
+        read_key(self.0, config::VENUES + 32 * i)
+    }
+    pub fn index(&self, i: usize) -> Pubkey {
+        read_key(self.0, config::INDEX + 32 * i)
+    }
+    pub fn buffer(&self, i: usize) -> Pubkey {
+        read_key(self.0, config::BUFFER + 32 * i)
+    }
+    pub fn allows_venue(&self, program: &Pubkey) -> bool {
+        (0..self.n_venues()).any(|i| &self.venue(i) == program)
+    }
+}
+
+/// One vault per owner, at the PDA `["vault", owner]`. The vault is also the
+/// authority of the owner's Phoenix trader account.
+pub mod vault {
+    pub const TAG: usize = 0;
+    pub const BUMP: usize = 1;
+    pub const HEDGE_ON: usize = 2;
+    pub const RING_LEN: usize = 4;
+    pub const RING_HEAD: usize = 6;
+    pub const OWNER: usize = 8;
+    pub const TRADER: usize = 40;
+    /// SOL collateral Phoenix is holding for this vault, in lamports.
+    pub const SOL_LAMPORTS: usize = 72;
+    /// Funding earned in quote lots, as of the last observation.
+    pub const EARNED: usize = 80;
+    /// Always zero in this version; reserved for stakes.
+    pub const ADVANCE_OUTSTANDING: usize = 88;
+    pub const LAST_OBSERVED: usize = 96;
+    pub const RING: usize = 104;
+    pub const SIZE: usize = RING + super::RING_CAPACITY * super::READING_SIZE;
+}
+
+/// One hourly observation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Reading {
+    pub timestamp: u32,
+    pub base_lots: i32,
+    pub quote_lots: i64,
+    pub funding_accumulated: i64,
+}
+
+pub struct Vault<'a>(pub &'a mut [u8]);
+
+impl<'a> Vault<'a> {
+    pub fn load(data: &'a mut [u8]) -> Result<Self, ProgramError> {
+        if data.len() != vault::SIZE || data[vault::TAG] != VAULT_TAG {
+            return Err(TidemarkError::VaultSeedMismatch.into());
+        }
+        Ok(Self(data))
+    }
+    pub fn init(data: &'a mut [u8], bump: u8, owner: &Pubkey, trader: &Pubkey) -> Self {
+        data[vault::TAG] = VAULT_TAG;
+        data[vault::BUMP] = bump;
+        data[vault::OWNER..vault::OWNER + 32].copy_from_slice(owner);
+        data[vault::TRADER..vault::TRADER + 32].copy_from_slice(trader);
+        Self(data)
+    }
+    pub fn bump(&self) -> u8 {
+        self.0[vault::BUMP]
+    }
+    pub fn hedge_on(&self) -> bool {
+        self.0[vault::HEDGE_ON] != 0
+    }
+    pub fn set_hedge_on(&mut self, on: bool) {
+        self.0[vault::HEDGE_ON] = on as u8;
+    }
+    pub fn owner(&self) -> Pubkey {
+        read_key(self.0, vault::OWNER)
+    }
+    pub fn trader(&self) -> Pubkey {
+        read_key(self.0, vault::TRADER)
+    }
+    pub fn sol_lamports(&self) -> u64 {
+        read_u64(self.0, vault::SOL_LAMPORTS)
+    }
+    pub fn set_sol_lamports(&mut self, value: u64) {
+        self.0[vault::SOL_LAMPORTS..vault::SOL_LAMPORTS + 8].copy_from_slice(&value.to_le_bytes());
+    }
+    pub fn earned(&self) -> i64 {
+        read_i64(self.0, vault::EARNED)
+    }
+    pub fn set_earned(&mut self, value: i64) {
+        self.0[vault::EARNED..vault::EARNED + 8].copy_from_slice(&value.to_le_bytes());
+    }
+    pub fn advance_outstanding(&self) -> u64 {
+        read_u64(self.0, vault::ADVANCE_OUTSTANDING)
+    }
+    pub fn last_observed(&self) -> i64 {
+        read_i64(self.0, vault::LAST_OBSERVED)
+    }
+    pub fn ring_len(&self) -> usize {
+        read_u16(self.0, vault::RING_LEN) as usize
+    }
+    fn ring_head(&self) -> usize {
+        read_u16(self.0, vault::RING_HEAD) as usize
+    }
+    /// Append a reading, overwriting the oldest once the ring is full.
+    pub fn push_reading(&mut self, now: i64, reading: Reading) {
+        let head = self.ring_head();
+        let at = vault::RING + head * READING_SIZE;
+        self.0[at..at + 4].copy_from_slice(&reading.timestamp.to_le_bytes());
+        self.0[at + 4..at + 8].copy_from_slice(&reading.base_lots.to_le_bytes());
+        self.0[at + 8..at + 16].copy_from_slice(&reading.quote_lots.to_le_bytes());
+        self.0[at + 16..at + 24].copy_from_slice(&reading.funding_accumulated.to_le_bytes());
+        let len = (self.ring_len() + 1).min(RING_CAPACITY);
+        self.0[vault::RING_LEN..vault::RING_LEN + 2].copy_from_slice(&(len as u16).to_le_bytes());
+        let next = (head + 1) % RING_CAPACITY;
+        self.0[vault::RING_HEAD..vault::RING_HEAD + 2].copy_from_slice(&(next as u16).to_le_bytes());
+        self.0[vault::LAST_OBSERVED..vault::LAST_OBSERVED + 8].copy_from_slice(&now.to_le_bytes());
+    }
+    /// Reading `i` counted from the oldest kept one.
+    pub fn reading(&self, i: usize) -> Option<Reading> {
+        let len = self.ring_len();
+        if i >= len {
+            return None;
+        }
+        let start = (self.ring_head() + RING_CAPACITY - len) % RING_CAPACITY;
+        let at = vault::RING + ((start + i) % RING_CAPACITY) * READING_SIZE;
+        Some(Reading {
+            timestamp: read_u32(self.0, at),
+            base_lots: i32::from_le_bytes(self.0[at + 4..at + 8].try_into().unwrap()),
+            quote_lots: read_i64(self.0, at + 8),
+            funding_accumulated: read_i64(self.0, at + 16),
+        })
+    }
+}

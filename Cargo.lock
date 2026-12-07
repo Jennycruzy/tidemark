@@ -2797,6 +2797,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pinocchio-system"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "141ed5eafb4ab04568bb0e224e3dc9a9de13c933de4c004e0d1a553498be3a7c"
+dependencies = [
+ "pinocchio",
+ "pinocchio-pubkey",
+]
+
+[[package]]
 name = "pkcs8"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5665,6 +5675,7 @@ dependencies = [
  "phoenix-rise-math",
  "pinocchio",
  "pinocchio-pubkey",
+ "pinocchio-system",
  "serde_json",
  "solana-account 4.3.2",
  "solana-compute-budget-interface",
