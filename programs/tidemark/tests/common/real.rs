@@ -193,3 +193,84 @@ impl Real {
         self.send(vec![ix])
     }
 }
+
+impl Real {
+    /// The accounts every Phoenix-facing instruction takes after its own,
+    /// in the order the program expects. Writable wherever any Phoenix call
+    /// the program makes needs it.
+    pub fn phoenix_block(&self) -> Vec<AccountMeta> {
+        let p = &self.pins;
+        let phoenix: Pubkey = *phoenix_rise_ix::constants::PHOENIX_PROGRAM_ID;
+        let mut metas = vec![
+            AccountMeta::new_readonly(phoenix, false),
+            AccountMeta::new_readonly(p.log_authority, false),
+            AccountMeta::new(p.global_config, false),
+            AccountMeta::new(p.perp_asset_map, false),
+            AccountMeta::new(self.trader, false),
+            AccountMeta::new(p.orderbook, false),
+            AccountMeta::new(p.spline, false),
+            AccountMeta::new(p.withdraw_queue, false),
+            AccountMeta::new(p.global_vault, false),
+            AccountMeta::new_readonly(p.native_sol_authority, false),
+            AccountMeta::new_readonly(SPL_TOKEN, false),
+            AccountMeta::new_readonly(SYSTEM, false),
+            AccountMeta::new_readonly(HAWKEYE, false),
+        ];
+        metas.extend(p.index.iter().chain(p.buffer.iter()).map(|k| AccountMeta::new(*k, false)));
+        metas
+    }
+
+    pub fn open_vault_ix(&self, owner: Pubkey) -> Instruction {
+        let (vault, _) = Pubkey::find_program_address(&[b"vault", owner.as_ref()], &self.program);
+        Instruction {
+            program_id: self.program,
+            accounts: vec![
+                AccountMeta::new(owner, true),
+                AccountMeta::new(vault, false),
+                AccountMeta::new_readonly(self.config, false),
+                AccountMeta::new_readonly(self.trader, false),
+                AccountMeta::new_readonly(SYSTEM, false),
+            ],
+            data: vec![1],
+        }
+    }
+
+    fn with_phoenix(&self, tag: u8, signer: Option<Pubkey>, vault: Pubkey, tail: &[u8]) -> Instruction {
+        let mut accounts = Vec::new();
+        if let Some(signer) = signer {
+            accounts.push(AccountMeta::new(signer, true));
+        }
+        accounts.push(AccountMeta::new(vault, false));
+        accounts.push(AccountMeta::new_readonly(self.config, false));
+        accounts.extend(self.phoenix_block());
+        let mut data = vec![tag];
+        data.extend_from_slice(tail);
+        Instruction { program_id: self.program, accounts, data }
+    }
+
+    pub fn deposit_ix(&self, owner: Pubkey, lamports: u64) -> Instruction {
+        self.with_phoenix(2, Some(owner), self.vault, &lamports.to_le_bytes())
+    }
+
+    /// Open the vault and deposit, as the owner.
+    pub fn open_and_deposit(&mut self, lamports: u64) {
+        self.init_config().expect("config");
+        let open = self.open_vault_ix(self.owner);
+        self.send(vec![open]).expect("open vault");
+        let deposit = self.deposit_ix(self.owner, lamports);
+        self.send(vec![deposit]).expect("deposit");
+    }
+
+    /// Lamports of native SOL collateral Phoenix has accounted for the vault.
+    #[allow(deprecated)]
+    pub fn phoenix_sol(&self) -> u64 {
+        let data = self.ctx.account_data(&self.trader);
+        phoenix_rise_accounts::trader::Trader::try_from_account_bytes(&data)
+            .expect("trader decodes")
+            .native_sol_collateral()
+    }
+
+    pub fn vault_data(&self) -> Vec<u8> {
+        self.ctx.svm.get_account(&self.vault).expect("vault exists").data
+    }
+}
