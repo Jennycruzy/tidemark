@@ -1,5 +1,5 @@
 import { useConnection, useWallet } from '@solana/wallet-adapter-react'
-import { ComputeBudgetProgram, Transaction, TransactionInstruction } from '@solana/web3.js'
+import { ComputeBudgetProgram, Transaction, TransactionInstruction, VersionedTransaction } from '@solana/web3.js'
 import { useCallback } from 'react'
 import { confirmSignature } from '../tidemark'
 
@@ -18,6 +18,30 @@ export function useSendTransaction() {
       const signature = await sendTransaction(tx, connection, { skipPreflight: false })
       await confirmSignature(connection, signature, latest.lastValidBlockHeight, POLL)
       return signature
+    },
+    [connection, publicKey, sendTransaction],
+  )
+}
+
+/** Sends already-built transactions one after another, waiting for each to land. */
+export function useSendVersioned() {
+  const { connection } = useConnection()
+  const { publicKey, sendTransaction } = useWallet()
+  return useCallback(
+    async (build: (blockhash: string) => VersionedTransaction[]): Promise<string> => {
+      if (!publicKey) throw new Error('Connect a wallet first.')
+      let last = ''
+      let latest = await connection.getLatestBlockhash('confirmed')
+      for (const tx of build(latest.blockhash)) {
+        // A second transaction gets a fresh blockhash so the first one's wait cannot expire it.
+        if (last) {
+          latest = await connection.getLatestBlockhash('confirmed')
+          tx.message.recentBlockhash = latest.blockhash
+        }
+        last = await sendTransaction(tx, connection, { skipPreflight: false })
+        await confirmSignature(connection, last, latest.lastValidBlockHeight, POLL)
+      }
+      return last
     },
     [connection, publicKey, sendTransaction],
   )

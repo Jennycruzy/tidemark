@@ -14,6 +14,7 @@ import { depositValue, reserveGap, switchView, weekRate } from './model'
 import { SWITCH_LOOKBACK_DAYS } from '../rules'
 import { useSendTransaction } from './send'
 import { Notice, Result, useAction } from './ui'
+import { DepositUsdc, ReceiveUsdc } from './UsdcPanels'
 
 function Connect() {
   return (
@@ -280,7 +281,9 @@ export default function VaultPage() {
               </label>
               <p className="source">Smallest deposit: {sol(config.minDeposit, 2)}. {solUsd !== null && lamports > 0n ? `About ${usdNumber((Number(lamports) / 1e9) * solUsd)}.` : ''} Your wallet holds {sol(snapshot.walletLamports, 3)}.</p>
               {belowMin && <p className="err">That is below the smallest deposit.</p>}
-              <button className="btn" disabled={readOnly || dep.busy || lamports === 0n || belowMin} onClick={doDeposit}>{dep.busy ? 'Waiting for your wallet…' : 'Deposit'}</button>
+              <button className="btn" disabled={readOnly || dep.busy || lamports === 0n || belowMin} onClick={doDeposit}>{dep.busy ? 'Waiting for your wallet…' : 'Deposit SOL'}</button>
+              <hr className="rule" />
+              <DepositUsdc config={config} readOnly={readOnly} refresh={refresh} />
             </>
           )}
           <Result {...dep} />
@@ -299,6 +302,7 @@ export default function VaultPage() {
           <p className="source">{off ? 'Your deposit is dollars right now, so you are paid in dollar tokens to your wallet.' : 'If the hedge is down on the day you leave, a small part of your SOL is sold to clear it, so you may get back slightly less than shown.'}</p>
           <button className="btn" disabled={readOnly || wd.busy || wdZero || nothingToTake} onClick={doWithdraw}>{wd.busy ? 'Waiting for your wallet…' : 'Withdraw'}</button>
           <Result {...wd} />
+          {!off && (<><hr className="rule" /><ReceiveUsdc config={config} readOnly={readOnly} refresh={refresh} /></>)}
         </div>
       </div>
     </>
