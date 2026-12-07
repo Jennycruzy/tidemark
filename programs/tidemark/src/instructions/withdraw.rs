@@ -63,16 +63,14 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let cfg = Config::load(&config_data)?;
     let (vault_owner, authority_bump) = check_vault(program_id, state, authority)?;
     check_owner(owner, &vault_owner)?;
-    let (trader_key, sol) = {
-        let mut data = state.try_borrow_mut_data()?;
-        let vault = Vault(&mut data[..]);
-        (vault.trader(), vault.sol_lamports())
-    };
-    let everything = requested == u64::MAX;
-    require(everything || requested <= sol, TidemarkError::WithdrawTooLarge)?;
+    let trader_key = Vault(&mut state.try_borrow_mut_data()?[..]).trader();
     check_quote_account(owner_quote, &cfg, owner.key())?;
     check_quote_account(vault_quote, &cfg, authority.key())?;
     let (phx, tail) = Phx::parse(rest, &cfg, &trader_key)?;
+    // What can leave is what Phoenix holds, not what the record says.
+    let sol = phx.collateral_lamports()?;
+    let everything = requested == u64::MAX;
+    require(everything || requested <= sol, TidemarkError::WithdrawTooLarge)?;
 
     let bump_seed = [authority_bump];
     let seeds = [Seed::from(VAULT_SEED), Seed::from(vault_owner.as_ref()), Seed::from(&bump_seed)];

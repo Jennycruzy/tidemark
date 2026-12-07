@@ -100,3 +100,19 @@ fn hawkeye_return_data_decodes_the_same_fields_as_the_sdk_layout() {
     assert!(hk::decode_asset(bytemuck::bytes_of(&margin)).is_err());
     assert!(hk::decode_margin(&[0u8; 8]).is_err());
 }
+
+#[test]
+fn native_sol_is_read_from_trader_bytes_like_the_sdk_does() {
+    // Real trader bytes from a LiteSVM run are covered in the program tests; here the
+    // empty and malformed cases.
+    assert!(phx::native_sol_from_trader(&[0u8; 100]).is_err());
+    let empty = vec![0u8; 240 + 40 * 4];
+    assert_eq!(phx::native_sol_from_trader(&empty).unwrap(), 0);
+    let mut data = empty.clone();
+    data[224..232].copy_from_slice(&2u64.to_le_bytes());
+    data[240 + 40..240 + 48].copy_from_slice(&0xFFFF_0000u64.to_le_bytes());
+    data[240 + 48..240 + 56].copy_from_slice(&1_234u64.to_le_bytes());
+    assert_eq!(phx::native_sol_from_trader(&data).unwrap(), 1_234);
+    data[224..232].copy_from_slice(&99u64.to_le_bytes());
+    assert!(phx::native_sol_from_trader(&data).is_err(), "a count larger than the account holds is refused");
+}

@@ -69,21 +69,21 @@ fn hedge_takes_no_numbers_from_the_caller() {
 }
 
 #[test]
-fn the_short_never_exceeds_the_collateral_even_if_the_record_drops() {
+fn the_program_trusts_phoenixs_collateral_over_its_own_record() {
     let mut env = hedged_env(SOL);
     let ix = env.hedge_ix();
     env.send(vec![ix.clone()]).unwrap();
     assert_eq!(env.position_lots(), -100);
 
-    // The recorded collateral falls to 0.4 SOL: the next hedge buys back down to 40 lots.
-    env.set_recorded_sol(400_000_000);
-    env.send(vec![ix.clone()]).unwrap();
-    assert_eq!(env.position_lots(), -40);
-
-    // Less than one lot of collateral means no short at all.
-    env.set_recorded_sol(9_999_999);
-    env.send(vec![ix]).unwrap();
-    assert_eq!(env.position_lots(), 0);
+    // A record that is wrong in either direction changes nothing: the short
+    // is sized from the SOL Phoenix holds, and the record is corrected.
+    for wrong in [400_000_000u64, 50 * SOL, 0] {
+        env.set_recorded_sol(wrong);
+        env.send(vec![ix.clone()]).unwrap();
+        assert_eq!(env.position_lots(), -100);
+        let mut data = env.vault_data();
+        assert_eq!(Vault::load(&mut data).unwrap().sol_lamports(), SOL);
+    }
 }
 
 #[test]

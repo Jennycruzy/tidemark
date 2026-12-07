@@ -28,12 +28,10 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let config_data = load_config(program_id, config)?;
     let cfg = Config::load(&config_data)?;
     let (owner, bump) = check_vault(program_id, state, authority)?;
-    let (trader_key, sol_lamports) = {
-        let mut data = state.try_borrow_mut_data()?;
-        let vault = Vault(&mut data[..]);
-        (vault.trader(), vault.sol_lamports())
-    };
+    let trader_key = Vault(&mut state.try_borrow_mut_data()?[..]).trader();
     let (phx, _) = Phx::parse(rest, &cfg, &trader_key)?;
+    // Size from what Phoenix holds, not from the record.
+    let sol_lamports = phx.collateral_lamports()?;
     let collateral_lots = lots_for(sol_lamports, cfg.lots_lamports());
 
     let asset = hawkeye::view_asset(&phx)?;
@@ -56,6 +54,9 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let after = hawkeye::view_asset(&phx)?;
     require(after.base_lots >= 0 || after.base_lots.unsigned_abs() <= collateral_lots, TidemarkError::ShortExceedsCollateral)?;
 
-    Vault(&mut state.try_borrow_mut_data()?[..]).set_hedge_on(true);
+    let mut data = state.try_borrow_mut_data()?;
+    let mut vault = Vault(&mut data[..]);
+    vault.set_sol_lamports(sol_lamports);
+    vault.set_hedge_on(true);
     Ok(())
 }

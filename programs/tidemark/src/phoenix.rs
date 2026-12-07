@@ -109,6 +109,11 @@ impl<'a> Phx<'a> {
         ))
     }
 
+    /// Native SOL collateral Phoenix holds for the vault right now.
+    pub fn collateral_lamports(&self) -> Result<u64, ProgramError> {
+        native_sol_from_trader(&self.trader.try_borrow_data()?)
+    }
+
     pub fn add_logs(&self, call: &mut Call<'a>) {
         call.add(self.program, false, false);
         call.add(self.log_authority, false, false);
@@ -276,6 +281,30 @@ impl<'a> Phx<'a> {
         call.add(self.spline, true, false);
         call.invoke(self.program.key(), &data, signers)
     }
+}
+
+/// Header of a trader account is 224 bytes, then a 16-byte position map header
+/// (entry count, capacity), then 40-byte entries (asset index, balance, ...).
+const TRADER_MAP_HEADER: usize = 224;
+const TRADER_ENTRIES: usize = 240;
+const TRADER_ENTRY_LEN: usize = 40;
+const NATIVE_SOL_ASSET_INDEX: u32 = 0xFFFF_0000;
+
+/// Native SOL collateral Phoenix has accounted for a trader, read from the
+/// trader account bytes. Lamports sitting in the account beyond this amount
+/// (rent, or excess a cap refused) are not collateral.
+pub fn native_sol_from_trader(data: &[u8]) -> Result<u64, ProgramError> {
+    require(data.len() >= TRADER_ENTRIES, TidemarkError::TraderAccountInvalid)?;
+    let count = u64::from_le_bytes(data[TRADER_MAP_HEADER..TRADER_MAP_HEADER + 8].try_into().unwrap()) as usize;
+    require(count <= (data.len() - TRADER_ENTRIES) / TRADER_ENTRY_LEN, TidemarkError::TraderAccountInvalid)?;
+    for i in 0..count {
+        let at = TRADER_ENTRIES + i * TRADER_ENTRY_LEN;
+        let asset = u64::from_le_bytes(data[at..at + 8].try_into().unwrap());
+        if asset as u32 == NATIVE_SOL_ASSET_INDEX {
+            return Ok(u64::from_le_bytes(data[at + 8..at + 16].try_into().unwrap()));
+        }
+    }
+    Ok(0)
 }
 
 pub const MARKET_ORDER_LEN: usize = 65;

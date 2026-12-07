@@ -35,9 +35,9 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     Transfer { from: owner, to: phx.trader, lamports }.invoke()?;
     phx.sync_native()?;
 
-    let mut data = state.try_borrow_mut_data()?;
-    let mut vault = Vault(&mut data[..]);
-    let total = vault.sol_lamports().checked_add(lamports).ok_or(TidemarkError::MathOverflow)?;
-    vault.set_sol_lamports(total);
+    // Record what Phoenix actually counted, which can be less than was sent
+    // if a cap clamped the sync.
+    let counted = phx.collateral_lamports()?;
+    Vault(&mut state.try_borrow_mut_data()?[..]).set_sol_lamports(counted);
     Ok(())
 }
