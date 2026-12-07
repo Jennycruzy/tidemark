@@ -1,0 +1,16 @@
+[package]
+name = "test-venue"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Constant-rate SOL for quote-token venue used only by local swap tests"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+pinocchio = "0.9.3"
+
+[lints.rust.unexpected_cfgs]
+check-cfg = ['cfg(target_os, values("solana"))']
+level = "allow"
