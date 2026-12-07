@@ -92,6 +92,8 @@ pub enum TidemarkError {
     MintAlreadyLinked = 6041,
     /// The vault is healthy and holds no quote debt, so there is nothing to rebalance.
     RebalanceNotNeeded = 6042,
+    /// The vault switched its hedge less than seven days ago.
+    SwitchTooSoon = 6043,
 }
 
 impl From<TidemarkError> for ProgramError {

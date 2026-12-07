@@ -24,8 +24,9 @@ fn a_negative_week_of_funding_turns_the_hedge_off_and_it_stays_off() {
     env.send_as("tidemark-stranger", vec![ix.clone()]).expect("anyone can switch");
     assert_eq!(env.position_lots(), 0, "the short is closed");
 
-    // Called twice: the rule asks for no change.
-    assert_error(env.send(vec![ix]), TidemarkError::SwitchNotNeeded);
+    // Called again: with the hedge off, switching back on needs a full week
+    // of market readings, and there are only a few hours.
+    assert_error(env.send(vec![ix]), TidemarkError::TooFewReadings);
     // And the hedge instruction no longer opens a short.
     let hedge = env.hedge_ix();
     assert_error(env.send(vec![hedge]), TidemarkError::HedgeSwitchedOff);
@@ -59,12 +60,12 @@ fn switch_needs_enough_readings() {
 }
 
 #[test]
-fn the_hedge_comes_back_once_three_days_are_no_longer_negative() {
+fn the_hedge_comes_back_once_a_week_of_market_funding_is_not_negative() {
     let mut env = hedged(8, 0.98);
     let ix = env.switch_ix();
     env.send(vec![ix.clone()]).unwrap();
-    // The market pays nothing either way for three days: not negative.
-    env.observed_hours(80, 1.0);
+    // The market pays nothing either way for a week: not negative.
+    env.observed_hours(168, 1.0);
     env.send(vec![ix]).expect("the switch turns the hedge back on");
     assert_eq!(env.position_lots(), -200);
     let hedge = env.hedge_ix();
@@ -72,18 +73,68 @@ fn the_hedge_comes_back_once_three_days_are_no_longer_negative() {
 }
 
 #[test]
+fn switching_on_at_exactly_zero_market_funding_is_allowed() {
+    let mut env = hedged(8, 0.98);
+    let ix = env.switch_ix();
+    env.send(vec![ix.clone()]).unwrap();
+    env.observed_hours(168, 1.0);
+    let points = env.market_funding_points();
+    assert_eq!(points.first().unwrap().1, points.last().unwrap().1, "the index did not move over the week");
+    env.send(vec![ix]).expect("zero is not negative");
+    assert_eq!(env.position_lots(), -200);
+}
+
+#[test]
 fn the_hedge_stays_off_while_the_market_keeps_paying_shorts_nothing() {
     let mut env = hedged(8, 0.98);
     let ix = env.switch_ix();
     env.send(vec![ix.clone()]).unwrap();
-    // More than three days with no position, while the market funding stays
-    // negative. The vault earns nothing meanwhile; that must not count.
-    env.observed_hours(80, 0.98);
+    // A full week with no position, while the market funding stays negative.
+    // The vault earns nothing meanwhile; that must not count.
+    env.observed_hours(168, 0.98);
     assert_error(env.send(vec![ix.clone()]), TidemarkError::SwitchNotNeeded);
     assert_eq!(env.position_lots(), 0);
-    // Market funding turns positive and stays so for three days.
-    env.observed_hours(75, 1.02);
-    env.send(vec![ix]).expect("market funding is non-negative over 72 hours");
+    // Market funding turns positive and stays so for a week.
+    env.observed_hours(168, 1.02);
+    env.send(vec![ix]).expect("market funding is non-negative over the week");
+    assert_eq!(env.position_lots(), -200);
+}
+
+#[test]
+fn a_positive_last_three_days_do_not_outweigh_a_negative_week() {
+    let mut env = hedged(8, 0.98);
+    let ix = env.switch_ix();
+    env.send(vec![ix.clone()]).unwrap();
+    // Four days of negative funding, then three days of positive: the last
+    // 72 hours are positive but the week is negative.
+    env.observed_hours(96, 0.98);
+    env.observed_hours(72, 1.02);
+    assert_error(env.send(vec![ix]), TidemarkError::SwitchNotNeeded);
+    assert_eq!(env.position_lots(), 0);
+}
+
+#[test]
+fn switching_on_needs_a_full_week_of_market_readings() {
+    let mut env = hedged(8, 0.98);
+    let ix = env.switch_ix();
+    env.send(vec![ix.clone()]).unwrap();
+    env.observed_hours(100, 1.02);
+    assert_error(env.send(vec![ix]), TidemarkError::TooFewReadings);
+    assert_eq!(env.position_lots(), 0);
+}
+
+#[test]
+fn a_second_switch_within_seven_days_is_refused_and_allowed_after() {
+    let mut env = hedged(60, 0.98);
+    let ix = env.switch_ix();
+    env.send(vec![ix.clone()]).unwrap();
+    // The market week turns positive well inside the seven days.
+    env.observed_hours(108, 1.02);
+    assert_error(env.send(vec![ix.clone()]), TidemarkError::SwitchTooSoon);
+    assert_eq!(env.position_lots(), 0, "nothing changed");
+    // Seven days after the first switch it is allowed.
+    env.observed_hours(60, 1.02);
+    env.send(vec![ix]).expect("the dwell has passed");
     assert_eq!(env.position_lots(), -200);
 }
 
@@ -116,8 +167,8 @@ fn a_stalled_market_index_never_switches_the_hedge_on() {
     }
     assert_error(env.send(vec![ix.clone()]), TidemarkError::StaleFunding);
     assert_eq!(env.position_lots(), 0);
-    // Once the index is live again and positive for three days, it switches.
-    env.observed_hours(75, 1.02);
+    // Once the index is live again and positive for a week, it switches.
+    env.observed_hours(168, 1.02);
     env.send(vec![ix]).expect("a live index is believed");
     assert_eq!(env.position_lots(), -200);
 }
