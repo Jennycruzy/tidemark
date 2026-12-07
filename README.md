@@ -1,0 +1,254 @@
+# Tidemark
+
+**Bet on the match without risking your deposit. Stake days, not dollars.**
+
+Most people who bet on prediction markets lose money. We drew 150 wallets at random from everyone holding
+an open prediction position on Solana and read their last 90 days: of those with settled bets,
+**59% (35 of 59) lost money overall**, and together they were down **$16,284**
+([sample and script](evidence/bettors/results.md)).
+
+**Tidemark lets you bet without putting your money on the table.** You deposit SOL once. Tidemark's
+program keeps it on Phoenix as collateral with an equal short on SOL-PERP, so price moves cancel out and
+the deposit's dollar value stays put, while Phoenix funding pays the short every hour. When you want a
+stake in a match, you don't stake money. You stake **time**: "30 days on Argentina". The program pays you
+about 30 days of your deposit's future earnings now, in SOL. You buy the World position with it and attach
+it to your stake. If it wins, World pays the winnings straight into your Tidemark vault. If it loses,
+nothing is taken from your deposit: the earnings that come in over the next weeks pay the advance back.
+
+A $1,000 hedged SOL deposit on Phoenix earned **$38.18** in funding from 1 September to 7 December
+2026 ([replay](evidence/funding/results.md)). That is the money a time-stake spends, and the only money it
+ever spends.
+
+Built on **[Phoenix](https://phoenix.trade)** (the savings engine) and **[World](https://world.xyz)**
+(where stakes are bet, and who pays the winnings), as one Solana program written with Pinocchio.
+
+## Judges: start here
+
+| | What you check | Needs | Time |
+| --- | --- | --- | --- |
+| **A** | The whole program, against Phoenix's real mainnet binaries | A Linux or macOS machine with Rust | 10 min |
+| **B** | World paying winnings into an account a program owns, on mainnet | A browser | 1 min |
+| **C** | Every number on this page, from public data | Python 3 | 3 min |
+
+**A. Run the program's tests**
+
+The tests load the exact Phoenix, Ember, Hawkeye and Flight programs that run on mainnet into
+[LiteSVM](https://github.com/LiteSVM/litesvm), through Phoenix's own `phoenix-rise-litesvm-test` fixtures.
+Every deposit, short, stop, swap and funding payment below is executed by Phoenix's real code.
+
+```sh
+git clone https://github.com/Jennycruzy/tidemark && cd tidemark
+cargo build-sbf --manifest-path programs/tidemark/Cargo.toml
+PHOENIX_MAINNET_BPF_PROGRAMS=1 cargo test --workspace
+```
+
+**134 tests pass**, including the attacks in [Safe by design](#safe-by-design) and the price shocks in
+[Measured, not guessed](#measured-not-guessed). To watch one flow, run
+`cargo test --test vault_lifecycle -- --nocapture` (open, deposit, hedge, withdraw) or
+`cargo test --test spikes -- --nocapture` (SOL up 300% with nobody watching).
+
+**B. See World pay a program-owned account**
+
+Tidemark's vault is a program address, not a wallet. World's settlement crank already pays such
+addresses: in [this mainnet transaction](https://solscan.io/tx/2nS6d9kdqJ2kxNtjCnVTaHsMoxDHLEmBq8WCJrM9DnF5Bbjc9txLDzBS4KiKBjRSBHkg9Vt9XkSbSTjTGLBC1MJi)
+it burned 27.44 outcome tokens held by the off-curve owner `Ae52671Q…kw24` and paid 27.44 CASH into that
+owner's CASH account, with no claim. `attach` and `credit` are built on exactly that path.
+
+**C. Regenerate the numbers**
+
+```sh
+python3 scripts/funding_replay.py --cached   # funding, the switch rule and time-stakes, from the saved series
+python3 scripts/funding_replay.py            # the same, pulled fresh from Phoenix and Hyperliquid (no keys)
+python3 scripts/bettor_sample.py --cached    # the random bettor sample
+```
+
+## How a time-stake works
+
+1. **Deposit.** `deposit` moves SOL into the vault's Phoenix trader account as native SOL collateral.
+2. **Hedge.** `hedge` opens a SOL-PERP short the same size as the SOL, in whole 0.01 SOL lots, and arms a
+   stop 25% above the mark. Anyone can call it; it takes no numbers.
+3. **Earn.** Every hour `observe` records the vault's funding, quote balance and position, read from
+   Phoenix through Hawkeye. Anyone can call it, once an hour.
+4. **Stake days.** `stake` takes one number from you, the days, and works out the advance itself: the
+   lower of the vault's trailing 7-day and 3-day funding rate, times a haircut, times the days. It pays the
+   advance to you in SOL and shrinks the short by the same SOL, so the short never exceeds what is held.
+   The total advanced is capped at a share of the deposit.
+5. **Bet on World.** Buy a YES or NO position on world.xyz and move the tokens into the vault's account.
+   `attach` checks, from the account bytes alone, that the market is a real World market that settles in
+   CASH and is still open, and links the position to your stake.
+6. **Get paid.** When World decides the market, its crank burns the tokens and pays CASH into the vault.
+   `credit` counts it as your winnings, capped by what actually arrived and by the market's own redemption
+   value. `withdraw_winnings` pays it to you, and only to you.
+7. **Refill.** Funding that comes in after the stake pays the advance back. Your SOL can always be
+   withdrawn; `withdraw` sends it to you and nobody else.
+
+```
+        you                         Tidemark program                         Phoenix
+ deposit SOL  ───────────▶  vault PDA (trader authority)  ──── CPI ────▶  SOL collateral
+                             hedge / observe / switch     ──── CPI ────▶  SOL-PERP short, stop, funding
+ stake 30 days ◀── SOL ───  advance from recorded funding
+                                                                              World
+ buy YES on world.xyz ─────▶ vault's outcome token account ── attach ──▶  market account checked
+                             vault's CASH account  ◀──── auto-redeem ────  crank pays CASH
+ withdraw_winnings ◀── CASH  credit (capped)
+```
+
+## Why Tidemark only works on Solana
+
+**A time-stake needs a deposit that earns on its own, a bet that pays without being claimed, and one
+program that holds both. On Solana that program can be the trader on Phoenix and the holder on World at
+the same time.**
+
+- **Phoenix lets a program be the trader.** Registration accepts a PDA as the trader authority, so the
+  deposit sits in a Phoenix account that only Tidemark's code can act for, and only for its owner. No
+  custodian, no off-chain key.
+- **Native SOL collateral on Phoenix.** The deposit stays SOL. There is no USDC conversion on the way in,
+  and SOL withdrawals have no fee.
+- **Hourly funding, readable on chain.** Hawkeye exposes position, margin and funding to other programs,
+  so stake prices come from on-chain readings, not from a server.
+- **World positions are tokens a program can hold.** Outcome tokens move into the vault like any
+  Token-2022 token, and World's crank pays the holder directly when a market is decided.
+- **Fast settlement keeps the loop short.** World's 5-, 15- and 60-minute markets were decided 1 to 7
+  seconds after they closed in the mainnet markets we read.
+
+## Every Phoenix and World part Tidemark uses
+
+| Part | What it does in Tidemark | Where |
+| --- | --- | --- |
+| Phoenix trader registration (PDA authority) | The vault PDA is the trader; only Tidemark signs for it | [`open_vault.rs`](programs/tidemark/src/instructions/open_vault.rs), [`tests/register_vault_trader.rs`](programs/tidemark/tests/register_vault_trader.rs) |
+| Native SOL collateral (realloc, sync, withdraw) | Deposits and withdrawals stay in SOL | [`phoenix.rs`](programs/tidemark/src/phoenix.rs), [`deposit.rs`](programs/tidemark/src/instructions/deposit.rs), [`withdraw.rs`](programs/tidemark/src/instructions/withdraw.rs) |
+| Market orders (Rise CPI) | Open, grow and shrink the short; reduce-only when shrinking | [`hedge.rs`](programs/tidemark/src/instructions/hedge.rs), [`cpi.rs`](programs/tidemark/src/cpi.rs) |
+| Conditional orders | One stop on every short, re-armed on each hedge | [`hedge.rs`](programs/tidemark/src/instructions/hedge.rs), [`tests/stop.rs`](programs/tidemark/tests/stop.rs) |
+| Hawkeye views (margin, asset, funding) | Every reading, price limit, health check and stake price | [`hawkeye.rs`](programs/tidemark/src/hawkeye.rs), [`observe.rs`](programs/tidemark/src/instructions/observe.rs) |
+| Market funding index | Decides when the hedge comes back on; stale readings are refused | [`switch.rs`](programs/tidemark/src/instructions/switch.rs) |
+| `swap_native` with pinned routers | Clears a loss by selling just enough SOL at a floor the program computes | [`venue.rs`](programs/tidemark/src/venue.rs), [`tests/swap_native.rs`](programs/tidemark/tests/swap_native.rs) |
+| Real mainnet binaries in LiteSVM | Every test runs Phoenix's own code | [`tests/common/real.rs`](programs/tidemark/tests/common/real.rs) |
+| World market accounts | `attach` checks authority, CASH settlement, YES/NO mints and decision slot | [`world.rs`](programs/tidemark/src/world.rs), [`attach.rs`](programs/tidemark/src/instructions/attach.rs) |
+| World Token-2022 outcome tokens | Held in the vault's own token account, one stake per mint | [`attach.rs`](programs/tidemark/src/instructions/attach.rs), [`tests/attach.rs`](programs/tidemark/tests/attach.rs) |
+| World auto-redemption and redemption value | `credit` counts the CASH World paid, capped by the market's redemption value | [`credit.rs`](programs/tidemark/src/instructions/credit.rs), [`tests/credit.rs`](programs/tidemark/tests/credit.rs) |
+
+## Measured, not guessed
+
+- **Funding.** Phoenix SOL-PERP paid shorts **14.4% a year** from 1 September to 7 December 2026,
+  positive on 95% of days; the worst 30 days still paid 0.52%.
+  ([results](evidence/funding/results.md), raw hourly series in [`evidence/funding/`](evidence/funding))
+- **Bad years too.** Hyperliquid's SOL funding over the past year paid shorts only 1.2%, with
+  long negative stretches. With Tidemark's switch rule and every switch's taker fee charged, the deposit's
+  deepest dip in that year was 0.03%.
+- **Time-stakes.** On Phoenix SOL, a 30-day stake priced at the period's average rate was $11.81 per
+  $1,000 deposited; funding typically earned it back in 22 days (90th percentile 38, longest 51). ([table](evidence/funding/results.md#time-stakes-on-phoenix-sol))
+- **Price shocks, on Phoenix's real code.** A hedged 10 SOL deposit (1,500 USD) was pushed through each
+  shock below and then fully withdrawn ([`tests/spikes.rs`](programs/tidemark/tests/spikes.rs)):
+
+  | Shock | Deposit cost |
+  | --- | --- |
+  | SOL +30% in one hour | 3.07 USD (0.20%) |
+  | SOL +60% over a day (stop fires at hour 10) | 3.07 USD (0.20%) |
+  | SOL −40% | 3.09 USD (0.21%) |
+  | SOL +300% with nobody watching, then `rebalance` | 3.02 USD (0.20%) |
+  | Funding turns hard against the short for a day | 14.57 USD (0.97%, the funding itself) |
+
+  The fixed cost in each case is Phoenix's trading fees and the swap that clears the loss.
+- **134 tests**: integration tests that run every instruction against Phoenix's real mainnet binaries,
+  plus 14 property tests that throw random inputs at the program's math (hedge size, stake limit, swap floor,
+  credit cap, rebalance size) and check the rules above never break.
+
+## Safe by design
+
+These rules are enforced by the program and attacked by tests, not promised.
+
+| Rule | How it is enforced | Tested in |
+| --- | --- | --- |
+| The deposit is never bet. Value leaves only to its owner. | `withdraw` and `withdraw_winnings` pay only the owner's own accounts; a stake pays only the advance | [`withdraw.rs`](programs/tidemark/tests/withdraw.rs), [`winnings.rs`](programs/tidemark/tests/winnings.rs), [`properties.rs`](programs/tidemark/tests/properties.rs) |
+| Advances stay under a fixed share of the deposit | `stake` refuses past the cap | [`stake.rs`](programs/tidemark/tests/stake.rs) |
+| The short never exceeds the SOL held | Checked after every hedge, stake and withdraw | [`hedge.rs`](programs/tidemark/tests/hedge.rs), [`properties.rs`](programs/tidemark/tests/properties.rs) |
+| Only real World markets can be attached | Owner program, authority, CASH settlement, mint and decision slot checked from bytes; one stake per mint | [`attach.rs`](programs/tidemark/tests/attach.rs) |
+| No key can move, freeze or redirect funds | The only privileged key can pause new stakes; deposits, withdrawals and winnings never look at it | [`stake.rs`](programs/tidemark/tests/stake.rs) |
+| Nobody types in a price | `hedge`, `observe`, `switch`, `credit` and `rebalance` take no numbers; `stake` takes only days; swap amounts and floors come from Phoenix's oracle | [`hedge.rs`](programs/tidemark/tests/hedge.rs), [`switch.rs`](programs/tidemark/tests/switch.rs), [`rebalance.rs`](programs/tidemark/tests/rebalance.rs) |
+| Settings are fixed at setup | `init_config` runs once and only for the program's upgrade authority; nothing writes the config again | [`init_config.rs`](programs/tidemark/tests/init_config.rs) |
+
+Attacks the tests make: withdrawing to a stranger, staking past the cap, attaching a look-alike market from
+another authority, a mint that is not the market's, a decided market, another vault's stake, a pre-funded
+marker address, crediting the same CASH to two stakes, dust sent to block a credit, a swap route through an
+unpinned program, a route that pays below the oracle floor, switching on a stalled funding index, forged
+numbers passed to `switch`, and a withdrawal while new stakes are paused.
+
+## What we found building it
+
+The full list, each with the test that shows it, is in [docs/findings.md](docs/findings.md). Highlights:
+
+- **Phoenix does not cap a short at the collateral.** A 1-lot short on a 0.001 SOL deposit is accepted,
+  so "never a net short" has to be the program's job, and it is.
+- **The loss-clearing swap sits exactly at Solana's call-depth limit.** Tidemark → Phoenix → router → pool
+  → token is five levels; one more fails. Nothing can sit between Tidemark and Phoenix.
+- **The vault had to be two accounts**, because Phoenix's swap route spends the signer's lamports as a
+  plain system account, which an account with data cannot be.
+- **Swap routes are chosen by the caller**, so the program pins the router programs and computes the amount
+  and floor itself; anything else is refused.
+- **Switching the hedge costs fees.** A rule that came back on after three good days flipped hundreds of
+  times in a choppy year and lost money; the program waits for a full non-negative week and seven days
+  between switches.
+
+## Words we use
+
+| Word | Meaning |
+| --- | --- |
+| Deposit | The SOL you put in. It is never bet. |
+| Hedge | A short on SOL-PERP the same size as the SOL held, so price moves cancel out |
+| Funding | The hourly payment between long and short traders on Phoenix; lately paid to shorts |
+| Stake (days) | What you put on an outcome: days of your deposit's future earnings |
+| Advance | The SOL a stake pays you now, worked out from funding the vault recorded |
+| Refill | Funding that comes in after a stake, paying the advance back |
+| World position | A token from World that pays 1 CASH per share if its outcome happens |
+| CASH | World's settlement token |
+| Switch | Turning the hedge off when funding has been negative for a week, and back on when it is not |
+
+## Program reference
+
+Program id (local builds): `9Ws9mZcsWci5dCsCMY7pbYTmsYwGnVdmoZNhuxb1Q6ya`. Thirteen instructions, all
+documented with their accounts in [docs/program.md](docs/program.md):
+
+| Tag | Instruction | Who may call it |
+| --- | --- | --- |
+| 0 | `init_config` | The program's upgrade authority, once |
+| 1 | `open_vault` | The owner |
+| 2 | `deposit` | The owner |
+| 3 | `hedge` | Anyone (no numbers) |
+| 4 | `observe` | Anyone, once an hour (no numbers) |
+| 5 | `withdraw` | The owner, to the owner |
+| 6 | `stake` | The owner (days only) |
+| 7 | `switch` | Anyone (no numbers) |
+| 8 | `pause_new_stakes` | The pause key; blocks new stakes only |
+| 9 | `attach` | The owner |
+| 10 | `credit` | Anyone, once per stake (no numbers) |
+| 11 | `withdraw_winnings` | The owner, to the owner |
+| 12 | `rebalance` | Anyone, only when the vault is unhealthy |
+
+## Run it
+
+Rust 1.100.1 (pinned in `rust-toolchain.toml`) and the Solana CLI with `cargo build-sbf`.
+
+```sh
+cargo build-sbf --manifest-path programs/tidemark/Cargo.toml
+PHOENIX_MAINNET_BPF_PROGRAMS=1 cargo test --workspace
+```
+
+`PHOENIX_MAINNET_BPF_PROGRAMS=1` makes the fixtures fetch Phoenix's mainnet program binaries once and cache
+them (set `PHOENIX_MAINNET_BPF_PROGRAM_CACHE_DIR` to choose where). Two helper programs live next to
+Tidemark for tests only and are never deployed: `programs/test-venue` stands in for a swap pool on the local
+exchange, and `programs/test-forwarder` lets the Phoenix behaviour tests act as a trader directly.
+
+## What was built during the hackathon
+
+All of it. The Tidemark program (13 instructions, vault and stake state, the switch rule, stake pricing,
+the stop, loss clearing through pinned routes, World attach and credit), its tests against Phoenix's real
+binaries, the World fixtures read from mainnet, the funding and bettor studies with their scripts, and these
+docs.
+
+Taken from others: Pinocchio for the program; Phoenix's Rise SDK crates (`phoenix-rise-ix`,
+`phoenix-rise-accounts`, `phoenix-rise-math`) for instruction encodings in tests, and
+`phoenix-rise-litesvm-test` for the local exchange with mainnet binaries.
+
+## License
+
+[MIT](LICENSE)
