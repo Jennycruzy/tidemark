@@ -21,7 +21,7 @@ export function stake(owner: PublicKey, cfg: Config, n: number, days: number, ro
       w(authority),
       r(configAddress()),
       w(stakeAddress(state, n)),
-      w(quoteAta(authority, cfg.quoteMint)),
+      w(quoteAta(authority, cfg.quoteMint, cfg.quoteTokenProgram)),
       ...phoenixBlock(cfg, phoenixTrader(authority)),
       ...(route?.accounts ?? []),
     ],

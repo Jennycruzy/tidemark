@@ -13,7 +13,7 @@ export function rebalance(owner: PublicKey, cfg: Config, route?: Route): Transac
       w(vaultState(owner)),
       w(authority),
       r(configAddress()),
-      w(quoteAta(authority, cfg.quoteMint)),
+      w(quoteAta(authority, cfg.quoteMint, cfg.quoteTokenProgram)),
       ...phoenixBlock(cfg, phoenixTrader(authority)),
       ...(route?.accounts ?? []),
     ],

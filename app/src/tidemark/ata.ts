@@ -24,8 +24,8 @@ export function createAtaIdempotent(
   })
 }
 
-export const createQuoteAccount = (payer: PublicKey, wallet: PublicKey, quoteMint: PublicKey) =>
-  createAtaIdempotent(payer, wallet, quoteMint, TOKEN_PROGRAM, quoteAta(wallet, quoteMint))
+export const createQuoteAccount = (payer: PublicKey, wallet: PublicKey, quoteMint: PublicKey, tokenProgram: PublicKey = TOKEN_PROGRAM) =>
+  createAtaIdempotent(payer, wallet, quoteMint, tokenProgram, quoteAta(wallet, quoteMint, tokenProgram))
 
 export const createToken2022Account = (payer: PublicKey, wallet: PublicKey, mint: PublicKey) =>
   createAtaIdempotent(payer, wallet, mint, new PublicKey('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'), token2022Ata(wallet, mint))

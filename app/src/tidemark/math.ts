@@ -88,3 +88,12 @@ export function fundingAboveReserve(earned: bigint, reserve: bigint): bigint {
 export function reserveTarget(depositValue: bigint, reserveBps: number): bigint {
   return depositValue <= 0n ? 0n : (depositValue * BigInt(reserveBps)) / 10_000n
 }
+
+/** SOL to sell (lamports) to clear `debt` quote lots, with the program's allowance for the tolerance. Mirrors the program's own sizing. */
+export function debtSaleLamports(debt: bigint, priceTicksNow: bigint, tickSize: bigint, lotLamports: bigint, toleranceBps: number): bigint | null {
+  const perLot = priceTicksNow * tickSize
+  if (perLot <= 0n || debt <= 0n) return null
+  const needed = ((debt + 1n) * lotLamports + perLot - 1n) / perLot
+  const scaled = needed * BigInt(10_000 + 2 * toleranceBps)
+  return (scaled + 9_999n) / 10_000n
+}

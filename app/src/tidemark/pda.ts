@@ -27,6 +27,6 @@ export const conditionalOrders = (trader: PublicKey) => find([enc.encode('condit
 /** Associated Token-2022 account (outcome tokens and CASH). */
 export const token2022Ata = (wallet: PublicKey, mint: PublicKey) =>
   PublicKey.findProgramAddressSync([wallet.toBytes(), TOKEN_2022.toBytes(), mint.toBytes()], ATA_PROGRAM)[0]
-/** Associated account of the classic token program (the quote token). */
-export const quoteAta = (wallet: PublicKey, mint: PublicKey) =>
-  PublicKey.findProgramAddressSync([wallet.toBytes(), TOKEN_PROGRAM.toBytes(), mint.toBytes()], ATA_PROGRAM)[0]
+/** Associated account of the quote token. Its token program is read from the chain (the mint's owner). */
+export const quoteAta = (wallet: PublicKey, mint: PublicKey, tokenProgram: PublicKey = TOKEN_PROGRAM) =>
+  PublicKey.findProgramAddressSync([wallet.toBytes(), tokenProgram.toBytes(), mint.toBytes()], ATA_PROGRAM)[0]

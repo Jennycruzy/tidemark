@@ -1,10 +1,13 @@
 import { PublicKey } from '@solana/web3.js'
+import { TOKEN_PROGRAM } from '../constants'
 import { readU16, readU32, readU64 } from '../bytes'
 
 export { CONFIG_AT, CONFIG_TAG } from './configLayout'
 import { CONFIG_AT, CONFIG_TAG, MAX_INDEX, MAX_VENUES } from './configLayout'
 
 export interface Config {
+  /** The token program that owns the quote mint. Decoded as the classic program; the live data source replaces it with what the chain says. */
+  quoteTokenProgram: PublicKey
   toleranceBps: number
   bandBps: number
   /** Smallest deposit, in lamports. */
@@ -61,6 +64,7 @@ export function decodeConfig(data: Uint8Array): Config {
     logAuthority: key(CONFIG_AT.logAuthority),
     globalVault: key(CONFIG_AT.globalVault),
     nativeSolAuthority: key(CONFIG_AT.nativeSolAuthority),
+    quoteTokenProgram: TOKEN_PROGRAM,
     venues: keys(CONFIG_AT.venues, data[CONFIG_AT.nVenues]),
     index: keys(CONFIG_AT.index, data[CONFIG_AT.nIndex]),
     buffer: keys(CONFIG_AT.buffer, data[CONFIG_AT.nBuffer]),

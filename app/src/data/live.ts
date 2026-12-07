@@ -15,9 +15,13 @@ export function createLiveSource(rpcUrl: string, apiBase: string, connection = n
     connection,
     now: () => Math.floor(Date.now() / 1000),
     getConfig() {
-      config ??= connection.getAccountInfo(configAddress()).then((a) => {
+      config ??= connection.getAccountInfo(configAddress()).then(async (a) => {
         if (!a) throw new Error('Tidemark has not been set up on this network yet.')
-        return decodeConfig(a.data)
+        const cfg = decodeConfig(a.data)
+        // The quote token's program is whatever owns its mint; do not assume it.
+        const mint = await connection.getAccountInfo(cfg.quoteMint)
+        if (!mint) throw new Error('The quote token could not be found on this network.')
+        return { ...cfg, quoteTokenProgram: mint.owner }
       })
       config.catch(() => (config = undefined))
       return config

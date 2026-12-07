@@ -20,7 +20,7 @@ export function switchHedge(owner: PublicKey, cfg: Config, route?: Route): Trans
       w(vaultState(owner)),
       w(authority),
       r(configAddress()),
-      w(quoteAta(authority, cfg.quoteMint)),
+      w(quoteAta(authority, cfg.quoteMint, cfg.quoteTokenProgram)),
       ...phoenixBlock(cfg, trader),
       w(conditionalOrders(trader)),
       ...(route?.accounts ?? []),
