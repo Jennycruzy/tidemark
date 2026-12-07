@@ -20,6 +20,7 @@ pub mod instructions;
 pub mod math;
 pub mod phoenix;
 pub mod state;
+pub mod venue;
 
 pub use error::TidemarkError;
 pub use state::{CONFIG_SEED, VAULT_SEED};
@@ -75,6 +76,9 @@ pub fn process_instruction(
         }
         t if t == Instruction::Observe as u8 => {
             instructions::observe::process(program_id, accounts, rest)
+        }
+        t if t == Instruction::Withdraw as u8 => {
+            instructions::withdraw::process(program_id, accounts, rest)
         }
         _ => Err(TidemarkError::InvalidInstruction.into()),
     }

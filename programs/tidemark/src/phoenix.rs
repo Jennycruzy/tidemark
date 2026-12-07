@@ -1,6 +1,8 @@
 //! Calls into Phoenix. The program builds every instruction itself; callers
 //! only supply the accounts, which are checked against the pinned config.
 
+use alloc::vec::Vec;
+
 use pinocchio::ProgramResult;
 use pinocchio::account_info::AccountInfo;
 use pinocchio::program_error::ProgramError;
@@ -16,6 +18,7 @@ pub const REALLOC_TRADER: [u8; 8] = [174, 248, 63, 35, 225, 236, 19, 204];
 pub const SYNC_NATIVE: [u8; 8] = [155, 219, 36, 36, 239, 128, 21, 65];
 pub const WITHDRAW_NATIVE_SOL: [u8; 8] = [201, 104, 187, 105, 80, 204, 84, 138];
 pub const SWAP_NATIVE: [u8; 8] = [88, 147, 177, 186, 129, 234, 239, 231];
+pub const WITHDRAW_FUNDS: [u8; 8] = [241, 36, 29, 111, 208, 31, 104, 217];
 pub const PLACE_MARKET_ORDER: [u8; 8] = [90, 118, 192, 252, 192, 99, 39, 145];
 
 /// Accounts of the Phoenix exchange, as passed to every instruction that
@@ -138,6 +141,115 @@ impl<'a> Phx<'a> {
         call.add(self.trader, true, false);
         self.add_index_accounts(&mut call, true);
         call.invoke(self.program.key(), &SYNC_NATIVE, &[])
+    }
+
+    /// Move accounted native SOL out of the trader account to `destination`.
+    /// The vault authority signs.
+    pub fn withdraw_native(
+        &self,
+        authority: &'a AccountInfo,
+        destination: &'a AccountInfo,
+        lamports: u64,
+        signers: &[Signer],
+    ) -> ProgramResult {
+        let mut data = [0u8; 17];
+        data[..8].copy_from_slice(&WITHDRAW_NATIVE_SOL);
+        data[8] = 2; // accounted collateral only, leave any excess in place
+        data[9..17].copy_from_slice(&lamports.to_le_bytes());
+        let mut call = Call::with_capacity(8 + self.index.len() + self.buffer.len());
+        self.add_logs(&mut call);
+        call.add(self.global_config, true, false);
+        call.add(authority, false, true);
+        call.add(self.trader, true, false);
+        call.add(self.perp_asset_map, true, false);
+        call.add(destination, true, false);
+        call.add(self.withdraw_queue, true, false);
+        self.add_index_accounts(&mut call, true);
+        call.invoke(self.program.key(), &data, signers)
+    }
+
+    /// Move quote balance out of the trader account to the vault's quote
+    /// token account (Phoenix only pays the trader's own authority). The
+    /// vault authority signs.
+    pub fn withdraw_quote(
+        &self,
+        authority: &'a AccountInfo,
+        destination: &'a AccountInfo,
+        amount: u64,
+        signers: &[Signer],
+    ) -> ProgramResult {
+        let mut data = [0u8; 16];
+        data[..8].copy_from_slice(&WITHDRAW_FUNDS);
+        data[8..].copy_from_slice(&amount.to_le_bytes());
+        let mut call = Call::with_capacity(11 + self.index.len() + self.buffer.len());
+        self.add_logs(&mut call);
+        call.add(self.global_config, true, false);
+        call.add(authority, false, true);
+        call.add(self.trader, true, false);
+        call.add(self.perp_asset_map, true, false);
+        call.add(self.global_vault, true, false);
+        call.add(destination, true, false);
+        call.add(self.token_program, false, false);
+        self.add_index_accounts(&mut call, true);
+        call.add(self.withdraw_queue, true, false);
+        call.invoke(self.program.key(), &data, signers)
+    }
+
+    /// Plain SPL token transfer signed by the vault authority.
+    pub fn token_transfer(
+        &self,
+        authority: &'a AccountInfo,
+        from: &'a AccountInfo,
+        to: &'a AccountInfo,
+        amount: u64,
+        signers: &[Signer],
+    ) -> ProgramResult {
+        let mut data = [0u8; 9];
+        data[0] = 3; // transfer
+        data[1..].copy_from_slice(&amount.to_le_bytes());
+        let mut call = Call::with_capacity(3);
+        call.add(from, true, false);
+        call.add(to, true, false);
+        call.add(authority, false, true);
+        call.invoke(self.token_program.key(), &data, signers)
+    }
+
+    /// Sell SOL collateral for quote tokens through the route in `venue_bytes`
+    /// (the packed venue instructions) whose accounts are `venue_accounts`.
+    /// Phoenix checks `min_amount_out` against what the quote balance gains.
+    pub fn swap_native_sell(
+        &self,
+        authority: &'a AccountInfo,
+        quote_token_account: &'a AccountInfo,
+        amount_in: u64,
+        min_amount_out: u64,
+        venue_bytes: &[u8],
+        venue_accounts: &'a [AccountInfo],
+        signers: &[Signer],
+    ) -> ProgramResult {
+        let mut data = Vec::with_capacity(25 + venue_bytes.len());
+        data.extend_from_slice(&SWAP_NATIVE);
+        data.push(0); // sell: native SOL in, quote out
+        data.extend_from_slice(&amount_in.to_le_bytes());
+        data.extend_from_slice(&min_amount_out.to_le_bytes());
+        data.extend_from_slice(venue_bytes);
+        let mut call = Call::with_capacity(11 + self.index.len() + self.buffer.len() + venue_accounts.len());
+        self.add_logs(&mut call);
+        call.add(self.global_config, true, false);
+        call.add(self.perp_asset_map, true, false);
+        call.add(self.global_vault, true, false);
+        call.add(self.token_program, false, false);
+        call.add(self.system_program, false, false);
+        call.add(self.native_sol_authority, false, false);
+        call.add(authority, true, true);
+        call.add(quote_token_account, true, false);
+        call.add(self.trader, true, false);
+        call.add(self.withdraw_queue, true, false);
+        self.add_index_accounts(&mut call, true);
+        for info in venue_accounts {
+            call.add(info, info.is_writable(), info.key() == authority.key());
+        }
+        call.invoke(self.program.key(), &data, signers)
     }
 
     /// Market order (immediate-or-cancel) from the vault's trader account.

@@ -3,6 +3,7 @@ pub mod hedge;
 pub mod init_config;
 pub mod observe;
 pub mod open_vault;
+pub mod withdraw;
 
 use pinocchio::account_info::AccountInfo;
 use pinocchio::program_error::ProgramError;

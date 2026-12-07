@@ -51,6 +51,7 @@ fn discriminants_match_the_sdk() {
     assert_eq!(phx::REALLOC_TRADER, P::ReallocTrader.discriminant());
     assert_eq!(phx::SYNC_NATIVE, P::SyncNative.discriminant());
     assert_eq!(phx::WITHDRAW_NATIVE_SOL, P::WithdrawNativeSol.discriminant());
+    assert_eq!(phx::WITHDRAW_FUNDS, P::WithdrawFunds.discriminant());
     assert_eq!(phx::SWAP_NATIVE, P::SwapNative.discriminant());
     assert_eq!(phx::PLACE_MARKET_ORDER, P::PlaceMarketOrder.discriminant());
     assert_eq!(hk::VIEW_MARGIN, H::ViewMargin.discriminant());
@@ -65,11 +66,13 @@ fn hawkeye_return_data_decodes_the_same_fields_as_the_sdk_layout() {
         magic: hk::MARGIN_MAGIC,
         collateral_quote_lots: -42_000_000,
         unsettled_funding_quote_lots: 777,
+        withdrawable_collateral_quote_lots: 31,
         ..Default::default()
     };
     let decoded = hk::decode_margin(bytemuck::bytes_of(&margin)).unwrap();
     assert_eq!(decoded.collateral_quote_lots, -42_000_000);
     assert_eq!(decoded.unsettled_funding_quote_lots, 777);
+    assert_eq!(decoded.withdrawable_quote_lots, 31);
 
     let asset = ViewAssetReturn { magic: hk::ASSET_MAGIC, base_lots: -100, mark_price_ticks: 15_000, ..Default::default() };
     let decoded = hk::decode_asset(bytemuck::bytes_of(&asset)).unwrap();

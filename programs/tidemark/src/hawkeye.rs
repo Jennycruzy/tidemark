@@ -29,6 +29,8 @@ pub struct Margin {
     /// Quote (USD) balance, in quote lots. Negative when the vault owes.
     pub collateral_quote_lots: i64,
     pub unsettled_funding_quote_lots: i64,
+    /// Most of the quote balance Phoenix will let out right now.
+    pub withdrawable_quote_lots: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,7 +73,11 @@ fn expect(data: &[u8], magic: u64, min_len: usize) -> Result<(), ProgramError> {
 
 pub fn decode_margin(data: &[u8]) -> Result<Margin, ProgramError> {
     expect(data, MARGIN_MAGIC, 112)?;
-    Ok(Margin { collateral_quote_lots: i64_at(data, 16), unsettled_funding_quote_lots: i64_at(data, 104) })
+    Ok(Margin {
+        collateral_quote_lots: i64_at(data, 16),
+        unsettled_funding_quote_lots: i64_at(data, 104),
+        withdrawable_quote_lots: u64_at(data, 40),
+    })
 }
 
 pub fn decode_asset(data: &[u8]) -> Result<Asset, ProgramError> {
