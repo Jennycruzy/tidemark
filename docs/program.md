@@ -7,9 +7,9 @@ a fixed-layout byte array (offsets in [`state.rs`](../programs/tidemark/src/stat
 
 | Account | Address | Size | What it holds |
 | --- | --- | --- | --- |
-| Config | PDA `["config"]` | fixed | Every pinned Phoenix address, the allowed swap routers (up to 4), price band, tolerance, minimum deposit (at least 0.05 SOL), lot and tick size, stake haircut, stake share cap, day bounds, minimum readings, funding staleness limit, stop distance, health threshold, pause flag and pause key. Written once by `init_config`; nothing writes it again except the pause flag. |
+| Config | PDA `["config"]` | fixed | Every pinned Phoenix address, the allowed swap routers (up to 4), price band, tolerance, minimum deposit (at least 0.05 SOL), lot and tick size, stake haircut, stake share cap, day bounds, minimum readings, funding staleness limit, stop distance, health threshold, cost reserve share (`reserve_bps`, at most 200, 2 percent), pause flag and pause key. Written once by `init_config`; nothing writes it again except the pause flag. |
 | Vault authority | PDA `["vault", owner]` | 0 bytes | The Phoenix trader authority and swap signer. A plain system account, because Phoenix's swap route spends its lamports as one. |
-| Vault state | PDA `["state", owner]` | 6,856 bytes | Owner, trader account, SOL recorded, funding earned, advance outstanding, refill mark, stake count, CASH pending, last observed, last switch, hedge state, and a ring of 168 hourly readings (40 bytes each: funding earned, quote balance, position, market funding index and when Phoenix last updated it). About 0.049 SOL rent, paid by the owner. |
+| Vault state | PDA `["state", owner]` | 6,864 bytes | Owner, trader account, SOL recorded, funding earned, advance outstanding, refill mark, stake count, CASH pending, last observed, last switch, cost reserve, hedge state, and a ring of 168 hourly readings (40 bytes each: funding earned, quote balance, position, market funding index and when Phoenix last updated it). About 0.049 SOL rent, paid by the owner. |
 | Stake | PDA `["stake", vault state, n]` | 168 bytes | Days, advance in SOL and quote, index price, created, refill target, status (open, linked, credited), World mint, market, amount, winnings. |
 | Link marker | PDA `["link", vault state, mint]` | empty | Exists once a mint is linked to a stake, so one outcome balance backs one stake only. |
 
@@ -23,12 +23,12 @@ outcome token account per attached World mint.
 | --- | --- | --- | --- |
 | 0 | `init_config` | deployer (signer, must be the program's upgrade authority), config, system program, program data | Settings, then the pinned keys |
 | 1 | `open_vault` | owner (signer), vault state, vault authority, config, trader account, system program, Phoenix program, log authority, global config, conditional-orders account | none |
-| 2 | `deposit` | owner (signer), vault state, vault authority, config, Phoenix accounts | `lamports u64` |
+| 2 | `deposit` | owner (signer), vault state, vault authority, config, Phoenix accounts | `lamports u64`; refused while the hedge is off |
 | 3 | `hedge` | vault state, vault authority, config, Phoenix accounts, conditional-orders account | none |
 | 4 | `observe` | vault state, vault authority, config, Phoenix accounts | none |
-| 5 | `withdraw` | owner (signer), vault state, vault authority, config, owner's quote account, vault's quote account, Phoenix accounts, then the swap route's accounts if there is a loss to clear | `lamports u64` (`u64::MAX` = all), then the packed route if needed |
-| 6 | `stake` | owner (signer), vault state, vault authority, config, stake, vault's quote account, Phoenix accounts, then the swap route's accounts if closing realises a loss | `days u16`, then the packed route if needed |
-| 7 | `switch` | vault state, vault authority, config, Phoenix accounts | none |
+| 5 | `withdraw` | owner (signer), vault state, vault authority, config, owner's quote account, vault's quote account, Phoenix accounts, then the swap route's accounts if there is a loss to clear | `lamports u64` (`u64::MAX` = all), then the packed route if needed. While the hedge is off the amount is in quote lots and pays quote tokens to the owner's account |
+| 6 | `stake` | owner (signer), vault state, vault authority, config, stake, vault's quote account, Phoenix accounts, then the swap route's accounts if closing realises a loss | `days u16`, then the packed route if needed. Refused while the hedge is off and until the cost reserve is full |
+| 7 | `switch` | vault state, vault authority, config, vault's quote account, Phoenix accounts, the vault's conditional-orders account, then the swap route's accounts | the packed route (a sale when turning off, a purchase when turning on) |
 | 8 | `pause_new_stakes` | pause key (signer), config | `1` pause, `0` resume |
 | 9 | `attach` | owner (signer), vault state, vault authority, stake, World market, outcome mint, vault's outcome token account, CASH mint, vault's CASH account, Token-2022, associated token program, system program, link marker | none |
 | 10 | `credit` | vault state, vault authority, stake, World market, vault's outcome token account, vault's CASH account | none |
@@ -49,7 +49,26 @@ exact account order.
   of bounds, stakes are paused, or the outstanding advance would pass the configured share of the deposit.
 - **Switch:** off when the funding the vault earned over the trailing 168 hours is negative; on when the
   market's funding over a full week of fresh readings is not negative; never within 7 days of the last
-  switch.
+  switch. Hedge off means dollars: switching off closes the short (refused unless the whole short closed)
+  and sells all the SOL collateral for quote collateral; switching on spends the quote balance on SOL
+  collateral and opens the equal short with its stop. Each swap goes through the pinned routers, with the
+  amount taken from Phoenix's collateral and the least accepted back set from the oracle price less the
+  configured tolerance. The caller supplies only the route; any bytes outside it are refused.
+- **While the hedge is off:** `deposit` is refused (SOL added now would ride the price with nothing against
+  it) and `stake` is refused (no funding is being earned to advance against); `hedge` is refused;
+  `withdraw` pays quote tokens only to the owner's own token account; `observe` keeps recording the
+  market's funding, which is what lets the hedge come back; `rebalance` finds nothing to do for a vault
+  with no position and no debt; `credit` and `withdraw_winnings` are not affected.
+- **Cost reserve:** a vault's reserve is `reserve_bps` of the deposit's dollar value (SOL at the oracle
+  price, quote balance and the short's open result), taken at every reading and never lowered. `stake`
+  is refused (`ReserveNotFull`) until the funding the vault has earned reaches it, and only funding above
+  the reserve refills an advance. The reserve is not a separate balance: it is the first part of the
+  funding earned, which sits in the quote balance and leaves with the owner on withdrawal. Its purpose is
+  that switch and shock costs come out of earnings, not the deposit.
+- **Leaving:** `withdraw` never reads the advance, the stakes, the pause flag or the pause key. An advance
+  is paid out of the deposit as SOL when it is staked, so it is already netted from what is left; the
+  owner can withdraw everything at once, hedge on or off, and the most they give up is the funding that
+  would have refilled the advance. Linked stakes stay claimable afterwards, and winnings go only to the owner.
 - **Stop:** armed on every hedge at the configured distance above the mark (25%), replacing the previous one.
 - **Rebalance:** only when effective collateral is under the configured multiple of maintenance margin, the
   quote balance is negative, or Phoenix calls the vault liquidatable. It can only shrink the short and sell
@@ -83,3 +102,5 @@ exact account order.
 | 6019 | ZeroAmount | 6041 | MintAlreadyLinked |
 | 6020 | NotUpgradeAuthority | 6042 | RebalanceNotNeeded |
 | 6021 | TooFewReadings | 6043 | SwitchTooSoon |
+| 6044 | SwapIncomplete | 6045 | DepositWhileHedgeOff |
+| 6046 | ReserveNotFull | | |

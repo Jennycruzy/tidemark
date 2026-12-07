@@ -31,6 +31,25 @@ from Solana mainnet. The test that shows each point is named next to it.
   Tidemark pins the router programs in its config and computes the amount and the floor price itself from
   Phoenix's oracle; a route through anything else, or one that pays less, is refused.
   (`tests/swap_native.rs`, `tests/withdraw.rs`, `tests/rebalance.rs`)
+- **The swap also runs the other way.** `SwapNative` takes a direction: sell (SOL in, quote out) or buy
+  (quote in, SOL out, `min_amount_out` in lamports). Inside one trader account a buy moved quote
+  collateral into native SOL collateral, signed by the vault, and one below its floor was refused. Buying
+  right after a sale was not blocked by the deposit cooldown. Tidemark uses the buy to bring a vault back
+  from dollars. (`tests/swap_native.rs`, `tests/hedge_off.rs`)
+- **A close can silently fill nothing.** The reduce-only buy that closes a short is immediate-or-cancel
+  inside a price band. When the perp trades further from the oracle than the band, it fills partly or not
+  at all and the transaction still succeeds. A switch that then sold the SOL would leave a short with
+  nothing behind it, so `switch` checks the short is closed before it sells and refuses otherwise.
+  (`tests/hedge_off.rs`)
+- **At parity the funding index still drifts down.** With the perp exactly at the oracle the market's
+  cumulative funding index fell about one unit an hour in the local exchange, and a premium of 0.05
+  percent did not move it; 1 percent did. A week at parity can therefore read as slightly negative
+  funding; tests that need a non-negative week hold the perp a percent above spot.
+  (`tests/hedge_off.rs`)
+- **A round trip through dollars costs about a quarter of a percent.** Closing the short, selling the SOL,
+  buying it back and opening the short again cost 0.16 to 0.30 percent of the deposit in Phoenix's fees,
+  with the stand-in venue filling at exactly the oracle price; a real router adds its own slippage, which
+  the configured tolerance bounds. (`tests/hedge_off.rs`)
 - **The swap sits at Solana's call-depth limit.** Tidemark → Phoenix → router → pool → token program is
   five levels, the most Solana allows; one more level fails. So nothing may sit between Tidemark and
   Phoenix. (`tests/swap_native.rs`)
