@@ -326,3 +326,115 @@ impl Real {
         )]);
     }
 }
+
+use phoenix_rise_ix::native_sol::pack_venue_instructions;
+use phoenix_rise_ix::types::{AccountMeta as PhxMeta, Instruction as PhxInstruction};
+use solana_account::Account;
+
+/// Quote token account balance (bytes 64..72 of an SPL token account).
+pub fn token_amount(env: &Real, account: &Pubkey) -> u64 {
+    let data = env.ctx.account_data(account);
+    u64::from_le_bytes(data[64..72].try_into().unwrap())
+}
+
+fn install_token_account(env: &mut Real, mint: Pubkey, holder: Pubkey, amount: u64) -> Pubkey {
+    let key = Pubkey::new_unique();
+    let mut data = vec![0u8; 165];
+    data[0..32].copy_from_slice(mint.as_ref());
+    data[32..64].copy_from_slice(holder.as_ref());
+    data[64..72].copy_from_slice(&amount.to_le_bytes());
+    data[108] = 1; // initialized
+    env.ctx
+        .svm
+        .set_account(key, Account { lamports: 2_039_280, data, owner: SPL_TOKEN, executable: false, rent_epoch: 0 })
+        .unwrap();
+    key
+}
+
+/// A swap route through the stand-in venue plus the accounts it needs.
+pub struct Route {
+    pub bytes: Vec<u8>,
+    pub accounts: Vec<AccountMeta>,
+}
+
+impl Real {
+    /// A quote token account (for the canonical quote mint) owned by `holder`.
+    pub fn quote_token_account(&mut self, holder: Pubkey) -> Pubkey {
+        let mint = self.pins.quote_mint;
+        install_token_account(self, mint, holder, 0)
+    }
+
+    /// The vault authority's own quote token account made by the fixture.
+    pub fn vault_quote_account(&self) -> Pubkey {
+        self.vault_actor.phoenix_token_account.parse().unwrap()
+    }
+
+    /// A route that sells every lamport Phoenix hands the vault above the
+    /// rent minimum at `usd_per_sol`, paying out of a funded pool.
+    pub fn venue_route(&mut self, usd_per_sol: f64, program: Pubkey) -> Route {
+        let (pool_authority, _) = Pubkey::find_program_address(&[b"pool"], &venue_id());
+        let mint = self.pins.quote_mint;
+        let pool_token = install_token_account(self, mint, pool_authority, 1_000_000_000_000);
+        let sink = Pubkey::new_unique();
+        let quote_account = self.vault_quote_account();
+        let mut data = vec![0u8];
+        data.extend_from_slice(&u64::MAX.to_le_bytes());
+        data.extend_from_slice(&((usd_per_sol * 1_000_000.0) as u64).to_le_bytes());
+        let venue_ix = PhxInstruction {
+            program_id: program,
+            accounts: vec![
+                PhxMeta::writable_signer(self.vault),
+                PhxMeta::writable(sink),
+                PhxMeta::writable(pool_token),
+                PhxMeta::writable(quote_account),
+                PhxMeta::readonly(pool_authority),
+                PhxMeta::readonly(SPL_TOKEN),
+                PhxMeta::readonly(SYSTEM),
+                PhxMeta::readonly(venue_id()),
+            ],
+            data,
+        };
+        let packed = pack_venue_instructions(&self.vault, &[venue_ix]).unwrap();
+        let mut bytes = (packed.instructions().len() as u32).to_le_bytes().to_vec();
+        for instruction in packed.instructions() {
+            bytes.push(instruction.program_id_index);
+            bytes.extend_from_slice(&(instruction.data.len() as u32).to_le_bytes());
+            bytes.extend_from_slice(&instruction.data);
+            bytes.extend_from_slice(&(instruction.account_metas.len() as u32).to_le_bytes());
+            bytes.extend(instruction.account_metas.iter().map(|m| m.state()));
+        }
+        let mut accounts = Vec::new();
+        for meta in packed.accounts() {
+            // The vault signs inside Phoenix, not in this transaction.
+            accounts.push(if meta.is_writable {
+                AccountMeta::new(meta.pubkey, false)
+            } else {
+                AccountMeta::new_readonly(meta.pubkey, false)
+            });
+        }
+        Route { bytes, accounts }
+    }
+
+    /// Withdraw instruction. `lamports` of `u64::MAX` takes everything.
+    pub fn withdraw_ix(
+        &self,
+        signer: Pubkey,
+        owner_quote: Pubkey,
+        lamports: u64,
+        route: Option<&Route>,
+    ) -> Instruction {
+        let mut ix = self.with_phoenix(5, Some(signer), self.state, &lamports.to_le_bytes());
+        // The owner's and the vault's quote token accounts follow the config account.
+        ix.accounts.insert(4, AccountMeta::new(owner_quote, false));
+        ix.accounts.insert(5, AccountMeta::new(self.vault_quote_account(), false));
+        if let Some(route) = route {
+            ix.data.extend_from_slice(&route.bytes);
+            ix.accounts.extend(route.accounts.iter().cloned());
+        }
+        ix
+    }
+
+    pub fn lamports_of(&self, key: &Pubkey) -> u64 {
+        self.ctx.svm.get_account(key).map_or(0, |a| a.lamports)
+    }
+}
