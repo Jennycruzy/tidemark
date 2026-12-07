@@ -1,0 +1,16 @@
+[package]
+name = "tidemark"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+pinocchio = "0.9.3"
+pinocchio-pubkey = "0.3.0"
+
+[lints.rust.unexpected_cfgs]
+check-cfg = ['cfg(target_os, values("solana"))']
+level = "allow"
