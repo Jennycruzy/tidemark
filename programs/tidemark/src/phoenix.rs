@@ -114,6 +114,11 @@ impl<'a> Phx<'a> {
         native_sol_from_trader(&self.trader.try_borrow_data()?)
     }
 
+    /// The market's cumulative funding index, whether or not the vault holds a position.
+    pub fn market_funding(&self) -> Result<i64, ProgramError> {
+        market_funding_from_map(&self.perp_asset_map.try_borrow_data()?, self.orderbook.key())
+    }
+
     pub fn add_logs(&self, call: &mut Call<'a>) {
         call.add(self.program, false, false);
         call.add(self.log_authority, false, false);
@@ -289,6 +294,31 @@ const TRADER_MAP_HEADER: usize = 224;
 const TRADER_ENTRIES: usize = 240;
 const TRADER_ENTRY_LEN: usize = 40;
 const NATIVE_SOL_ASSET_INDEX: u32 = 0xFFFF_0000;
+
+/// Layout of the perp asset map: a 48-byte header, then slots of 1,584 bytes.
+const MAP_HEADER: usize = 48;
+const MAP_SLOT: usize = 1_584;
+/// Inside a slot: the market account a slot belongs to, and the market's
+/// cumulative funding index.
+const MAP_SLOT_MARKET: usize = 920;
+const MAP_SLOT_CUMULATIVE_FUNDING: usize = 1_328;
+
+/// The market's cumulative funding index, read from the perp asset map slot
+/// that belongs to the pinned orderbook. It moves for every position alike:
+/// up when shorts earn, down when they pay.
+pub fn market_funding_from_map(data: &[u8], market: &[u8; 32]) -> Result<i64, ProgramError> {
+    require(data.len() >= MAP_HEADER + MAP_SLOT, TidemarkError::HawkeyeDataInvalid)?;
+    let used = u32::from_le_bytes(data[32..36].try_into().unwrap()) as usize;
+    require(used <= (data.len() - MAP_HEADER) / MAP_SLOT, TidemarkError::HawkeyeDataInvalid)?;
+    for i in 0..used {
+        let at = MAP_HEADER + i * MAP_SLOT;
+        if &data[at + MAP_SLOT_MARKET..at + MAP_SLOT_MARKET + 32] == market {
+            let o = at + MAP_SLOT_CUMULATIVE_FUNDING;
+            return Ok(i64::from_le_bytes(data[o..o + 8].try_into().unwrap()));
+        }
+    }
+    Err(TidemarkError::HawkeyeDataInvalid.into())
+}
 
 /// Native SOL collateral Phoenix has accounted for a trader, read from the
 /// trader account bytes. Lamports sitting in the account beyond this amount

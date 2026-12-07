@@ -30,7 +30,7 @@ pub const HEDGE_ON: u8 = 1;
 pub const HEDGE_OFF: u8 = 2;
 
 pub const RING_CAPACITY: usize = 168;
-pub const READING_SIZE: usize = 24;
+pub const READING_SIZE: usize = 32;
 
 fn read_u16(data: &[u8], at: usize) -> u16 {
     u16::from_le_bytes(data[at..at + 2].try_into().unwrap())
@@ -198,6 +198,9 @@ pub struct Reading {
     pub base_lots: i32,
     pub quote_lots: i64,
     pub funding_accumulated: i64,
+    /// The market's cumulative funding index when the reading was taken: the
+    /// rate every position pays or earns, whether or not this vault holds one.
+    pub market_funding: i64,
 }
 
 pub struct Vault<'a>(pub &'a mut [u8]);
@@ -252,6 +255,13 @@ impl<'a> Vault<'a> {
             .map(|r| (r.timestamp, r.funding_accumulated))
             .collect()
     }
+    /// Every reading, oldest first, as (timestamp, market funding index).
+    pub fn market_points(&self) -> alloc::vec::Vec<(u32, i64)> {
+        (0..self.ring_len())
+            .filter_map(|i| self.reading(i))
+            .map(|r| (r.timestamp, r.market_funding))
+            .collect()
+    }
     pub fn owner(&self) -> Pubkey {
         read_key(self.0, vault::OWNER)
     }
@@ -290,6 +300,7 @@ impl<'a> Vault<'a> {
         self.0[at + 4..at + 8].copy_from_slice(&reading.base_lots.to_le_bytes());
         self.0[at + 8..at + 16].copy_from_slice(&reading.quote_lots.to_le_bytes());
         self.0[at + 16..at + 24].copy_from_slice(&reading.funding_accumulated.to_le_bytes());
+        self.0[at + 24..at + 32].copy_from_slice(&reading.market_funding.to_le_bytes());
         let len = (self.ring_len() + 1).min(RING_CAPACITY);
         self.0[vault::RING_LEN..vault::RING_LEN + 2].copy_from_slice(&(len as u16).to_le_bytes());
         let next = (head + 1) % RING_CAPACITY;
@@ -309,6 +320,7 @@ impl<'a> Vault<'a> {
             base_lots: i32::from_le_bytes(self.0[at + 4..at + 8].try_into().unwrap()),
             quote_lots: read_i64(self.0, at + 8),
             funding_accumulated: read_i64(self.0, at + 16),
+            market_funding: read_i64(self.0, at + 24),
         })
     }
 }

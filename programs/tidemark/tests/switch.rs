@@ -63,10 +63,40 @@ fn the_hedge_comes_back_once_three_days_are_no_longer_negative() {
     let mut env = hedged(8, 0.98);
     let ix = env.switch_ix();
     env.send(vec![ix.clone()]).unwrap();
-    // Flat, with no position: the bad hours age out of the three-day window.
+    // The market pays nothing either way for three days: not negative.
     env.observed_hours(80, 1.0);
     env.send(vec![ix]).expect("the switch turns the hedge back on");
     assert_eq!(env.position_lots(), -200);
     let hedge = env.hedge_ix();
     env.send(vec![hedge]).expect("and the hedge instruction works again");
+}
+
+#[test]
+fn the_hedge_stays_off_while_the_market_keeps_paying_shorts_nothing() {
+    let mut env = hedged(8, 0.98);
+    let ix = env.switch_ix();
+    env.send(vec![ix.clone()]).unwrap();
+    // More than three days with no position, while the market funding stays
+    // negative. The vault earns nothing meanwhile; that must not count.
+    env.observed_hours(80, 0.98);
+    assert_error(env.send(vec![ix.clone()]), TidemarkError::SwitchNotNeeded);
+    assert_eq!(env.position_lots(), 0);
+    // Market funding turns positive and stays so for three days.
+    env.observed_hours(75, 1.02);
+    env.send(vec![ix]).expect("market funding is non-negative over 72 hours");
+    assert_eq!(env.position_lots(), -200);
+}
+
+#[test]
+fn market_funding_is_recorded_while_the_hedge_is_off() {
+    let mut env = hedged(8, 0.98);
+    let ix = env.switch_ix();
+    env.send(vec![ix]).unwrap();
+    let before = env.market_funding_points();
+    env.observed_hours(3, 0.98);
+    let after = env.market_funding_points();
+    assert!(after.last().unwrap().1 < before.last().unwrap().1, "the index keeps falling");
+    env.observed_hours(3, 1.02);
+    let up = env.market_funding_points();
+    assert!(up.last().unwrap().1 > after.last().unwrap().1, "and rises when shorts earn");
 }

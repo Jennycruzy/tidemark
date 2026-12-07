@@ -50,6 +50,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         base_lots: i32::try_from(asset.base_lots).unwrap_or(if asset.base_lots < 0 { i32::MIN } else { i32::MAX }),
         quote_lots: margin.collateral_quote_lots,
         funding_accumulated: accumulated,
+        market_funding: phx.market_funding()?,
     };
     let mut data = state.try_borrow_mut_data()?;
     let mut vault = Vault(&mut data[..]);

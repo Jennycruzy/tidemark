@@ -516,6 +516,12 @@ impl Real {
         )]);
     }
 
+    /// The vault's (timestamp, market funding index) readings.
+    pub fn market_funding_points(&self) -> Vec<(u32, i64)> {
+        let mut data = self.vault_data();
+        tidemark::state::Vault(&mut data[..]).market_points()
+    }
+
     /// `hours` hours of funding, each followed by an observation.
     pub fn observed_hours(&mut self, hours: usize, perp_over_spot: f64) {
         for _ in 0..hours {
