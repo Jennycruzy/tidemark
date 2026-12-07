@@ -137,3 +137,14 @@ fn vault_sells_sol_collateral_to_clear_a_negative_quote_balance() {
 
 /// A real route is Phoenix -> router -> AMM -> token program. Behind our
 /// program that reaches the maximum call depth of five; one more level fails.
+#[test]
+fn swap_works_at_the_call_depth_of_a_routed_trade_and_not_deeper() {
+    let mut env = vault_with_negative_quote_balance();
+    swap_sol_for_quote(&mut env, 300_000_000, 60_000_000, 1).expect("router-depth swap succeeds");
+
+    let mut env = vault_with_negative_quote_balance();
+    let too_deep = swap_sol_for_quote(&mut env, 300_000_000, 60_000_000, 2);
+    let error = too_deep.expect_err("one more hop exceeds the call depth limit");
+    assert!(error.contains("CallDepth"), "failed for the depth limit: {}", &error[..error.len().min(300)]);
+}
+
