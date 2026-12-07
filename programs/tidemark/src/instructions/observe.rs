@@ -2,7 +2,8 @@
 //! may call it, at most once an hour per vault, and it takes no numbers: the
 //! quote balance, position and funding all come from Hawkeye.
 //!
-//! Accounts: `[vault (writable), config, ...Phoenix accounts]`. No data.
+//! Accounts: `[vault state (writable), vault authority, config, ...Phoenix
+//! accounts]`. No data.
 
 use pinocchio::ProgramResult;
 use pinocchio::account_info::AccountInfo;
@@ -22,15 +23,15 @@ use crate::state::{Config, Reading, Vault};
 pub const OBSERVE_INTERVAL: i64 = 3_600;
 
 pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
-    let [vault_account, config, rest @ ..] = accounts else {
+    let [state, authority, config, rest @ ..] = accounts else {
         return Err(ProgramError::NotEnoughAccountKeys);
     };
     require(data.is_empty(), TidemarkError::InvalidInstruction)?;
     let config_data = load_config(program_id, config)?;
     let cfg = Config::load(&config_data)?;
-    check_vault(program_id, vault_account)?;
+    check_vault(program_id, state, authority)?;
     let (trader_key, last, kept) = {
-        let mut data = vault_account.try_borrow_mut_data()?;
+        let mut data = state.try_borrow_mut_data()?;
         let vault = Vault(&mut data[..]);
         (vault.trader(), vault.last_observed(), vault.ring_len())
     };
@@ -49,7 +50,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         quote_lots: margin.collateral_quote_lots,
         funding_accumulated: accumulated,
     };
-    let mut data = vault_account.try_borrow_mut_data()?;
+    let mut data = state.try_borrow_mut_data()?;
     let mut vault = Vault(&mut data[..]);
     vault.push_reading(now, reading);
     vault.set_earned(accumulated);

@@ -10,7 +10,7 @@ use pinocchio::pubkey::{Pubkey, create_program_address};
 
 use crate::cpi::require;
 use crate::error::TidemarkError;
-use crate::state::{Config, VAULT_SEED, VAULT_TAG, vault};
+use crate::state::{Config, STATE_SEED, VAULT_SEED, VAULT_TAG, vault};
 
 /// The config account: owned by this program and shaped like a config. Only
 /// `init_config` can create such an account.
@@ -24,23 +24,27 @@ pub fn load_config<'a>(
     Ok(data)
 }
 
-/// Check that `info` is a vault of this program whose address is the PDA of
-/// its recorded owner. Returns the stored owner and bump.
+/// Check that `state` is a vault state of this program at the PDA of its
+/// recorded owner, and that `authority` is that owner's vault authority PDA.
+/// Returns the owner and the authority's bump.
 pub fn check_vault(
     program_id: &Pubkey,
-    info: &AccountInfo,
+    state: &AccountInfo,
+    authority: &AccountInfo,
 ) -> Result<(Pubkey, u8), ProgramError> {
-    require(info.is_owned_by(program_id), TidemarkError::VaultSeedMismatch)?;
-    let data = info.try_borrow_data()?;
+    require(state.is_owned_by(program_id), TidemarkError::VaultSeedMismatch)?;
+    let data = state.try_borrow_data()?;
     require(
         data.len() == vault::SIZE && data[vault::TAG] == VAULT_TAG,
         TidemarkError::VaultSeedMismatch,
     )?;
     let owner: Pubkey = data[vault::OWNER..vault::OWNER + 32].try_into().unwrap();
-    let bump = data[vault::BUMP];
-    let expected = create_program_address(&[VAULT_SEED, owner.as_ref(), &[bump]], program_id)?;
-    require(&expected == info.key(), TidemarkError::VaultSeedMismatch)?;
-    Ok((owner, bump))
+    let state_address = create_program_address(&[STATE_SEED, owner.as_ref(), &[data[vault::BUMP]]], program_id)?;
+    require(&state_address == state.key(), TidemarkError::VaultSeedMismatch)?;
+    let authority_bump = data[vault::AUTHORITY_BUMP];
+    let authority_address = create_program_address(&[VAULT_SEED, owner.as_ref(), &[authority_bump]], program_id)?;
+    require(&authority_address == authority.key(), TidemarkError::VaultSeedMismatch)?;
+    Ok((owner, authority_bump))
 }
 
 /// Check that `signer` signed and is the owner this vault belongs to.

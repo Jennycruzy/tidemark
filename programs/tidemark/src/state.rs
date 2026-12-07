@@ -6,7 +6,12 @@ use pinocchio::pubkey::Pubkey;
 use crate::error::TidemarkError;
 
 pub const CONFIG_SEED: &[u8] = b"config";
+/// The vault PDA: authority of the owner's Phoenix trader account. It holds no
+/// data, because Phoenix hands it lamports during a swap and the swap route
+/// then spends them as a plain system account.
 pub const VAULT_SEED: &[u8] = b"vault";
+/// The PDA holding the vault's recorded state.
+pub const STATE_SEED: &[u8] = b"state";
 
 pub const CONFIG_TAG: u8 = 1;
 pub const VAULT_TAG: u8 = 2;
@@ -125,12 +130,14 @@ impl<'a> Config<'a> {
     }
 }
 
-/// One vault per owner, at the PDA `["vault", owner]`. The vault is also the
-/// authority of the owner's Phoenix trader account.
+/// The recorded state of one owner's vault, at the PDA `["state", owner]`.
 pub mod vault {
     pub const TAG: usize = 0;
+    /// Bump of this state account's own address.
     pub const BUMP: usize = 1;
     pub const HEDGE_ON: usize = 2;
+    /// Bump of the vault authority address `["vault", owner]`.
+    pub const AUTHORITY_BUMP: usize = 3;
     pub const RING_LEN: usize = 4;
     pub const RING_HEAD: usize = 6;
     pub const OWNER: usize = 8;
@@ -164,9 +171,10 @@ impl<'a> Vault<'a> {
         }
         Ok(Self(data))
     }
-    pub fn init(data: &'a mut [u8], bump: u8, owner: &Pubkey, trader: &Pubkey) -> Self {
+    pub fn init(data: &'a mut [u8], bump: u8, authority_bump: u8, owner: &Pubkey, trader: &Pubkey) -> Self {
         data[vault::TAG] = VAULT_TAG;
         data[vault::BUMP] = bump;
+        data[vault::AUTHORITY_BUMP] = authority_bump;
         data[vault::OWNER..vault::OWNER + 32].copy_from_slice(owner);
         data[vault::TRADER..vault::TRADER + 32].copy_from_slice(trader);
         Self(data)

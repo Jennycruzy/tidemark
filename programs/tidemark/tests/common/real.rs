@@ -51,7 +51,10 @@ pub struct Real {
     pub program: Pubkey,
     pub owner: Pubkey,
     pub stranger: Pubkey,
+    /// The vault authority PDA (system account, signs for Phoenix).
     pub vault: Pubkey,
+    /// The PDA holding the vault's recorded state.
+    pub state: Pubkey,
     pub trader: Pubkey,
     pub config: Pubkey,
     pub vault_actor: FixtureActor,
@@ -85,6 +88,12 @@ pub fn assert_error<T: std::fmt::Debug>(result: Result<T, LocalnetTransactionErr
 }
 
 pub fn setup() -> Real {
+    setup_with_prefund(1_000_000)
+}
+
+/// `prefund` lamports are sent to the vault authority address before the
+/// vault exists (zero sends nothing).
+pub fn setup_with_prefund(prefund: u64) -> Real {
     let paths = find_sdk_localnet_program_paths()
         .expect("set PHOENIX_MAINNET_BPF_PROGRAMS=1 or point RISE_SDK_LOCALNET_*_SO at binaries");
     let program = program_id();
@@ -97,10 +106,13 @@ pub fn setup() -> Real {
     let owner = ctx.add_signer("tidemark-owner", 100 * LAMPORTS_PER_SOL);
     let stranger = ctx.add_signer("tidemark-stranger", 100 * LAMPORTS_PER_SOL);
     let (vault, _) = Pubkey::find_program_address(&[b"vault", owner.as_ref()], &program);
+    let (state, _) = Pubkey::find_program_address(&[b"state", owner.as_ref()], &program);
     let (config, _) = Pubkey::find_program_address(&[b"config"], &program);
-    // A few lamports at the vault address before the vault exists: opening
-    // the vault must still work.
-    ctx.svm.airdrop(&vault, LAMPORTS_PER_SOL / 1000).expect("pre-fund vault address");
+    // Lamports at the vault address before the vault exists: opening the
+    // vault must work whether or not someone sent some.
+    if prefund > 0 {
+        ctx.svm.airdrop(&vault, prefund).expect("pre-fund vault address");
+    }
     let vault_actor = ctx.add_pda_trader(vault, 0).expect("register vault trader");
     let trader: Pubkey = vault_actor.trader_account.parse().unwrap();
 
@@ -124,7 +136,7 @@ pub fn setup() -> Real {
         tick_size: market.tick_size,
         asset_id: market.asset_id,
     };
-    Real { ctx, program, owner, stranger, vault, trader, config, vault_actor, pins }
+    Real { ctx, program, owner, stranger, vault, state, trader, config, vault_actor, pins }
 }
 
 /// Settings `init_config` takes, other than the pinned accounts.
@@ -222,10 +234,12 @@ impl Real {
 
     pub fn open_vault_ix(&self, owner: Pubkey) -> Instruction {
         let (vault, _) = Pubkey::find_program_address(&[b"vault", owner.as_ref()], &self.program);
+        let (state, _) = Pubkey::find_program_address(&[b"state", owner.as_ref()], &self.program);
         Instruction {
             program_id: self.program,
             accounts: vec![
                 AccountMeta::new(owner, true),
+                AccountMeta::new(state, false),
                 AccountMeta::new(vault, false),
                 AccountMeta::new_readonly(self.config, false),
                 AccountMeta::new_readonly(self.trader, false),
@@ -235,12 +249,13 @@ impl Real {
         }
     }
 
-    fn with_phoenix(&self, tag: u8, signer: Option<Pubkey>, vault: Pubkey, tail: &[u8]) -> Instruction {
+    fn with_phoenix(&self, tag: u8, signer: Option<Pubkey>, state: Pubkey, tail: &[u8]) -> Instruction {
         let mut accounts = Vec::new();
         if let Some(signer) = signer {
             accounts.push(AccountMeta::new(signer, true));
         }
-        accounts.push(AccountMeta::new(vault, false));
+        accounts.push(AccountMeta::new(state, false));
+        accounts.push(AccountMeta::new(self.vault, false));
         accounts.push(AccountMeta::new_readonly(self.config, false));
         accounts.extend(self.phoenix_block());
         let mut data = vec![tag];
@@ -249,7 +264,7 @@ impl Real {
     }
 
     pub fn deposit_ix(&self, owner: Pubkey, lamports: u64) -> Instruction {
-        self.with_phoenix(2, Some(owner), self.vault, &lamports.to_le_bytes())
+        self.with_phoenix(2, Some(owner), self.state, &lamports.to_le_bytes())
     }
 
     /// Open the vault and deposit, as the owner.
@@ -271,13 +286,13 @@ impl Real {
     }
 
     pub fn vault_data(&self) -> Vec<u8> {
-        self.ctx.svm.get_account(&self.vault).expect("vault exists").data
+        self.ctx.svm.get_account(&self.state).expect("vault state exists").data
     }
 }
 
 impl Real {
     pub fn hedge_ix(&self) -> Instruction {
-        self.with_phoenix(3, None, self.vault, &[])
+        self.with_phoenix(3, None, self.state, &[])
     }
 
     /// The vault's SOL-PERP position in base lots (negative is short).
@@ -288,16 +303,16 @@ impl Real {
 
     /// Overwrite the SOL the vault records as collateral, as a drift test.
     pub fn set_recorded_sol(&mut self, lamports: u64) {
-        let mut account = self.ctx.svm.get_account(&self.vault).expect("vault");
+        let mut account = self.ctx.svm.get_account(&self.state).expect("vault state");
         account.data[tidemark::state::vault::SOL_LAMPORTS..tidemark::state::vault::SOL_LAMPORTS + 8]
             .copy_from_slice(&lamports.to_le_bytes());
-        self.ctx.svm.set_account(self.vault, account).unwrap();
+        self.ctx.svm.set_account(self.state, account).unwrap();
     }
 }
 
 impl Real {
     pub fn observe_ix(&self) -> Instruction {
-        self.with_phoenix(4, None, self.vault, &[])
+        self.with_phoenix(4, None, self.state, &[])
     }
 
     /// Advance an hour and let the perp trade 2% over spot, so a short is paid.

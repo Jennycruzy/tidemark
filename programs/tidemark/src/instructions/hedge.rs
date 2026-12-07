@@ -3,7 +3,8 @@
 //! collateral and Phoenix's own position, and the price limit from Phoenix's
 //! mark price and the pinned band.
 //!
-//! Accounts: `[vault (writable), config, ...Phoenix accounts]`. No data.
+//! Accounts: `[vault state (writable), vault authority, config, ...Phoenix
+//! accounts]`. No data.
 
 use pinocchio::ProgramResult;
 use pinocchio::account_info::AccountInfo;
@@ -20,15 +21,15 @@ use crate::phoenix::Phx;
 use crate::state::{Config, VAULT_SEED, Vault};
 
 pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
-    let [vault_account, config, rest @ ..] = accounts else {
+    let [state, authority, config, rest @ ..] = accounts else {
         return Err(ProgramError::NotEnoughAccountKeys);
     };
     require(data.is_empty(), TidemarkError::InvalidInstruction)?;
     let config_data = load_config(program_id, config)?;
     let cfg = Config::load(&config_data)?;
-    let (owner, bump) = check_vault(program_id, vault_account)?;
+    let (owner, bump) = check_vault(program_id, state, authority)?;
     let (trader_key, sol_lamports) = {
-        let mut data = vault_account.try_borrow_mut_data()?;
+        let mut data = state.try_borrow_mut_data()?;
         let vault = Vault(&mut data[..]);
         (vault.trader(), vault.sol_lamports())
     };
@@ -43,11 +44,11 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         Adjust::Nothing => {}
         Adjust::Sell(lots) => {
             let limit = price_floor(asset.mark_price_ticks, cfg.band_bps());
-            phx.place_market_order(vault_account, true, limit, lots, false, &[Signer::from(&seeds)])?;
+            phx.place_market_order(authority, true, limit, lots, false, &[Signer::from(&seeds)])?;
         }
         Adjust::Buy(lots) => {
             let limit = price_ceiling(asset.mark_price_ticks, cfg.band_bps());
-            phx.place_market_order(vault_account, false, limit, lots, true, &[Signer::from(&seeds)])?;
+            phx.place_market_order(authority, false, limit, lots, true, &[Signer::from(&seeds)])?;
         }
     }
 
@@ -55,6 +56,6 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let after = hawkeye::view_asset(&phx)?;
     require(after.base_lots >= 0 || after.base_lots.unsigned_abs() <= collateral_lots, TidemarkError::ShortExceedsCollateral)?;
 
-    Vault(&mut vault_account.try_borrow_mut_data()?[..]).set_hedge_on(true);
+    Vault(&mut state.try_borrow_mut_data()?[..]).set_hedge_on(true);
     Ok(())
 }
