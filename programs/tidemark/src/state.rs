@@ -90,6 +90,10 @@ pub mod config {
     /// The key allowed to pause and resume new stakes. It can do nothing else.
     /// Minutes a market funding reading may lag before it is not trusted.
     pub const FUNDING_AGE_MINUTES: usize = PAUSED + 2;
+    /// How far above the mark, in basis points, the stop on a short sits.
+    pub const STOP_BPS: usize = PAUSED + 4;
+    /// Effective collateral over maintenance margin, in basis points, below which a rebalance may run.
+    pub const MIN_HEALTH_BPS: usize = PAUSED + 6;
     pub const PAUSE_KEY: usize = PAUSED + 8;
     pub const SIZE: usize = PAUSE_KEY + 32;
 }
@@ -145,6 +149,12 @@ impl<'a> Config<'a> {
     }
     pub fn max_funding_age_secs(&self) -> u64 {
         read_u16(self.0, config::FUNDING_AGE_MINUTES) as u64 * 60
+    }
+    pub fn stop_bps(&self) -> u64 {
+        read_u16(self.0, config::STOP_BPS) as u64
+    }
+    pub fn min_health_bps(&self) -> u64 {
+        read_u16(self.0, config::MIN_HEALTH_BPS) as u64
     }
     pub fn paused(&self) -> bool {
         self.0[config::PAUSED] != 0

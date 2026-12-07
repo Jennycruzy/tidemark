@@ -165,6 +165,8 @@ pub struct Settings {
     pub max_days: u16,
     pub min_readings: u16,
     pub funding_age_minutes: u16,
+    pub stop_bps: u16,
+    pub min_health_bps: u16,
 }
 
 impl Default for Settings {
@@ -176,6 +178,8 @@ impl Default for Settings {
             max_days: 30,
             min_readings: 6,
             funding_age_minutes: 120,
+            stop_bps: 2_500,
+            min_health_bps: 15_000,
         }
     }
 }
@@ -198,7 +202,7 @@ impl Real {
         data.extend_from_slice(&p.tick_size.to_le_bytes());
         data.extend_from_slice(&settings.lot_lamports.to_le_bytes());
         data.extend_from_slice(&p.asset_id.to_le_bytes());
-        for value in [settings.haircut_bps, settings.max_stake_bps, settings.min_days, settings.max_days, settings.min_readings, settings.funding_age_minutes] {
+        for value in [settings.haircut_bps, settings.max_stake_bps, settings.min_days, settings.max_days, settings.min_readings, settings.funding_age_minutes, settings.stop_bps, settings.min_health_bps] {
             data.extend_from_slice(&value.to_le_bytes());
         }
         for key in [

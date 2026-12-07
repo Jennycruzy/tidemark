@@ -62,6 +62,10 @@ fn init_config_rejects_settings_outside_their_range() {
         Settings { tolerance_bps: 5_000, ..Settings::default() },
         Settings { band_bps: 0, ..Settings::default() },
         Settings { lot_lamports: 0, ..Settings::default() },
+        Settings { stop_bps: 0, ..Settings::default() },
+        Settings { stop_bps: 9_500, ..Settings::default() },
+        Settings { min_health_bps: 10_000, ..Settings::default() },
+        Settings { funding_age_minutes: 0, ..Settings::default() },
     ] {
         let ix = env.init_config_ix(owner, settings);
         assert_error(env.send(vec![ix]), TidemarkError::ConfigInvalid);
