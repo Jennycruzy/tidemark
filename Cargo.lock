@@ -5658,6 +5658,7 @@ dependencies = [
  "pinocchio",
  "pinocchio-pubkey",
  "serde_json",
+ "solana-account 4.3.2",
  "solana-compute-budget-interface",
  "solana-instruction",
  "solana-pubkey 4.2.1",

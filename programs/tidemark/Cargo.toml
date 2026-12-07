@@ -20,6 +20,7 @@ phoenix-rise-accounts = "0.17"
 phoenix-rise-ix = { version = "0.17", features = ["accounts", "solana"] }
 phoenix-rise-litesvm-test = "0.17"
 phoenix-rise-math = "0.17"
+solana-account = "4"
 solana-compute-budget-interface = "3.0"
 serde_json = "1"
 solana-instruction = { version = "3.4", default-features = false, features = ["std"] }

@@ -31,6 +31,21 @@ fn program_path() -> PathBuf {
     target.join("deploy/tidemark.so")
 }
 
+/// Address the stand-in swap venue is loaded at in local runs.
+pub fn venue_id() -> Pubkey {
+    Pubkey::new_from_array([0x7e; 32])
+}
+
+fn venue_path() -> PathBuf {
+    if let Ok(path) = std::env::var("TEST_VENUE_SO") {
+        return PathBuf::from(path);
+    }
+    let target = std::env::var("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target"));
+    target.join("deploy/test_venue.so")
+}
+
 /// Exchange with SOL and BTC markets, our program loaded, an owner wallet with
 /// 100 SOL, and a Phoenix trader account whose authority is the owner's vault
 /// PDA (no USDC deposited).
@@ -40,6 +55,7 @@ pub fn setup() -> Env {
     let program_id = Pubkey::new_from_array(tidemark::ID);
     let mut ctx = SdkLocalnetContext::builder(paths)
         .extra_program(SdkLocalnetProgram::new(program_id, program_path()))
+        .extra_program(SdkLocalnetProgram::new(venue_id(), venue_path()))
         .build()
         .expect("localnet builds");
     ctx.svm.warp_to_slot(200);
@@ -144,5 +160,32 @@ impl Env {
             .map(|ix| self.as_vault(ix.into()))
             .collect();
         self.send(ixs).expect("native SOL deposit succeeds");
+    }
+}
+
+impl Env {
+    /// Withdraw accounted native SOL back to the owner, signed by the vault.
+    pub fn withdraw_sol(&mut self, lamports: u64) -> Result<(), String> {
+        use phoenix_rise_ix::native_sol::{
+            WithdrawNativeSolAction, WithdrawNativeSolParams, create_withdraw_native_sol_ix,
+        };
+        self.ctx.refresh_all_prices().unwrap();
+        let keys = phoenix_keys(&self.ctx);
+        let ix = create_withdraw_native_sol_ix(
+            WithdrawNativeSolParams::builder()
+                .trader(self.vault)
+                .trader_account(self.trader_account())
+                .perp_asset_map(keys.perp_asset_map)
+                .destination(self.owner)
+                .withdraw_queue(keys.withdraw_queue)
+                .global_trader_index(keys.global_trader_index)
+                .active_trader_buffer(keys.active_trader_buffer)
+                .action(WithdrawNativeSolAction::WithoutExcess { amount: lamports })
+                .build()
+                .unwrap(),
+        )
+        .unwrap();
+        let ix = self.as_vault(ix.into());
+        self.send(vec![ix]).map(|_| ()).map_err(|e| format!("{:?}", e.error_name()))
     }
 }
