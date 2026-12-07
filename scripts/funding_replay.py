@@ -35,7 +35,13 @@ END = "2026-12-07"
 
 HOURS_PER_YEAR = 8760
 STAKE_DAYS = (14, 30, 45)
-TAKER_FEE = 0.00035  # Phoenix taker fee; every switch closes or reopens the short
+# A switch closes or reopens the short and sells or buys back the whole deposit.
+# The program's tests measure 0.16% to 0.30% for a full off-and-on round trip
+# (tests/hedge_off.rs), so each switch is charged half of the upper figure.
+SWITCH_COST = 0.0015
+LOOKBACK_DAYS = 30
+MIN_DAYS_OFF = 7
+DWELL_DAYS = 7
 DEPOSIT_USD = 1000.0
 
 
@@ -128,49 +134,62 @@ def worst_window(r, hours):
     return worst
 
 
-def switched(r, window=168, dwell=168):
-    """The program's switch rule: the hedge turns off when the trailing week of
-    funding it earned is negative, and back on once the market's trailing week
-    is no longer negative, with at least a week between switches. While off it
-    earns nothing.
+def rule(values):
+    """The program's switch rule, replayed hour by hour. It keeps a total per
+    UTC day, as the vault does. The hedge turns off when the funding it earned
+    over the last complete days (at least 7, at most 30) is negative, and back
+    on once the market's last 30 complete days are no longer negative, with at
+    least 7 days between switches. While off the deposit is held in dollars
+    and earns nothing. Each switch sells or buys back the whole deposit, and
+    its cost is charged to the deposit.
 
-    Like the program, the rule reads funding only (Phoenix's funding view), so
-    trading fees never feed back into it; each switch's fee is charged to the
-    deposit separately."""
-    earned, on, path, switches, cum, last = [], True, [], 0, 0.0, None
-    for i, x in enumerate(r):
+    Yields (earned this hour after any switch cost, hedge on, switched)."""
+    earned_days, market_days, e_day, m_day = [], [], 0.0, 0.0
+    on, last = True, None
+    for i, x in enumerate(values):
+        was_on = on
         e = x if on else 0.0
-        earned.append(e)
+        e_day += e
+        m_day += x
+        flipped = False
+        if (i + 1) % 24 == 0:
+            earned_days.append(e_day)
+            market_days.append(m_day)
+            e_day = m_day = 0.0
+            n = len(earned_days)
+            if last is None or i - last >= DWELL_DAYS * 24:
+                if on and n >= MIN_DAYS_OFF and sum(earned_days[-LOOKBACK_DAYS:]) < 0:
+                    on, flipped = False, True
+                elif not on and n >= LOOKBACK_DAYS and sum(market_days[-LOOKBACK_DAYS:]) >= 0:
+                    on, flipped = True, True
+                if flipped:
+                    last = i
+        yield e - (SWITCH_COST if flipped else 0.0), was_on, flipped
+
+
+def switched(r):
+    """Yearly earnings under the switch rule, the deepest the deposit ever
+    stood below its starting value, and the number of switches."""
+    cum, path, switches = 0.0, [], 0
+    for e, _, flipped in rule(r):
         cum += e
-        if i + 1 >= window and (last is None or i - last >= dwell):
-            if on and sum(earned[-window:]) < 0:
-                on, switches, cum, last = False, switches + 1, cum - TAKER_FEE, i
-            elif not on and sum(r[i + 1 - window:i + 1]) >= 0:
-                on, switches, cum, last = True, switches + 1, cum - TAKER_FEE, i
+        switches += flipped
         path.append(cum)
-    deepest = min(0.0, min(path))
-    return cum / len(r) * HOURS_PER_YEAR, deepest, switches
+    return cum / len(r) * HOURS_PER_YEAR, min(0.0, min(path)), switches
 
 
-def by_year(rows, window=168, dwell=168):
+def by_year(rows):
     """The switch rule again, reported per calendar year: what the hedge earned
-    after switch fees, how many hours it was on, and the hours in the year."""
-    earned, on, last, out = [], True, None, {}
-    for i, (t, x) in enumerate(rows):
+    after switch costs, how many hours it was on, and the hours in the year."""
+    out = {}
+    for (t, x), (e, on, flipped) in zip(rows, rule([v for _, v in rows])):
         y = datetime.fromtimestamp(t, tz=timezone.utc).year
         o = out.setdefault(y, {"earned": 0.0, "raw": 0.0, "on": 0, "hours": 0, "switches": 0})
-        e = x if on else 0.0
-        earned.append(e)
         o["earned"] += e
         o["raw"] += x
         o["on"] += on
         o["hours"] += 1
-        if i + 1 >= window and (last is None or i - last >= dwell):
-            flip = (on and sum(earned[-window:]) < 0) or (not on and sum(v for _, v in rows[i + 1 - window:i + 1]) >= 0)
-            if flip:
-                on, last = not on, i
-                o["earned"] -= TAKER_FEE
-                o["switches"] += 1
+        o["switches"] += flipped
     return out
 
 
@@ -257,10 +276,11 @@ def main():
       f"**${DEPOSIT_USD * sum(sol):.2f}** in funding by {END}, with its dollar value held by the hedge.\n")
 
     w("## The switch rule\n")
-    w("The hedge turns off when the funding it earned over the trailing 168 hours is negative, and back on "
-      "once the market's trailing 168 hours are no longer negative, with at least 7 days between switches. "
-      "While off, the deposit is plain SOL "
-      "collateral and earns nothing. Each switch pays Phoenix's 3.5 bps taker fee.\n")
+    w(f"The hedge turns off when the funding it earned over the last {LOOKBACK_DAYS} complete days is negative "
+      f"(from {MIN_DAYS_OFF} days of history on), and back on once the market's last {LOOKBACK_DAYS} days are no "
+      f"longer negative, with at least {DWELL_DAYS} days between switches. While off, the deposit is held in "
+      "dollars on Phoenix and earns nothing. Each switch sells or buys back the whole deposit and is charged "
+      f"{SWITCH_COST * 100:.2f}% of it, from the round trip measured in the program's tests.\n")
     w("| Venue | Market | Always on, per year | With the switch, per year | Deepest dip in the deposit | Switches |")
     w("|---|---|---|---|---|---|")
     for (venue, sym), r in series.items():
@@ -269,7 +289,7 @@ def main():
 
     w("\n## Six years of SOL funding, year by year\n")
     w("Binance has the longest SOL perpetual history, so it shows how the switch rule behaves through a full "
-      "cycle, including the 2022 crash. Same rule, same fee per switch.\n")
+      "cycle, including the 2022 crash. Same rule, same cost per switch.\n")
     w("| Year | Always on | With the switch | Time hedged | Switches |")
     w("|---|---|---|---|---|")
     for y, o in sorted(by_year(stamped[("binance", "SOL")]).items()):

@@ -17,30 +17,30 @@ A $1,000 hedged SOL deposit on Phoenix from 2026-09-01 would have earned **$38.1
 
 ## The switch rule
 
-The hedge turns off when the funding it earned over the trailing 168 hours is negative, and back on once the market's trailing 168 hours are no longer negative, with at least 7 days between switches. While off, the deposit is plain SOL collateral and earns nothing. Each switch pays Phoenix's 3.5 bps taker fee.
+The hedge turns off when the funding it earned over the last 30 complete days is negative (from 7 days of history on), and back on once the market's last 30 days are no longer negative, with at least 7 days between switches. While off, the deposit is held in dollars on Phoenix and earns nothing. Each switch sells or buys back the whole deposit and is charged 0.15% of it, from the round trip measured in the program's tests.
 
 | Venue | Market | Always on, per year | With the switch, per year | Deepest dip in the deposit | Switches |
 |---|---|---|---|---|---|
-| Phoenix | SOL-PERP | 14.4% | 13.7% | 0.00% | 2 |
-| Phoenix | BTC-PERP | 12.0% | 10.7% | 0.00% | 2 |
-| Phoenix | ETH-PERP | 7.6% | 7.2% | 0.00% | 2 |
-| Hyperliquid | SOL-PERP | 1.2% | 2.8% | -0.03% | 14 |
-| Hyperliquid | BTC-PERP | 5.7% | 4.8% | -0.01% | 14 |
-| Binance | SOL-PERP | 3.8% | 9.0% | 0.00% | 96 |
+| Phoenix | SOL-PERP | 14.4% | 14.4% | 0.00% | 0 |
+| Phoenix | BTC-PERP | 12.0% | 12.0% | 0.00% | 0 |
+| Phoenix | ETH-PERP | 7.6% | 7.6% | 0.00% | 0 |
+| Hyperliquid | SOL-PERP | 1.2% | 2.4% | -0.10% | 4 |
+| Hyperliquid | BTC-PERP | 5.7% | 5.0% | -0.01% | 4 |
+| Binance | SOL-PERP | 3.8% | 8.1% | 0.00% | 24 |
 
 ## Six years of SOL funding, year by year
 
-Binance has the longest SOL perpetual history, so it shows how the switch rule behaves through a full cycle, including the 2022 crash. Same rule, same fee per switch.
+Binance has the longest SOL perpetual history, so it shows how the switch rule behaves through a full cycle, including the 2022 crash. Same rule, same cost per switch.
 
 | Year | Always on | With the switch | Time hedged | Switches |
 |---|---|---|---|---|
-| 2020 | -3.9% | 0.1% | 61% | 7 |
-| 2021 | 28.7% | 33.8% | 92% | 5 |
-| 2022 | -16.5% | 1.6% | 54% | 19 |
-| 2023 | 1.4% | 5.8% | 67% | 15 |
-| 2024 | 13.6% | 13.3% | 94% | 6 |
-| 2025 | 0.4% | 0.6% | 59% | 28 |
-| 2026 | -0.2% | 0.7% | 54% | 16 |
+| 2020 | -3.9% | 1.2% | 68% | 1 |
+| 2021 | 28.7% | 30.4% | 90% | 1 |
+| 2022 | -16.5% | -0.6% | 51% | 7 |
+| 2023 | 1.4% | 4.6% | 71% | 5 |
+| 2024 | 13.6% | 13.6% | 100% | 0 |
+| 2025 | 0.4% | 0.5% | 60% | 6 |
+| 2026 | -0.2% | 0.8% | 61% | 4 |
 
 ## Time-stakes on Phoenix SOL
 
