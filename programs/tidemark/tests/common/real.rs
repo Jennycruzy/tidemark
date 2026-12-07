@@ -274,3 +274,23 @@ impl Real {
         self.ctx.svm.get_account(&self.vault).expect("vault exists").data
     }
 }
+
+impl Real {
+    pub fn hedge_ix(&self) -> Instruction {
+        self.with_phoenix(3, None, self.vault, &[])
+    }
+
+    /// The vault's SOL-PERP position in base lots (negative is short).
+    pub fn position_lots(&mut self) -> i64 {
+        let actor = self.vault_actor.clone();
+        self.ctx.position(&actor, "SOL").expect("position").base_lots
+    }
+
+    /// Overwrite the SOL the vault records as collateral, as a drift test.
+    pub fn set_recorded_sol(&mut self, lamports: u64) {
+        let mut account = self.ctx.svm.get_account(&self.vault).expect("vault");
+        account.data[tidemark::state::vault::SOL_LAMPORTS..tidemark::state::vault::SOL_LAMPORTS + 8]
+            .copy_from_slice(&lamports.to_le_bytes());
+        self.ctx.svm.set_account(self.vault, account).unwrap();
+    }
+}
