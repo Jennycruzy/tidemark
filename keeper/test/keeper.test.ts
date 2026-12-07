@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { AddressLookupTableAccount, Keypair, PublicKey, type VersionedTransaction } from "@solana/web3.js";
+import { Backoff, Keeper, type Chain, type Simulation } from "../src/keeper.ts";
+import { addresses } from "../src/instructions.ts";
+import { decodeVault } from "../src/layout.ts";
+import { assembleRoute, DEPOSIT_ALL_PROGRAM, EMBER_PROGRAM, JUPITER_PROGRAM, SYSTEM_PROGRAM, TOKEN_PROGRAM } from "../src/route.ts";
+
+const fixture = (p: string) => JSON.parse(readFileSync(new URL(`./fixtures/${p}`, import.meta.url), "utf8"));
+const hex = (s: string) => Uint8Array.from(Buffer.from(s, "hex"));
+const PROGRAM = new PublicKey("4ujWGJb3KvEy4hr1Sp3QtqKRtf5ZJN3dEUPmcmcCN3S2");
+const sell = fixture("jupiter-sell.json");
+const buy = fixture("jupiter-buy.json");
+const PINNED = [SYSTEM_PROGRAM, TOKEN_PROGRAM, JUPITER_PROGRAM, DEPOSIT_ALL_PROGRAM, EMBER_PROGRAM];
+
+const tagOf = (tx: VersionedTransaction) => {
+  const ixs = tx.message.compiledInstructions;
+  return ixs[ixs.length - 1].data[0];
+};
+
+function setup(name: string, opts: { dryRun?: boolean; ahead?: number; sim?: (tag: number) => Simulation } = {}) {
+  const fx = fixture(`vaults/${name}.json`);
+  const v = decodeVault(hex(fx.vault));
+  const { state, config } = addresses(PROGRAM, v.owner);
+  const sent: number[] = [];
+  const simulated: number[] = [];
+  const lines: string[] = [];
+  let now = fx.now + (opts.ahead ?? 0);
+  const chain: Chain = {
+    async accounts() { return [{ pubkey: state, data: hex(fx.vault) }]; },
+    async account(k) { return k.equals(config) ? hex(fx.config) : null; },
+    async clock() { return { unixTime: now, slot: 1000n }; },
+    async blockhash() { return "11111111111111111111111111111111"; },
+    async simulate(tx) { const t = tagOf(tx); simulated.push(t); return opts.sim?.(t) ?? (t === 12 ? { err: { InstructionError: [1, { Custom: 6042 }] } } : { err: null, unitsConsumed: 100_000 }); },
+    async lookupTable(k) {
+      // A table holding every account of the real route that is not a signer, standing in for the router's own.
+      const rs = [["sell", sell], ["buy", buy]].map(([d, f]) => assembleRoute({ direction: d as "sell" | "buy", amount: 1n, vault: sell.user, payer: "11111111111111111111111111111111", pinned: PINNED }, f.instructions, f.quote));
+      const addrs = [...new Set(rs.flatMap((r) => r.accounts.filter((a) => !a.isSigner).map((a) => a.pubkey)))].map((a) => new PublicKey(a));
+      return new AddressLookupTableAccount({ key: k, state: { deactivationSlot: BigInt("18446744073709551615"), lastExtendedSlot: 0, lastExtendedSlotStartIndex: 0, authority: undefined, addresses: addrs } });
+    },
+    async send(tx) { sent.push(tagOf(tx)); return "sig"; },
+  };
+  const payer = Keypair.generate();
+  const routeFor = (async (i: { direction: "sell" | "buy"; amount: bigint; vault: string; payer: string; pinned: string[] }) =>
+    assembleRoute({ ...i, vault: sell.user, pinned: PINNED }, i.direction === "sell" ? sell.instructions : buy.instructions, i.direction === "sell" ? sell.quote : buy.quote)) as never;
+  const keeper = new Keeper({
+    lookupTableAddress: Keypair.generate().publicKey,
+    programId: PROGRAM, payer, chain, dryRun: opts.dryRun ?? false, routeFor,
+    log: { info: (m) => lines.push(m), warn: (m) => lines.push(`WARN ${m}`) },
+  });
+  return { keeper, sent, simulated, lines, payer, advance: (s: number) => (now += s), state };
+}
+
+describe("keeper decisions on vaults captured from the program's tests", () => {
+  it("switches a vault off once it has lost money for seven days, and does not observe twice in an hour", async () => {
+    const t = setup("off_after_seven_days_of_losses");
+    const r = await t.keeper.runOnce();
+    expect(t.sent).toEqual([7]);
+    expect(Object.values(r)[0]).toEqual(["sent"]);
+  });
+
+  it("observes first when an hour has passed", async () => {
+    const t = setup("positive_funding", { ahead: 3700 });
+    await t.keeper.runOnce();
+    expect(t.sent).toEqual([4]);
+  });
+
+  it("leaves a healthy, profitable vault alone", async () => {
+    const t = setup("positive_funding");
+    await t.keeper.runOnce();
+    expect(t.sent).toEqual([]);
+    expect(t.lines.join("\n")).toContain("no switch (not needed)");
+  });
+
+  it("waits while there are too few readings, too few days, a stale index or a dwell", async () => {
+    for (const name of ["few_readings", "six_days", "on_needs_thirty_days", "stalled_index", "dwell_after_switching_on"]) {
+      const t = setup(name);
+      await t.keeper.runOnce();
+      expect(t.sent, name).toEqual([]);
+    }
+  });
+
+  it("switches a vault back on after a month of market funding", async () => {
+    const t = setup("on_after_a_month");
+    await t.keeper.runOnce();
+    expect(t.sent).toEqual([7]);
+  });
+
+  it("does not turn the hedge on while the month's market funding is negative", async () => {
+    const t = setup("market_still_negative");
+    await t.keeper.runOnce();
+    expect(t.sent).toEqual([]);
+  });
+});
+
+describe("dry run, duplicates and errors", () => {
+  it("simulates and sends nothing in dry-run", async () => {
+    const t = setup("off_after_seven_days_of_losses", { dryRun: true });
+    const r = await t.keeper.runOnce();
+    expect(t.sent).toEqual([]);
+    expect(t.simulated).toContain(7);
+    expect(Object.values(r)[0]).toEqual(["dry-run"]);
+    expect(t.lines.join("\n")).toMatch(/would send, 100000 compute units, \d+ bytes/);
+  });
+
+  it("treats the program's own duplicate errors as done", async () => {
+    for (const code of [6010, 6027, 6039, 6043]) {
+      const t = setup("off_after_seven_days_of_losses", { sim: (tag) => (tag === 12 ? { err: { InstructionError: [1, { Custom: 6042 }] } } : { err: { InstructionError: [1, { Custom: code }] } }) });
+      const r = await t.keeper.runOnce();
+      expect(t.sent).toEqual([]);
+      expect(Object.values(r)[0]).toEqual(["done already"]);
+    }
+  });
+
+  it("backs off after a failure and tries again once the wait is over", async () => {
+    let fail = true;
+    const t = setup("off_after_seven_days_of_losses", { sim: (tag) => (tag === 7 && fail ? { err: { InstructionError: [1, { Custom: 6013 }] } } : tag === 12 ? { err: { InstructionError: [1, { Custom: 6042 }] } } : { err: null }) });
+    await t.keeper.runOnce();
+    expect(t.sent).toEqual([]);
+    const calls = t.simulated.length;
+    await t.keeper.runOnce();
+    expect(t.simulated.length, "no calls while backing off").toBe(calls);
+    fail = false;
+    t.advance(40);
+    await t.keeper.runOnce();
+    expect(t.sent).toEqual([7]);
+  });
+
+  it("never writes the key into its log", async () => {
+    const t = setup("off_after_seven_days_of_losses", { sim: () => ({ err: { InstructionError: [1, { Custom: 6013 }] } }) });
+    await t.keeper.runOnce();
+    const text = t.lines.join("\n");
+    const secret = t.payer.secretKey;
+    expect(text).not.toContain(Buffer.from(secret).toString("hex"));
+    expect(text).not.toContain(Buffer.from(secret).toString("base64"));
+    expect(text).not.toContain(JSON.stringify(Array.from(secret)));
+    expect(text).not.toContain(Buffer.from(secret.slice(0, 32)).toString("hex"));
+  });
+});
+
+describe("Backoff", () => {
+  it("doubles the wait up to a ceiling and forgets on success", () => {
+    const b = new Backoff(30, 100);
+    expect([b.fail("a", 0), b.fail("a", 0), b.fail("a", 0), b.fail("a", 0)]).toEqual([30, 60, 100, 100]);
+    expect(b.ready("a", 99)).toBe(false);
+    expect(b.ready("a", 100)).toBe(true);
+    b.ok("a");
+    expect(b.fail("a", 0)).toBe(30);
+  });
+});
