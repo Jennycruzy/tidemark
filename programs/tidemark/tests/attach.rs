@@ -170,3 +170,27 @@ fn another_vaults_stake_cannot_be_used() {
     let ix = env.attach_ix(env.owner, foreign, &set, set.yes_mint);
     assert_error(env.send(vec![ix]), TidemarkError::StakeNotLinked);
 }
+
+#[test]
+fn one_outcome_balance_backs_one_stake_only() {
+    let (mut env, first, set) = linked_ready();
+    let second = env.inject_stake(1);
+    let ix = env.attach_ix(env.owner, first, &set, set.yes_mint);
+    env.send(vec![ix]).unwrap();
+    let ix = env.attach_ix(env.owner, second, &set, set.yes_mint);
+    assert_error(env.send(vec![ix]), TidemarkError::MintAlreadyLinked);
+    assert_eq!(env.stake_bytes(&second)[2], 0, "the second stake stayed open");
+    // The other side of the same market is a different mint and can back it.
+    env.fund_outcome(&set.no_mint.clone(), 3);
+    let ix = env.attach_ix(env.owner, second, &set, set.no_mint);
+    env.send(vec![ix]).expect("a different mint links fine");
+}
+
+#[test]
+fn someone_pre_funding_the_marker_address_cannot_block_attach() {
+    let (mut env, stake, set) = linked_ready();
+    let marker = Pubkey::find_program_address(&[b"link", env.state.as_ref(), set.yes_mint.as_ref()], &env.program).0;
+    env.ctx.svm.airdrop(&marker, 1_000_000).unwrap();
+    let ix = env.attach_ix(env.owner, stake, &set, set.yes_mint);
+    env.send(vec![ix]).expect("attach works over a pre-funded address");
+}

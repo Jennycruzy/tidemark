@@ -159,6 +159,7 @@ impl Real {
                 AccountMeta::new_readonly(TOKEN_2022, false),
                 AccountMeta::new_readonly(ATA_PROGRAM, false),
                 AccountMeta::new_readonly(SYSTEM, false),
+                AccountMeta::new(Pubkey::find_program_address(&[b"link", self.state.as_ref(), mint.as_ref()], &self.program).0, false),
             ],
             data: vec![9],
         }
