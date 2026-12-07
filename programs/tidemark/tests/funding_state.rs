@@ -93,3 +93,36 @@ fn program_reads_position_collateral_and_funding_from_on_chain_state() {
     );
     assert_eq!(env.native_sol_collateral(), 10 * LAMPORTS_PER_SOL);
 }
+
+#[test]
+fn funding_accrues_locally_and_settles_into_the_quote_balance() {
+    let mut env = short_env();
+    let mut unsettled = Vec::new();
+    for _ in 0..3 {
+        let _ = env.ctx.advance_time(3600);
+        // Perp mark 2% above spot: longs pay the short.
+        env.ctx.update_oracle_prices(&[FixtureOraclePriceUpdate::new(
+            "SOL",
+            Some(FixturePrice::from_usd(MARK_USD * 1.02)),
+            FixturePrice::from_usd(MARK_USD),
+        )]);
+        unsettled.push(env.ctx.position(&env.vault_actor, "SOL").unwrap().unsettled_funding_quote_lots);
+    }
+    println!("unsettled funding after each hour: {unsettled:?}");
+    assert_eq!(unsettled[0], 0, "the first update only starts the clock");
+    assert!(unsettled[1] > 0 && unsettled[2] > unsettled[1], "short is paid hour after hour");
+
+    // Any order touching the position settles funding into the quote balance.
+    trade(&mut env, Side::Bid, 0.01, MARK_USD * 1.2);
+    let margin = env.ctx.margin(&env.vault_actor).unwrap();
+    assert_eq!(margin.unsettled_funding_quote_lots, 0);
+    assert!(margin.collateral_quote_lots > 0, "funding landed in the USDC balance");
+    assert!(margin.collateral_quote_lots < unsettled[2], "less the taker fee on the small close");
+    let data = env.ctx.account_data(&env.trader_account());
+    let trader = Trader::try_from_account_bytes(&data).unwrap();
+    assert_eq!(
+        trader.header().trader_state.quote_lot_collateral.as_inner(),
+        margin.collateral_quote_lots,
+        "account bytes and Hawkeye agree after settlement"
+    );
+}
