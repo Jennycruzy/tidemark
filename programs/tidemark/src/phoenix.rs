@@ -5,6 +5,8 @@ use pinocchio::ProgramResult;
 use pinocchio::account_info::AccountInfo;
 use pinocchio::program_error::ProgramError;
 
+use pinocchio::instruction::Signer;
+
 use crate::cpi::{Call, require};
 use crate::error::TidemarkError;
 use crate::state::{Config, config};
@@ -137,4 +139,47 @@ impl<'a> Phx<'a> {
         self.add_index_accounts(&mut call, true);
         call.invoke(self.program.key(), &SYNC_NATIVE, &[])
     }
+
+    /// Market order (immediate-or-cancel) from the vault's trader account.
+    /// `ask` sells; `limit_ticks` is the worst price the order may fill at.
+    pub fn place_market_order(
+        &self,
+        vault: &'a AccountInfo,
+        ask: bool,
+        limit_ticks: u64,
+        lots: u64,
+        reduce_only: bool,
+        signers: &[Signer],
+    ) -> ProgramResult {
+        let mut data = [0u8; MARKET_ORDER_LEN];
+        market_order_data(&mut data, ask, limit_ticks, lots, reduce_only);
+        let mut call = Call::with_capacity(10 + self.index.len() + self.buffer.len());
+        self.add_logs(&mut call);
+        call.add(self.global_config, true, false);
+        call.add(vault, false, true);
+        call.add(self.trader, true, false);
+        call.add(self.perp_asset_map, true, false);
+        self.add_index_accounts(&mut call, true);
+        call.add(self.orderbook, true, false);
+        call.add(self.spline, true, false);
+        call.invoke(self.program.key(), &data, signers)
+    }
+}
+
+pub const MARKET_ORDER_LEN: usize = 65;
+
+/// Instruction data for an immediate-or-cancel order that may fill partly:
+/// no quote-size cap, no minimum fill, abort on self-trade, no client id.
+pub fn market_order_data(out: &mut [u8; MARKET_ORDER_LEN], ask: bool, limit_ticks: u64, lots: u64, reduce_only: bool) {
+    *out = [0u8; MARKET_ORDER_LEN];
+    out[..8].copy_from_slice(&PLACE_MARKET_ORDER);
+    out[8] = 2; // immediate-or-cancel
+    out[9] = ask as u8;
+    out[10] = 1; // price present
+    out[11..19].copy_from_slice(&limit_ticks.to_le_bytes());
+    out[19..27].copy_from_slice(&lots.to_le_bytes());
+    // 27: no quote lot cap; 28..44: minimum fills of zero; 44: abort on
+    // self-trade; 45: no match limit; 46..62: client id of zero; 62: no
+    // expiry slot; 63: order flags; 64: do not cancel existing orders.
+    out[63] = if reduce_only { 128 } else { 0 };
 }

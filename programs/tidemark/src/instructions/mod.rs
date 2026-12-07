@@ -1,4 +1,5 @@
 pub mod deposit;
+pub mod hedge;
 pub mod init_config;
 pub mod open_vault;
 

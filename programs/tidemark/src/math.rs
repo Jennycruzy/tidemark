@@ -1,0 +1,115 @@
+//! Pure arithmetic: lot rounding, price bands and the swap amounts. Nothing
+//! here reads an account, so it is covered by unit and property tests.
+
+/// Whole hedge lots that fit in `lamports` of SOL (rounded down).
+pub fn lots_for(lamports: u64, lot_lamports: u64) -> u64 {
+    lamports / lot_lamports
+}
+
+/// What the hedge has to do to bring the short to the collateral.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Adjust {
+    /// The short already matches.
+    Nothing,
+    /// Sell this many lots to grow the short.
+    Sell(u64),
+    /// Buy back this many lots (reduce only) to shrink the short.
+    Buy(u64),
+}
+
+/// `position_lots` is Phoenix's signed position: negative is short. The
+/// program never goes long, so a long position is left alone.
+pub fn hedge_adjust(position_lots: i64, collateral_lots: u64) -> Adjust {
+    if position_lots > 0 {
+        return Adjust::Nothing;
+    }
+    let short = position_lots.unsigned_abs();
+    if short < collateral_lots {
+        Adjust::Sell(collateral_lots - short)
+    } else if short > collateral_lots {
+        Adjust::Buy(short - collateral_lots)
+    } else {
+        Adjust::Nothing
+    }
+}
+
+/// Lowest price (in ticks) a sale may fill at: the reference minus the band.
+pub fn price_floor(reference_ticks: u64, band_bps: u64) -> u64 {
+    (reference_ticks as u128 * (10_000 - band_bps as u128) / 10_000) as u64
+}
+
+/// Highest price (in ticks) a purchase may fill at: the reference plus the band.
+pub fn price_ceiling(reference_ticks: u64, band_bps: u64) -> u64 {
+    let scaled = reference_ticks as u128 * (10_000 + band_bps as u128);
+    scaled.div_ceil(10_000).min(u64::MAX as u128) as u64
+}
+
+/// Quote lots (millionths of a dollar) that `lamports` is worth at
+/// `price_ticks`, rounded down.
+pub fn quote_lots_for(
+    lamports: u64,
+    price_ticks: u64,
+    tick_size: u64,
+    lot_lamports: u64,
+) -> Option<u64> {
+    let per_lot = price_ticks as u128 * tick_size as u128;
+    let value = lamports as u128 * per_lot / lot_lamports as u128;
+    u64::try_from(value).ok()
+}
+
+/// The swap to clear `debt` quote lots by selling SOL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SwapAmounts {
+    pub amount_in: u64,
+    pub min_amount_out: u64,
+}
+
+/// Sell enough SOL at the oracle price to cover `debt`, with room for the
+/// tolerance: sell `(1 + 2t)` times what the debt needs, and accept no less
+/// than `(1 - t)` of the oracle value of what is sold. For `t` up to 10%
+/// that minimum is never below the debt, so a fill at the floor still clears it.
+pub fn swap_amounts(
+    debt: u64,
+    price_ticks: u64,
+    tick_size: u64,
+    lot_lamports: u64,
+    tolerance_bps: u64,
+) -> Option<SwapAmounts> {
+    let per_lot = (price_ticks as u128).checked_mul(tick_size as u128)?;
+    if per_lot == 0 {
+        return None;
+    }
+    let needed = (debt as u128 + 1).checked_mul(lot_lamports as u128)?.div_ceil(per_lot);
+    let amount_in = needed.checked_mul(10_000 + 2 * tolerance_bps as u128)?.div_ceil(10_000);
+    let amount_in = u64::try_from(amount_in).ok()?;
+    let value = quote_lots_for(amount_in, price_ticks, tick_size, lot_lamports)?;
+    let min_amount_out = (value as u128 * (10_000 - tolerance_bps as u128) / 10_000) as u64;
+    Some(SwapAmounts { amount_in, min_amount_out })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lots_round_down() {
+        assert_eq!(lots_for(57_000_000, 10_000_000), 5);
+        assert_eq!(lots_for(9_999_999, 10_000_000), 0);
+    }
+
+    #[test]
+    fn adjust_moves_the_short_to_the_collateral() {
+        assert_eq!(hedge_adjust(0, 5), Adjust::Sell(5));
+        assert_eq!(hedge_adjust(-3, 5), Adjust::Sell(2));
+        assert_eq!(hedge_adjust(-5, 5), Adjust::Nothing);
+        assert_eq!(hedge_adjust(-8, 5), Adjust::Buy(3));
+        assert_eq!(hedge_adjust(4, 5), Adjust::Nothing);
+    }
+
+    #[test]
+    fn bands_straddle_the_reference() {
+        assert_eq!(price_floor(10_000, 200), 9_800);
+        assert_eq!(price_ceiling(10_000, 200), 10_200);
+        assert_eq!(price_ceiling(1, 1), 2);
+    }
+}

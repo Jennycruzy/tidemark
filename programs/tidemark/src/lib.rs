@@ -15,7 +15,9 @@ use pinocchio_pubkey::{declare_id, pubkey};
 
 pub mod cpi;
 pub mod error;
+pub mod hawkeye;
 pub mod instructions;
+pub mod math;
 pub mod phoenix;
 pub mod state;
 
@@ -67,6 +69,9 @@ pub fn process_instruction(
         }
         t if t == Instruction::Deposit as u8 => {
             instructions::deposit::process(program_id, accounts, rest)
+        }
+        t if t == Instruction::Hedge as u8 => {
+            instructions::hedge::process(program_id, accounts, rest)
         }
         _ => Err(TidemarkError::InvalidInstruction.into()),
     }
