@@ -439,6 +439,10 @@ impl Real {
             ],
             data,
         };
+        self.pack_route(venue_ix)
+    }
+
+    fn pack_route(&self, venue_ix: PhxInstruction) -> Route {
         let packed = pack_venue_instructions(&self.vault, &[venue_ix]).unwrap();
         let mut bytes = (packed.instructions().len() as u32).to_le_bytes().to_vec();
         for instruction in packed.instructions() {
@@ -458,6 +462,41 @@ impl Real {
             });
         }
         Route { bytes, accounts }
+    }
+
+    /// A route that buys SOL with the vault's whole quote token balance at
+    /// `usd_per_sol`, paying lamports out of a funded pool.
+    pub fn venue_buy_route(&mut self, usd_per_sol: f64, program: Pubkey) -> Route {
+        let (pool_authority, _) = Pubkey::find_program_address(&[b"pool"], &venue_id());
+        let mint = self.pins.quote_mint;
+        let pool_token = install_token_account(self, mint, pool_authority, 0);
+        self.ctx
+            .svm
+            .set_account(
+                pool_authority,
+                Account { lamports: 5_000_000_000_000, data: vec![], owner: SYSTEM, executable: false, rent_epoch: 0 },
+            )
+            .unwrap();
+        let quote_account = self.vault_quote_account();
+        let mut data = vec![0u8];
+        data.extend_from_slice(&u64::MAX.to_le_bytes());
+        data.extend_from_slice(&((usd_per_sol * 1_000_000.0) as u64).to_le_bytes());
+        data.push(1);
+        let venue_ix = PhxInstruction {
+            program_id: program,
+            accounts: vec![
+                PhxMeta::writable_signer(self.vault),
+                PhxMeta::writable(Pubkey::new_unique()),
+                PhxMeta::writable(pool_token),
+                PhxMeta::writable(quote_account),
+                PhxMeta::writable(pool_authority),
+                PhxMeta::readonly(SPL_TOKEN),
+                PhxMeta::readonly(SYSTEM),
+                PhxMeta::readonly(venue_id()),
+            ],
+            data,
+        };
+        self.pack_route(venue_ix)
     }
 
     /// Withdraw instruction. `lamports` of `u64::MAX` takes everything.
@@ -519,9 +558,28 @@ impl Real {
         ix
     }
 
-    pub fn switch_ix(&self) -> Instruction {
+    /// `switch` with the route its direction needs, at 150 dollars per SOL:
+    /// a sale when the hedge is on, a purchase when it is off.
+    pub fn switch_ix(&mut self) -> Instruction {
+        self.switch_ix_at(150.0)
+    }
+
+    /// `switch` with a route at `usd_per_sol`.
+    pub fn switch_ix_at(&mut self, usd_per_sol: f64) -> Instruction {
+        let off = self.vault_data()[tidemark::state::vault::HEDGE_ON] == tidemark::state::HEDGE_OFF;
+        let route = if off { self.venue_buy_route(usd_per_sol, venue_id()) } else { self.venue_route(usd_per_sol, venue_id()) };
+        self.switch_ix_with(Some(&route))
+    }
+
+    /// `switch` carrying exactly `route` (or none).
+    pub fn switch_ix_with(&self, route: Option<&Route>) -> Instruction {
         let mut ix = self.with_phoenix(7, None, self.state, &[]);
+        ix.accounts.insert(3, AccountMeta::new(self.vault_quote_account(), false));
         ix.accounts.push(AccountMeta::new(self.conditional_orders(), false));
+        if let Some(route) = route {
+            ix.data.extend_from_slice(&route.bytes);
+            ix.accounts.extend(route.accounts.iter().cloned());
+        }
         ix
     }
 
@@ -547,12 +605,17 @@ impl Real {
     /// An hour passes with the perp trading at `perp_over_spot` times spot:
     /// above 1 a short is paid funding, below 1 it pays.
     pub fn funding_hour(&mut self, perp_over_spot: f64) {
+        self.funding_hour_at(150.0, perp_over_spot);
+    }
+
+    /// The same hour with spot at `spot_usd`.
+    pub fn funding_hour_at(&mut self, spot_usd: f64, perp_over_spot: f64) {
         use phoenix_rise_litesvm_test::{FixtureOraclePriceUpdate, FixturePrice};
         let _ = self.ctx.advance_time(3600);
         self.ctx.update_oracle_prices(&[FixtureOraclePriceUpdate::new(
             "SOL",
-            Some(FixturePrice::from_usd(150.0 * perp_over_spot)),
-            FixturePrice::from_usd(150.0),
+            Some(FixturePrice::from_usd(spot_usd * perp_over_spot)),
+            FixturePrice::from_usd(spot_usd),
         )]);
     }
 
@@ -564,8 +627,13 @@ impl Real {
 
     /// `hours` hours of funding, each followed by an observation.
     pub fn observed_hours(&mut self, hours: usize, perp_over_spot: f64) {
+        self.observed_hours_at(150.0, hours, perp_over_spot);
+    }
+
+    /// The same with spot at `spot_usd`.
+    pub fn observed_hours_at(&mut self, spot_usd: f64, hours: usize, perp_over_spot: f64) {
         for _ in 0..hours {
-            self.funding_hour(perp_over_spot);
+            self.funding_hour_at(spot_usd, perp_over_spot);
             let ix = self.observe_ix();
             self.send(vec![ix]).expect("observe");
         }
