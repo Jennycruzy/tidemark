@@ -200,7 +200,7 @@ export default function VaultPage() {
         <div className="card kpi">
           <small>Earned so far</small>
           <b>{usd(vault.earned)}</b>
-          <span>{rate !== null ? `${usd(rate)} a day over the last week` : 'Last-week rate needs more readings'}</span>
+          <span>{rate !== null ? `${usd(rate)} a day recently` : 'The daily rate needs more readings'}</span>
         </div>
         <div className="card kpi">
           <small>Earnings</small>
