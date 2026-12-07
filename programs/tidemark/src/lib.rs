@@ -23,13 +23,18 @@ pub const VAULT_SEED: &[u8] = b"vault";
 pub const PHOENIX_PROGRAM: Pubkey = pubkey!("EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih");
 /// Ember (USDC proxy) program.
 pub const EMBER_PROGRAM: Pubkey = pubkey!("EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy");
+/// Hawkeye read-only views of trader state.
+pub const HAWKEYE_PROGRAM: Pubkey = pubkey!("RiSeVw3ZjNfsaXPRb4mgaqYaEEt41pNNJoDvVh7pgQj");
 /// System program.
 pub const SYSTEM_PROGRAM: Pubkey = pubkey!("11111111111111111111111111111111");
 
 const MAX_FORWARDED_ACCOUNTS: usize = 64;
 
 fn is_allowed_target(program: &Pubkey) -> bool {
-    program == &PHOENIX_PROGRAM || program == &EMBER_PROGRAM || program == &SYSTEM_PROGRAM
+    program == &PHOENIX_PROGRAM
+        || program == &EMBER_PROGRAM
+        || program == &HAWKEYE_PROGRAM
+        || program == &SYSTEM_PROGRAM
 }
 
 /// Instruction 0, `act_as_vault`.
