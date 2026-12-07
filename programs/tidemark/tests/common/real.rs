@@ -294,3 +294,20 @@ impl Real {
         self.ctx.svm.set_account(self.vault, account).unwrap();
     }
 }
+
+impl Real {
+    pub fn observe_ix(&self) -> Instruction {
+        self.with_phoenix(4, None, self.vault, &[])
+    }
+
+    /// Advance an hour and let the perp trade 2% over spot, so a short is paid.
+    pub fn accrue_funding_hour(&mut self) {
+        use phoenix_rise_litesvm_test::{FixtureOraclePriceUpdate, FixturePrice};
+        let _ = self.ctx.advance_time(3600);
+        self.ctx.update_oracle_prices(&[FixtureOraclePriceUpdate::new(
+            "SOL",
+            Some(FixturePrice::from_usd(150.0 * 1.02)),
+            FixturePrice::from_usd(150.0),
+        )]);
+    }
+}
