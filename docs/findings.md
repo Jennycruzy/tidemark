@@ -1,0 +1,63 @@
+# What we found building it
+
+Everything here was checked against Phoenix's real mainnet program binaries running in LiteSVM, or read
+from Solana mainnet. The test that shows each point is named next to it.
+
+## Phoenix
+
+- **A program can own a Phoenix trader account.** Phoenix's registration without a referral code accepts
+  an off-curve authority, so the vault PDA `["vault", owner]` is the trader authority and only Tidemark's
+  program can sign for it. The SDK's register instruction is byte-identical to what the public
+  `build-register-ixs` endpoint returns. (`tests/register_vault_trader.rs`)
+- **Native SOL collateral needs raw CPI.** The Rise SDK's typed CPI covers market orders, cancels, stop
+  orders and USDC withdrawal. Depositing SOL (realloc, transfer, sync) and withdrawing it, plus the SOL to
+  USDC swap, are built as raw instructions from the SDK's own builders. (`tests/sol_collateral.rs`,
+  `tests/encoding.rs`)
+- **Phoenix does not cap a short at the collateral.** A 1-lot short on a 0.001 SOL deposit is accepted.
+  "The short never exceeds the SOL held" is therefore enforced by Tidemark's program on every hedge, stake
+  and withdraw, and attacked in tests. (`tests/min_order_size.rs`, `tests/hedge.rs`, `tests/properties.rs`)
+- **The smallest hedge is one lot, 0.01 SOL.** Hedges are whole lots, rounded down; the program's minimum
+  deposit is 0.05 SOL. (`tests/min_order_size.rs`)
+- **Read state through Hawkeye.** A trader's live positions sit in Phoenix's active trader buffer, so the
+  trader account bytes can be stale. Tidemark reads position, quote balance, margin and funding through a
+  CPI to Hawkeye, Phoenix's read-only view program, and decodes its return data the same way the SDK does.
+  (`tests/funding_state.rs`, `tests/encoding.rs`)
+- **Funding can be replayed locally.** Moving time and setting the perp above spot makes the short accrue
+  funding hour by hour, and any order settles it into the quote balance. That is how the switch and stake
+  tests run real funding through real Phoenix code. (`tests/funding_state.rs`)
+- **A loss leaves a negative quote balance, and SOL cannot leave until it is cleared.** Phoenix's
+  `swap_native` sells SOL collateral for USDC through a router chosen by the caller. On mainnet those
+  routes go through Titan, Jupiter, Orca or Raydium into BisonFi. Because the route is caller-supplied,
+  Tidemark pins the router programs in its config and computes the amount and the floor price itself from
+  Phoenix's oracle; a route through anything else, or one that pays less, is refused.
+  (`tests/swap_native.rs`, `tests/withdraw.rs`, `tests/rebalance.rs`)
+- **The swap sits at Solana's call-depth limit.** Tidemark → Phoenix → router → pool → token program is
+  five levels, the most Solana allows; one more level fails. So nothing may sit between Tidemark and
+  Phoenix. (`tests/swap_native.rs`)
+- **The vault had to be two accounts.** During a swap Phoenix hands the signer lamports and the route then
+  spends them as a plain system account, which fails for an account that carries data. The authority PDA
+  `["vault", owner]` stays a data-less system account; the record lives at `["state", owner]`.
+  (`tests/vault_lifecycle.rs`)
+- **Stops use conditional orders.** Each vault gets a Phoenix conditional-orders account when it opens
+  (1,888 bytes, about 0.014 SOL rent, paid by the owner). Every hedge re-arms one stop at 125% of the mark,
+  replacing the old one rather than stacking them. (`tests/stop.rs`)
+- **Funding switching costs fees.** Turning the hedge off or on is a taker trade (3.5 bps). A rule that
+  turns back on after three good days flipped hundreds of times in a choppy year; the program waits for a
+  full non-negative week and at least seven days between switches. (`scripts/funding_replay.py`,
+  `tests/switch.rs`)
+
+## World
+
+- **Outcome tokens can sit in a program's account.** World outcome mints are Token-2022 with a permanent
+  delegate and on-chain metadata and no transfer hook, so a position bought on world.xyz can be moved into
+  the vault's own token account.
+- **World pays program-owned holders.** On mainnet, World's crank auto-redeemed tokens held by an off-curve
+  owner and paid CASH to that owner's CASH account
+  ([transaction](https://solscan.io/tx/2nS6d9kdqJ2kxNtjCnVTaHsMoxDHLEmBq8WCJrM9DnF5Bbjc9txLDzBS4KiKBjRSBHkg9Vt9XkSbSTjTGLBC1MJi)).
+  The holder's CASH account must exist first, so `attach` creates it.
+- **A market can be checked from its bytes alone.** A World market account is 320 bytes: authority,
+  settlement mint, YES and NO mints, the slot it was decided at, and the YES redemption value. `attach`
+  checks all of them, and `credit` uses the redemption value to cap what a stake can be credited.
+  (`tests/attach.rs`, `tests/credit.rs`, fixtures in `tests/fixtures/world/` read from mainnet)
+- **Decided means decided at or before now.** A market whose decision slot is still ahead counts as open.
+  (`tests/attach.rs`)
