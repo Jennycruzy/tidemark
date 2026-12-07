@@ -47,11 +47,13 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     require(market.is_determined(Clock::get()?.slot), TidemarkError::MarketNotDetermined)?;
     let bps = market.redemption_bps(&mint).ok_or(TidemarkError::MintNotInMarket)?;
 
-    // Tokens that redeem for something must be gone: World burned them (or
-    // closed the account). Tokens that redeem for nothing need not be.
+    // Tokens that redeem for something must have been burned: the balance is
+    // below what was linked (or the account is closed). A few tokens someone
+    // sends in afterwards cannot hold credit back. Tokens that redeem for
+    // nothing need not be burned at all.
     require(outcome.key() == &token_2022_ata(authority.key(), &mint), TidemarkError::TokenAccountInvalid)?;
     if bps > 0 && !outcome.data_is_empty() {
-        require(token_balance(outcome, &mint, authority.key())? == 0, TidemarkError::NotRedeemed)?;
+        require(token_balance(outcome, &mint, authority.key())? < amount, TidemarkError::NotRedeemed)?;
     }
 
     require(cash_account.key() == &token_2022_ata(authority.key(), &CASH_MINT), TidemarkError::TokenAccountInvalid)?;
