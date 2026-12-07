@@ -205,7 +205,7 @@ The full list, each with the test that shows it, is in [docs/findings.md](docs/f
 
 ## Program reference
 
-Program id (local builds): `9Ws9mZcsWci5dCsCMY7pbYTmsYwGnVdmoZNhuxb1Q6ya`. Thirteen instructions, all
+Program id: `xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57`. Thirteen instructions, all
 documented with their accounts in [docs/program.md](docs/program.md):
 
 | Tag | Instruction | Who may call it |

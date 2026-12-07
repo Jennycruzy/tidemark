@@ -26,7 +26,7 @@ pub mod world;
 pub use error::TidemarkError;
 pub use state::{CONFIG_SEED, VAULT_SEED};
 
-declare_id!("9Ws9mZcsWci5dCsCMY7pbYTmsYwGnVdmoZNhuxb1Q6ya");
+declare_id!("xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57");
 
 entrypoint!(process_instruction);
 
