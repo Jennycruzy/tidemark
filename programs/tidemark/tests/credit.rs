@@ -155,3 +155,18 @@ fn credit_needs_the_stakes_own_market_and_the_vaults_own_accounts() {
     let ix = env.credit_ix(unlinked, &set, mint);
     assert_error(env.send(vec![ix]), TidemarkError::StakeNotLinked);
 }
+
+#[test]
+fn dust_sent_to_the_outcome_account_after_the_burn_does_not_block_credit() {
+    let (mut env, stake, set, mint) = linked(world::YES_WINS, true, 0, None);
+    env.determine_market(&set, world::YES_WINS.0, LATER);
+    env.world_redeems(&mint, AMOUNT, AMOUNT);
+    // A stranger sends one outcome token into the vault's account.
+    let outcome = env.ata(&env.vault, &mint);
+    let mut a = env.ctx.svm.get_account(&outcome).unwrap();
+    a.data[64..72].copy_from_slice(&1u64.to_le_bytes());
+    env.ctx.svm.set_account(outcome, a).unwrap();
+    let ix = env.credit_ix(stake, &set, mint);
+    env.send(vec![ix]).expect("credit works with a token of dust left");
+    assert_eq!(winnings(&env, &stake), AMOUNT);
+}
