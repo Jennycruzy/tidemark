@@ -16,7 +16,9 @@ pub const STATE_SEED: &[u8] = b"state";
 pub const CONFIG_TAG: u8 = 1;
 pub const VAULT_TAG: u8 = 2;
 
-pub const MAX_VENUES: usize = 4;
+/// Most router and helper programs a config can pin. A real mainnet sale calls
+/// five to seven (token accounts, system, token, router, deposit helper, Ember).
+pub const MAX_VENUES: usize = 8;
 pub const MAX_INDEX_ACCOUNTS: usize = 4;
 
 /// Smallest deposit `init_config` will accept as a minimum: 0.05 SOL.

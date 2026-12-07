@@ -170,6 +170,8 @@ pub struct Settings {
     pub stop_bps: u16,
     pub min_health_bps: u16,
     pub reserve_bps: u16,
+    /// Also pin the programs a real route calls besides the stand-in venue.
+    pub pin_real_programs: bool,
 }
 
 impl Default for Settings {
@@ -184,8 +186,24 @@ impl Default for Settings {
             stop_bps: 2_500,
             min_health_bps: 15_000,
             reserve_bps: 0,
+            pin_real_programs: false,
         }
     }
+}
+
+/// The programs besides the stand-in venue that a mainnet route calls.
+pub fn real_programs() -> Vec<Pubkey> {
+    [
+        "11111111111111111111111111111111",
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "ComputeBudget111111111111111111111111111111",
+        "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    ]
+    .iter()
+    .map(|s| s.parse().unwrap())
+    .collect()
 }
 
 impl Real {
@@ -199,7 +217,8 @@ impl Real {
 
     pub fn init_config_ix(&self, deployer: Pubkey, settings: Settings) -> Instruction {
         let p = &self.pins;
-        let mut data = vec![0u8, p.index.len() as u8, p.buffer.len() as u8, 1, 0];
+        let extra = if settings.pin_real_programs { real_programs() } else { vec![] };
+        let mut data = vec![0u8, p.index.len() as u8, p.buffer.len() as u8, 1 + extra.len() as u8, 0];
         data.extend_from_slice(&settings.tolerance_bps.to_le_bytes());
         data.extend_from_slice(&settings.band_bps.to_le_bytes());
         data.extend_from_slice(&settings.min_deposit.to_le_bytes());
@@ -224,6 +243,9 @@ impl Real {
             data.extend_from_slice(key.as_ref());
         }
         data.extend_from_slice(venue_id().as_ref());
+        for key in &extra {
+            data.extend_from_slice(key.as_ref());
+        }
         for key in p.index.iter().chain(p.buffer.iter()) {
             data.extend_from_slice(key.as_ref());
         }
@@ -447,7 +469,11 @@ impl Real {
     }
 
     fn pack_route(&self, venue_ix: PhxInstruction) -> Route {
-        let packed = pack_venue_instructions(&self.vault, &[venue_ix]).unwrap();
+        self.pack_routes(&[venue_ix])
+    }
+
+    pub fn pack_routes(&self, ixs: &[PhxInstruction]) -> Route {
+        let packed = pack_venue_instructions(&self.vault, ixs).unwrap();
         let mut bytes = (packed.instructions().len() as u32).to_le_bytes().to_vec();
         for instruction in packed.instructions() {
             bytes.push(instruction.program_id_index);
