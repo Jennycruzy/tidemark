@@ -35,5 +35,4 @@ export const LAMPORTS_PER_LOT = 10_000_000n
 export const QUOTE_LOTS_PER_USD = 1_000_000
 /** u64 maximum: "everything" in withdraw and withdraw_winnings. */
 export const U64_MAX = 0xffff_ffff_ffff_ffffn
-export const RING_CAPACITY = 168
-export const READING_SIZE = 40
+export { RING_CAPACITY, READING_SIZE } from './state/vaultLayout'

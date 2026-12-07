@@ -11,7 +11,9 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node"],
+    "baseUrl": ".",
+    "paths": { "@keeper/*": ["../keeper/src/*"], "@solana/web3.js": ["./node_modules/@solana/web3.js"] }
   },
-  "include": ["src", "api", "vite.config.ts"]
+  "include": ["src", "api", "vite.config.ts", "../keeper/src"]
 }

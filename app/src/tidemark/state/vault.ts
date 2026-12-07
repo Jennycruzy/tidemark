@@ -1,31 +1,9 @@
 import { PublicKey } from '@solana/web3.js'
-import { RING_CAPACITY, READING_SIZE } from '../constants'
+import { RING_CAPACITY, READING_SIZE } from './vaultLayout'
 import { readI32, readI64, readU16, readU32, readU64 } from '../bytes'
 
-export const VAULT_TAG = 2
-export const HEDGE_NEVER = 0
-export const HEDGE_ON = 1
-export const HEDGE_OFF = 2
-
-export const VAULT_AT = {
-  tag: 0,
-  hedge: 2,
-  ringLen: 4,
-  ringHead: 6,
-  owner: 8,
-  trader: 40,
-  solLamports: 72,
-  earned: 80,
-  advanceOutstanding: 88,
-  lastObserved: 96,
-  stakeCount: 104,
-  refillMark: 112,
-  cashPending: 120,
-  lastSwitch: 128,
-  reserve: 136,
-  ring: 144,
-  size: 144 + RING_CAPACITY * READING_SIZE,
-} as const
+export { VAULT_TAG, HEDGE_NEVER, HEDGE_ON, HEDGE_OFF, VAULT_AT } from './vaultLayout'
+import { VAULT_AT, VAULT_TAG, HEDGE_NEVER, HEDGE_ON, HEDGE_OFF } from './vaultLayout'
 
 /** One hourly reading the vault recorded. Money is in quote lots (millionths of a dollar). */
 export interface Reading {
