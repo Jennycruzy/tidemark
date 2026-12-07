@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["programs/tidemark", "programs/test-venue"]
+members = ["programs/tidemark", "programs/test-venue", "programs/test-forwarder"]
 
 [profile.dev]
 debug = 0

@@ -1,0 +1,17 @@
+[package]
+name = "test-forwarder"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Lets a test wallet make its vault PDA sign arbitrary Phoenix calls; used only by local LiteSVM tests"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+pinocchio = "0.9.3"
+pinocchio-pubkey = "0.3.0"
+
+[lints.rust.unexpected_cfgs]
+check-cfg = ['cfg(target_os, values("solana"))']
+level = "allow"
