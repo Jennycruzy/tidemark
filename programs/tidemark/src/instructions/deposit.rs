@@ -28,7 +28,15 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
 
     let (vault_owner, _) = check_vault(program_id, state, authority)?;
     check_owner(owner, &vault_owner)?;
-    let trader_key = Vault(&mut state.try_borrow_mut_data()?[..]).trader();
+    let (trader_key, off) = {
+        let mut data = state.try_borrow_mut_data()?;
+        let vault = Vault(&mut data[..]);
+        (vault.trader(), vault.hedge_off())
+    };
+    // While the hedge is off the deposit is held in dollars. SOL added now
+    // would ride the price with nothing against it, so it is refused; the
+    // owner can deposit once the hedge is back on.
+    require(!off, TidemarkError::DepositWhileHedgeOff)?;
     let (phx, _) = Phx::parse(rest, &cfg, &trader_key)?;
 
     phx.realloc_trader(owner, authority)?;

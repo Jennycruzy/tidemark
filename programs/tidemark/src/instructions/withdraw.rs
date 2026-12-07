@@ -8,6 +8,11 @@
 //! to the owner's quote token account (through the vault's own, which is the
 //! only place Phoenix pays quote to).
 //!
+//! While the hedge is off the deposit is held as quote collateral, so what
+//! leaves is dollars, paid into the owner's quote token account: `u64::MAX`
+//! takes everything (any stray SOL too), and any other amount is in quote lots
+//! (millionths of a dollar).
+//!
 //! Accounts: `[owner (signer, writable), vault state (writable), vault
 //! authority (writable), config, the owner's quote token account, the
 //! vault's quote token account, ...Phoenix accounts, then, only when there is
@@ -135,18 +140,34 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let cfg = Config::load(&config_data)?;
     let (vault_owner, authority_bump) = check_vault(program_id, state, authority)?;
     check_owner(owner, &vault_owner)?;
-    let trader_key = Vault(&mut state.try_borrow_mut_data()?[..]).trader();
+    let (trader_key, off) = {
+        let mut data = state.try_borrow_mut_data()?;
+        let vault = Vault(&mut data[..]);
+        (vault.trader(), vault.hedge_off())
+    };
     check_quote_account(owner_quote, &cfg, owner.key())?;
     check_quote_account(vault_quote, &cfg, authority.key())?;
     let (phx, tail) = Phx::parse(rest, &cfg, &trader_key)?;
     // What can leave is what Phoenix holds, not what the record says.
     let sol = phx.collateral_lamports()?;
     let everything = requested == u64::MAX;
-    require(everything || requested <= sol, TidemarkError::WithdrawTooLarge)?;
 
     let bump_seed = [authority_bump];
     let seeds = [Seed::from(VAULT_SEED), Seed::from(vault_owner.as_ref()), Seed::from(&bump_seed)];
     let signers = [Signer::from(&seeds)];
+
+    if off && !everything {
+        // The deposit is dollars: pay the amount from the quote balance.
+        let margin = hawkeye::view_margin(&phx)?;
+        require(
+            requested <= margin.collateral_quote_lots.max(0) as u64 && requested <= margin.withdrawable_quote_lots,
+            TidemarkError::WithdrawTooLarge,
+        )?;
+        phx.withdraw_quote(authority, vault_quote, requested, &signers)?;
+        phx.token_transfer(authority, vault_quote, owner_quote, requested, &signers)?;
+        return Ok(());
+    }
+    require(everything || requested <= sol, TidemarkError::WithdrawTooLarge)?;
     let lot = cfg.lots_lamports();
 
     let staying = if everything { 0 } else { sol - requested };
@@ -154,8 +175,11 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let sold = settle_for_staying(&phx, authority, vault_quote, &cfg, &signers, staying, available, tail, route)?;
 
     let payout = if everything { sol - sold } else { requested };
-    require(payout > 0, TidemarkError::ZeroAmount)?;
-    phx.withdraw_native(authority, owner, payout, &signers)?;
+    // With the hedge off there may be no SOL at all: the dollars are the deposit.
+    require(payout > 0 || off, TidemarkError::ZeroAmount)?;
+    if payout > 0 {
+        phx.withdraw_native(authority, owner, payout, &signers)?;
+    }
 
     let left = sol - payout - sold;
     Vault(&mut state.try_borrow_mut_data()?[..]).set_sol_lamports(left);
