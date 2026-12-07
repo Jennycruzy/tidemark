@@ -30,7 +30,7 @@ pub const HEDGE_ON: u8 = 1;
 pub const HEDGE_OFF: u8 = 2;
 
 pub const RING_CAPACITY: usize = 168;
-pub const READING_SIZE: usize = 32;
+pub const READING_SIZE: usize = 40;
 
 fn read_u16(data: &[u8], at: usize) -> u16 {
     u16::from_le_bytes(data[at..at + 2].try_into().unwrap())
@@ -88,6 +88,8 @@ pub mod config {
     /// 1 while new stakes are paused.
     pub const PAUSED: usize = MIN_READINGS + 2;
     /// The key allowed to pause and resume new stakes. It can do nothing else.
+    /// Minutes a market funding reading may lag before it is not trusted.
+    pub const FUNDING_AGE_MINUTES: usize = PAUSED + 2;
     pub const PAUSE_KEY: usize = PAUSED + 8;
     pub const SIZE: usize = PAUSE_KEY + 32;
 }
@@ -140,6 +142,9 @@ impl<'a> Config<'a> {
     }
     pub fn min_readings(&self) -> usize {
         read_u16(self.0, config::MIN_READINGS) as usize
+    }
+    pub fn max_funding_age_secs(&self) -> u64 {
+        read_u16(self.0, config::FUNDING_AGE_MINUTES) as u64 * 60
     }
     pub fn paused(&self) -> bool {
         self.0[config::PAUSED] != 0
@@ -203,6 +208,14 @@ pub struct Reading {
     /// The market's cumulative funding index when the reading was taken: the
     /// rate every position pays or earns, whether or not this vault holds one.
     pub market_funding: i64,
+    /// When Phoenix last updated that index (unix seconds).
+    pub market_updated: u32,
+}
+
+impl Reading {
+    pub fn is_fresh(&self, max_age: u64) -> bool {
+        self.timestamp >= self.market_updated && (self.timestamp - self.market_updated) as u64 <= max_age
+    }
 }
 
 pub struct Vault<'a>(pub &'a mut [u8]);
@@ -270,6 +283,19 @@ impl<'a> Vault<'a> {
             .map(|r| (r.timestamp, r.market_funding))
             .collect()
     }
+    /// Market funding points whose index had been updated within `max_age`
+    /// seconds of the reading.
+    pub fn fresh_market_points(&self, max_age: u64) -> alloc::vec::Vec<(u32, i64)> {
+        (0..self.ring_len())
+            .filter_map(|i| self.reading(i))
+            .filter(|r| r.is_fresh(max_age))
+            .map(|r| (r.timestamp, r.market_funding))
+            .collect()
+    }
+    /// Whether the newest reading saw a market index updated within `max_age` seconds.
+    pub fn latest_market_fresh(&self, max_age: u64) -> bool {
+        self.ring_len() > 0 && self.reading(self.ring_len() - 1).is_some_and(|r| r.is_fresh(max_age))
+    }
     pub fn owner(&self) -> Pubkey {
         read_key(self.0, vault::OWNER)
     }
@@ -309,6 +335,7 @@ impl<'a> Vault<'a> {
         self.0[at + 8..at + 16].copy_from_slice(&reading.quote_lots.to_le_bytes());
         self.0[at + 16..at + 24].copy_from_slice(&reading.funding_accumulated.to_le_bytes());
         self.0[at + 24..at + 32].copy_from_slice(&reading.market_funding.to_le_bytes());
+        self.0[at + 32..at + 36].copy_from_slice(&reading.market_updated.to_le_bytes());
         let len = (self.ring_len() + 1).min(RING_CAPACITY);
         self.0[vault::RING_LEN..vault::RING_LEN + 2].copy_from_slice(&(len as u16).to_le_bytes());
         let next = (head + 1) % RING_CAPACITY;
@@ -329,6 +356,7 @@ impl<'a> Vault<'a> {
             quote_lots: read_i64(self.0, at + 8),
             funding_accumulated: read_i64(self.0, at + 16),
             market_funding: read_i64(self.0, at + 24),
+            market_updated: read_u32(self.0, at + 32),
         })
     }
 }

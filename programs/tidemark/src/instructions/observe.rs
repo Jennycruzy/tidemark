@@ -45,12 +45,14 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let funding = hawkeye::view_funding(&phx)?;
     let accumulated = funding.earned_quote_lots();
 
+    let (market_funding, market_updated) = phx.market_funding()?;
     let reading = Reading {
         timestamp: u32::try_from(now).map_err(|_| TidemarkError::MathOverflow)?,
         base_lots: i32::try_from(asset.base_lots).unwrap_or(if asset.base_lots < 0 { i32::MIN } else { i32::MAX }),
         quote_lots: margin.collateral_quote_lots,
         funding_accumulated: accumulated,
-        market_funding: phx.market_funding()?,
+        market_funding,
+        market_updated: u32::try_from(market_updated).unwrap_or(0),
     };
     let mut data = state.try_borrow_mut_data()?;
     let mut vault = Vault(&mut data[..]);

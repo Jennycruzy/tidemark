@@ -115,7 +115,7 @@ impl<'a> Phx<'a> {
     }
 
     /// The market's cumulative funding index, whether or not the vault holds a position.
-    pub fn market_funding(&self) -> Result<i64, ProgramError> {
+    pub fn market_funding(&self) -> Result<(i64, u64), ProgramError> {
         market_funding_from_map(&self.perp_asset_map.try_borrow_data()?, self.orderbook.key())
     }
 
@@ -302,11 +302,13 @@ const MAP_SLOT: usize = 1_584;
 /// cumulative funding index.
 const MAP_SLOT_MARKET: usize = 920;
 const MAP_SLOT_CUMULATIVE_FUNDING: usize = 1_328;
+/// When the funding accumulator was last updated, unix seconds.
+const MAP_SLOT_FUNDING_UPDATED: usize = 1_344;
 
 /// The market's cumulative funding index, read from the perp asset map slot
 /// that belongs to the pinned orderbook. It moves for every position alike:
-/// up when shorts earn, down when they pay.
-pub fn market_funding_from_map(data: &[u8], market: &[u8; 32]) -> Result<i64, ProgramError> {
+/// up when shorts earn, down when they pay. Also returns when Phoenix last updated it.
+pub fn market_funding_from_map(data: &[u8], market: &[u8; 32]) -> Result<(i64, u64), ProgramError> {
     require(data.len() >= MAP_HEADER + MAP_SLOT, TidemarkError::HawkeyeDataInvalid)?;
     let used = u32::from_le_bytes(data[32..36].try_into().unwrap()) as usize;
     require(used <= (data.len() - MAP_HEADER) / MAP_SLOT, TidemarkError::HawkeyeDataInvalid)?;
@@ -314,7 +316,8 @@ pub fn market_funding_from_map(data: &[u8], market: &[u8; 32]) -> Result<i64, Pr
         let at = MAP_HEADER + i * MAP_SLOT;
         if &data[at + MAP_SLOT_MARKET..at + MAP_SLOT_MARKET + 32] == market {
             let o = at + MAP_SLOT_CUMULATIVE_FUNDING;
-            return Ok(i64::from_le_bytes(data[o..o + 8].try_into().unwrap()));
+            let u = at + MAP_SLOT_FUNDING_UPDATED;
+            return Ok((i64::from_le_bytes(data[o..o + 8].try_into().unwrap()), u64::from_le_bytes(data[u..u + 8].try_into().unwrap())));
         }
     }
     Err(TidemarkError::HawkeyeDataInvalid.into())

@@ -6,7 +6,7 @@
 //! Data (after the tag): `n_index u8, n_buffer u8, n_venues u8, pad u8,
 //! tolerance_bps u16, band_bps u16, min_deposit u64, tick_size u64,
 //! lots_lamports u64, asset_id u32, haircut_bps u16, max_stake_bps u16,
-//! min_days u16, max_days u16, min_readings u16, pad u16`, then the pinned
+//! min_days u16, max_days u16, min_readings u16, max_funding_age_minutes u16`, then the pinned
 //! keys in this order: pause key, quote mint, perp asset map, orderbook, spline collection, withdraw queue,
 //! global config, log authority, global vault, native SOL authority, the
 //! allowed swap programs, the global trader index accounts, the active
@@ -63,9 +63,10 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let tick_size = u64::from_le_bytes(data[16..24].try_into().unwrap());
     let lots_lamports = u64::from_le_bytes(data[24..32].try_into().unwrap());
     let u16_at = |at: usize| u16::from_le_bytes([data[at], data[at + 1]]);
-    let (haircut, max_stake, min_days, max_days, min_readings) =
-        (u16_at(36), u16_at(38), u16_at(40), u16_at(42), u16_at(44));
-    let valid = (1..=10_000).contains(&haircut)
+    let (haircut, max_stake, min_days, max_days, min_readings, funding_age) =
+        (u16_at(36), u16_at(38), u16_at(40), u16_at(42), u16_at(44), u16_at(46));
+    let valid = (1..=1_440).contains(&funding_age)
+        && (1..=10_000).contains(&haircut)
         && (1..=2_000).contains(&max_stake)
         && min_days >= 1
         && max_days >= min_days
@@ -107,6 +108,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         (config::MIN_DAYS, min_days),
         (config::MAX_DAYS, max_days),
         (config::MIN_READINGS, min_readings),
+        (config::FUNDING_AGE_MINUTES, funding_age),
     ] {
         out[at..at + 2].copy_from_slice(&value.to_le_bytes());
     }

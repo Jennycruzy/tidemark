@@ -54,12 +54,13 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let (vault_owner, authority_bump) = check_vault(program_id, state, authority)?;
     check_owner(owner, &vault_owner)?;
 
-    let (trader_key, n, outstanding, mark, points) = {
+    let (trader_key, n, outstanding, mark, points, fresh) = {
         let mut data = state.try_borrow_mut_data()?;
         let vault = Vault(&mut data[..]);
-        (vault.trader(), vault.stake_count(), vault.advance_outstanding(), vault.refill_mark(), vault.funding_points())
+        (vault.trader(), vault.stake_count(), vault.advance_outstanding(), vault.refill_mark(), vault.funding_points(), vault.latest_market_fresh(cfg.max_funding_age_secs()))
     };
     require(points.len() >= cfg.min_readings(), TidemarkError::TooFewReadings)?;
+    require(fresh, TidemarkError::StaleFunding)?;
     let rate = pricing_rate(&points).filter(|r| *r > 0).ok_or(TidemarkError::NoFundingToStake)?;
     let advance_quote = advance_for(rate, days as u64, cfg.haircut_bps()).ok_or(TidemarkError::NoFundingToStake)?;
     require(advance_quote > 0, TidemarkError::NoFundingToStake)?;

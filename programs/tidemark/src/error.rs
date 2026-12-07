@@ -86,6 +86,10 @@ pub enum TidemarkError {
     NothingToCredit = 6038,
     /// This stake's winnings were already credited.
     AlreadyCredited = 6039,
+    /// The market's funding index has not been updated recently enough to trust.
+    StaleFunding = 6040,
+    /// That mint is already linked to another open stake of this vault.
+    MintAlreadyLinked = 6041,
 }
 
 impl From<TidemarkError> for ProgramError {

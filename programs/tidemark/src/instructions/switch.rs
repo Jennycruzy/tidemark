@@ -29,18 +29,20 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let config_data = load_config(program_id, config)?;
     let cfg = Config::load(&config_data)?;
     let (owner, bump) = check_vault(program_id, state, authority)?;
-    let (trader_key, on, off, points, market) = {
+    let (trader_key, on, off, points, market, fresh) = {
         let mut data = state.try_borrow_mut_data()?;
         let vault = Vault(&mut data[..]);
-        (vault.trader(), vault.hedge_on(), vault.hedge_off(), vault.funding_points(), vault.market_points())
+        (vault.trader(), vault.hedge_on(), vault.hedge_off(), vault.funding_points(), vault.fresh_market_points(cfg.max_funding_age_secs()), vault.latest_market_fresh(cfg.max_funding_age_secs()))
     };
     require(points.len() >= cfg.min_readings(), TidemarkError::TooFewReadings)?;
     let week = funding_per_day(&points, 168).ok_or(TidemarkError::TooFewReadings)?;
     // Switching back on asks what the market paid, not what this vault
     // earned: with the hedge off the vault holds no position and earns nothing.
-    let three_days = funding_per_day(&market, 72).ok_or(TidemarkError::TooFewReadings)?;
     let turn_off = on && week < 0;
-    let turn_on = off && three_days >= 0;
+    // A market index that has stopped updating says nothing about what the market pays.
+    require(turn_off || !off || fresh, TidemarkError::StaleFunding)?;
+    let three_days = funding_per_day(&market, 72);
+    let turn_on = off && !turn_off && three_days.is_some_and(|d| d >= 0);
     require(turn_off || turn_on, TidemarkError::SwitchNotNeeded)?;
 
     let (phx, _) = Phx::parse(rest, &cfg, &trader_key)?;
