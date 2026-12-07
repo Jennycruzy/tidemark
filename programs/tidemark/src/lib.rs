@@ -16,6 +16,7 @@ use pinocchio_pubkey::{declare_id, pubkey};
 pub mod cpi;
 pub mod error;
 pub mod instructions;
+pub mod phoenix;
 pub mod state;
 
 pub use error::TidemarkError;
@@ -60,6 +61,12 @@ pub fn process_instruction(
     match *tag {
         t if t == Instruction::InitConfig as u8 => {
             instructions::init_config::process(program_id, accounts, rest)
+        }
+        t if t == Instruction::OpenVault as u8 => {
+            instructions::open_vault::process(program_id, accounts, rest)
+        }
+        t if t == Instruction::Deposit as u8 => {
+            instructions::deposit::process(program_id, accounts, rest)
         }
         _ => Err(TidemarkError::InvalidInstruction.into()),
     }
