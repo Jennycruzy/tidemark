@@ -252,3 +252,19 @@ fn withdrawing_while_off_pays_dollars_to_the_owner_only() {
     assert!(quote_usd(&mut env).abs() < 0.01, "nothing is left in the vault");
     let _: Pubkey = env.owner;
 }
+
+#[test]
+fn a_switch_that_cannot_close_the_short_sells_nothing() {
+    let mut env = real::setup();
+    env.ctx.set_mark_price("SOL", 150.0).unwrap();
+    env.open_and_deposit(DEPOSIT_SOL * SOL);
+    let hedge = env.hedge_ix();
+    env.send(vec![hedge]).unwrap();
+    // The perp trades 3 percent under spot, outside the band the close may fill in.
+    env.observed_hours(8, 0.97);
+    let ix = env.switch_ix();
+    assert_error(env.send(vec![ix]), TidemarkError::SwapIncomplete);
+    assert_eq!(env.position_lots(), -1000, "the short is still there");
+    assert_eq!(env.phoenix_sol(), DEPOSIT_SOL * SOL, "and so is the SOL behind it");
+    assert_eq!(hedge_state(&env), tidemark::state::HEDGE_ON);
+}

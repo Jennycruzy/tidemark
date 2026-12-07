@@ -94,7 +94,7 @@ pub enum TidemarkError {
     RebalanceNotNeeded = 6042,
     /// The vault switched its hedge less than seven days ago.
     SwitchTooSoon = 6043,
-    /// A switch did not convert the whole balance it was meant to convert.
+    /// A switch could not finish: the short was not closed, or not all the collateral was converted.
     SwapIncomplete = 6044,
     /// The hedge is off, so the deposit is held in dollars and takes no more SOL.
     DepositWhileHedgeOff = 6045,

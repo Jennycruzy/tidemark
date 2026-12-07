@@ -84,6 +84,10 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let lot = cfg.lots_lamports();
     if turn_off {
         close_short_to(&phx, authority, &cfg, &signers, 0)?;
+        // The order is immediate-or-cancel inside a price band: if the market
+        // would not fill all of it, the SOL must stay as it is, because
+        // selling it would leave a short with nothing behind it.
+        require(hawkeye::view_asset(&phx)?.base_lots >= 0, TidemarkError::SwapIncomplete)?;
         // All the SOL becomes dollars, at no less than the oracle price less the tolerance.
         let sol = phx.collateral_lamports()?;
         if sol > 0 {
