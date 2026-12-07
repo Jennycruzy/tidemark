@@ -103,3 +103,10 @@ out('config.json', {
 const market = read('programs/tidemark/tests/fixtures/world/market.json')
 out('world.json', { pubkey: market.pubkey, slot: market.slot, data: market.data_base64 })
 console.log('fixtures written; advance for', DAYS, 'days =', Number(advanceQuote) / 1e6, 'USD')
+
+// Daily funding earned on $1,000, for the chart on the landing page: the same series, one point a day.
+const daily = []
+cumulative.forEach(([t, v], i) => {
+  if (i % 24 === 23 || i === cumulative.length - 1) daily.push([t, Number(v) / 1e6])
+})
+writeFileSync(new URL('../src/landing/fundingSeries.json', import.meta.url), JSON.stringify({ depositUsd: DEPOSIT_USD, points: daily }) + '\n')
