@@ -2,7 +2,7 @@
 //! the hedge target, proportional close and the swap amounts. Pure host
 //! tests: no LiteSVM.
 use proptest::prelude::*;
-use tidemark::math::{extra_lots_to_close, Adjust, hedge_adjust, lots_for, price_ceiling, price_floor, quote_lots_for, swap_amounts};
+use tidemark::math::{advance_for, apply_refill, extra_lots_to_close, lamports_for_quote, pricing_rate, stake_room, Adjust, hedge_adjust, lots_for, price_ceiling, price_floor, quote_lots_for, swap_amounts};
 
 const LOT: u64 = 10_000_000;
 
@@ -88,6 +88,77 @@ proptest! {
     ) {
         if let Some(extra) = extra_lots_to_close(debt, short, loss, price_per_lot, tolerance) {
             prop_assert!(extra <= short);
+        }
+    }
+
+    /// A stake that is accepted never takes outstanding advances past the limit.
+    #[test]
+    fn an_accepted_advance_stays_within_the_limit(
+        hourly in proptest::collection::vec(-1_000_000i64..5_000_000, 24..168),
+        days in 1u64..=365,
+        haircut in 1u64..=10_000,
+        value in 0u64..1_000_000_000_000,
+        max_bps in 1u64..=2_000,
+        outstanding in 0u64..100_000_000_000,
+    ) {
+        let mut total = 0i64;
+        let points: Vec<(u32, i64)> = hourly.iter().enumerate().map(|(i, d)| { total += d; (3_600 * (i as u32 + 1), total) }).collect();
+        if let Some(rate) = pricing_rate(&points).filter(|r| *r > 0) {
+            if let Some(advance) = advance_for(rate, days, haircut) {
+                let room = stake_room(value, max_bps, outstanding);
+                if advance <= room {
+                    let limit = (value as u128 * max_bps as u128 / 10_000) as u128;
+                    prop_assert!(outstanding as u128 + advance as u128 <= limit.max(outstanding as u128));
+                }
+            }
+        }
+    }
+
+    /// The advance never grows with a lower haircut or fewer days.
+    #[test]
+    fn the_advance_is_monotone_in_days_and_haircut(rate in 1i64..1_000_000_000, days in 1u64..364, haircut in 1u64..9_999) {
+        prop_assert!(advance_for(rate, days, haircut) <= advance_for(rate, days + 1, haircut));
+        prop_assert!(advance_for(rate, days, haircut) <= advance_for(rate, days, haircut + 1));
+    }
+
+    /// Refills only ever pay outstanding down, and the mark only rises, so
+    /// what the owner can take out (deposit less outstanding) never goes negative.
+    #[test]
+    fn refill_never_makes_withdrawable_negative(
+        deposit in 0u64..1_000_000_000_000,
+        outstanding in 0u64..1_000_000_000_000,
+        mark in -1_000_000_000i64..1_000_000_000,
+        earned in proptest::collection::vec(-1_000_000_000i64..1_000_000_000, 1..20),
+    ) {
+        let outstanding = outstanding.min(deposit);
+        let (mut o, mut m) = (outstanding, mark);
+        for e in earned {
+            let (o2, m2) = apply_refill(o, m, e);
+            prop_assert!(o2 <= o && m2 >= m);
+            o = o2;
+            m = m2;
+            prop_assert!(deposit as i128 - o as i128 >= 0);
+        }
+    }
+
+    /// Paying an advance in SOL and shrinking the short by it leaves the short inside the collateral.
+    #[test]
+    fn the_short_fits_the_collateral_after_a_stake(
+        sol in 1_000_000u64..1_000_000_000_000,
+        advance_permille in 0u64..=1000,
+    ) {
+        let advance = sol / 1000 * advance_permille;
+        let left = sol - advance;
+        let short_before = lots_for(sol, LOT) as i64;
+        let after = apply(-short_before, hedge_adjust(-short_before, lots_for(left, LOT)));
+        prop_assert!(after.unsigned_abs() <= lots_for(left, LOT));
+    }
+
+    /// Converting dollars to SOL never pays out more SOL than the dollars are worth.
+    #[test]
+    fn the_sol_advance_is_never_worth_more_than_the_dollars(quote in 0u64..1_000_000_000_000, price in 1u64..1_000_000, tick in 1u64..1_000) {
+        if let Some(lamports) = lamports_for_quote(quote, price, tick, LOT) {
+            prop_assert!(quote_lots_for(lamports, price, tick, LOT).unwrap() <= quote);
         }
     }
 }
