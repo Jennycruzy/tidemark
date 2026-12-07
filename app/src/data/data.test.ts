@@ -45,6 +45,6 @@ describe('fixture source', () => {
     expect(cfg.tickSize).toBe(100n)
     const [m] = await src.getMarkets({})
     expect(m.address).toBe('HcibqECNR5kGAJefwtQjdv2fPdPTq68HSxLqxiXyB4vz')
-    expect(m.yesPrice).toBeNull()
+    expect(m.yesPrice).toBe(0.54)
   })
 })
