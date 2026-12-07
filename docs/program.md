@@ -7,14 +7,14 @@ a fixed-layout byte array (offsets in [`state.rs`](../programs/tidemark/src/stat
 
 | Account | Address | Size | What it holds |
 | --- | --- | --- | --- |
-| Config | PDA `["config"]` | 932 bytes (about 0.0074 SOL rent) | Every pinned Phoenix address, the programs a swap route may call (up to 8, each pinned by address; a real mainnet sale calls six or seven), price band, tolerance, minimum deposit (at least 0.05 SOL), lot and tick size, stake haircut, stake share cap, day bounds, minimum readings, funding staleness limit, stop distance, health threshold, cost reserve share (`reserve_bps`, at most 200, 2 percent), pause flag and pause key. Written once by `init_config`; nothing writes it again except the pause flag. |
+| Config | PDA `["config"]` | 932 bytes (about 0.0054 SOL rent) | Every pinned Phoenix address, the programs a swap route may call (up to 8, each pinned by address; a real mainnet sale calls six or seven), price band, tolerance, minimum deposit (at least 0.05 SOL), lot and tick size, stake haircut, stake share cap, day bounds, minimum readings, funding staleness limit, stop distance, health threshold, cost reserve share (`reserve_bps`, at most 200, 2 percent), pause flag and pause key. Written once by `init_config`; nothing writes it again except the pause flag. |
 | Vault authority | PDA `["vault", owner]` | 0 bytes | The Phoenix trader authority and swap signer. A plain system account, because Phoenix's swap route spends its lamports as one. |
-| Vault state | PDA `["state", owner]` | 6,864 bytes | Owner, trader account, SOL recorded, funding earned, advance outstanding, refill mark, stake count, CASH pending, last observed, last switch, cost reserve, hedge state, and a ring of 168 hourly readings (40 bytes each: funding earned, quote balance, position, market funding index and when Phoenix last updated it). About 0.049 SOL rent, paid by the owner. |
+| Vault state | PDA `["state", owner]` | 7,608 bytes | Owner, trader account, SOL recorded, funding earned, advance outstanding, refill mark, stake count, CASH pending, last observed, last switch, cost reserve, hedge state, a ring of 168 hourly readings (40 bytes each: funding earned, quote balance, position, market funding index and when Phoenix last updated it), and 31 daily records (24 bytes each: day number, flags, the funding this vault earned that day, the market funding index's movement that day). About 0.0393 SOL rent at the current rate, paid by the owner. |
 | Stake | PDA `["stake", vault state, n]` | 168 bytes | Days, advance in SOL and quote, index price, created, refill target, status (open, linked, credited), World mint, market, amount, winnings. |
 | Link marker | PDA `["link", vault state, mint]` | empty | Exists once a mint is linked to a stake, so one outcome balance backs one stake only. |
 
 The vault also owns, through its authority PDA: its Phoenix trader account, its Phoenix conditional-orders
-account (the stop; 1,888 bytes, about 0.014 SOL rent), a quote token account, a CASH token account, and an
+account (the stop; 1,888 bytes, about 0.0102 SOL rent at the current rate), a quote token account, a CASH token account, and an
 outcome token account per attached World mint.
 
 ## Instructions
@@ -47,13 +47,28 @@ exact account order.
 - **Stake price:** the lower of the trailing 7-day and trailing 3-day funding the vault recorded, times the
   haircut, times the days. Refused if readings are too few or stale, funding is not positive, days are out
   of bounds, stakes are paused, or the outstanding advance would pass the configured share of the deposit.
-- **Switch:** off when the funding the vault earned over the trailing 168 hours is negative; on when the
-  market's funding over a full week of fresh readings is not negative; never within 7 days of the last
-  switch. Hedge off means Phoenix dollars: switching off closes the short (refused unless the whole short closed)
-  and sells all the SOL collateral for quote collateral; switching on spends the quote balance on SOL
-  collateral and opens the equal short with its stop. Each swap goes through the pinned routers, with the
-  amount taken from Phoenix's collateral and the least accepted back set from the oracle price less the
-  configured tolerance. The caller supplies only the route; any bytes outside it are refused.
+- **Switch:** the rule looks back over `LOOKBACK_DAYS` (30) complete days of the daily records, ending
+  yesterday. It turns the hedge off when the funding the vault earned over them is negative, using
+  whatever complete days there are once there are at least `MIN_OFF_DAYS` (7); with fewer it refuses
+  (`TooFewReadings`). It turns the hedge on when the market's funding index moved by zero or more over all
+  30 days, which needs every one of the 30 days complete and the index live on each; with fewer or any
+  stale day it refuses (`TooFewReadings`), and a stale newest index refuses with `StaleFunding`. A vault
+  that has never switched starts on. Never within 7 days of the last switch. Hedge off means Phoenix dollars:
+  switching off closes the short (refused unless the whole short closed) and sells all the SOL collateral
+  for quote collateral; switching on spends the quote balance on SOL collateral and opens the equal short
+  with its stop. Each swap goes through the pinned routers, with the amount taken from Phoenix's collateral
+  and the least accepted back set from the oracle price less the configured tolerance. The caller supplies
+  only the route; any bytes outside it are refused.
+- **Daily records:** `observe` adds the interval since the previous reading to the day of the new reading
+  (the day is the unix time divided by 86,400). A day is complete when no two readings around it were more
+  than 90 minutes apart; a vault's very first day is never complete, and a longer gap marks both the day it
+  starts in and the day it ends in as incomplete (days with no reading at all have no record, which also
+  reads as incomplete). A day on which the market index had not been updated within the configured funding
+  age is marked stale, and the market side of the rule refuses it. Incomplete days are not counted as zero:
+  the run of complete days simply stops at them. Phoenix restarts its running funding total when a
+  position closes or opens, so an interval that begins or ends with no position adds nothing to the earned
+  side. The hourly ring is unchanged and still prices stakes and checks stops and freshness. The days
+  are a ring of 31 slots, the thirty days and the one in progress, so the vault does not grow with time.
 - **While the hedge is off:** `deposit` is refused (SOL added now would ride the price with nothing against
   it) and `stake` is refused (no funding is being earned to advance against); `hedge` is refused;
   `withdraw` pays Phoenix dollars (PhUsd) only to the owner's own PhUsd token account (see "What the owner receives"); `observe` keeps recording the
@@ -115,6 +130,53 @@ back on in any week, and only if someone sends a hostile route before the keeper
 A tighter tolerance would cost nothing for real routes on SOL against USDC, which fill within a few basis
 points. Giving `switch` its own tolerance (for example 25 basis points) separate from `rebalance` and
 `withdraw`, which must succeed in a fast market, would halve the figure above. It is not built.
+
+## Mainnet settings
+
+`keeper/scripts/init-config.ts` builds, and only prints, the `init_config` transaction with these values. It
+reads every pinned Phoenix address from mainnet (the Phoenix API for the exchange keys and the SOL market,
+read-only RPC to confirm each account exists and belongs to Phoenix) and sends nothing. The deployer must be
+the program's upgrade authority and the pause key is given at run time.
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Route programs | System, Token, Jupiter v6, Titan, Phoenix's deposit helper (`Prtuq...`), Ember | The six programs a real sale and purchase call (see findings); no wildcard, one more can be added only by a new config. |
+| `tolerance_bps` | 50 | Caps what a hostile route can cost at 0.5% of the amount swapped; a one-hop SOL/USDC route fills within a few basis points. |
+| `band_bps` | 200 | The widest gap from the oracle at which the close order may fill; SOL-PERP trades within a few tenths of a percent of it, so 2% only refuses a broken market. |
+| `min_deposit` | 0.5 SOL | The vault and stop accounts cost about 0.05 SOL of rent (the trader account adds to it), which must stay a small share of the deposit. |
+| `haircut_bps` | 5,000 | An advance is priced on half the funding rate the vault recorded, so funding can halve and still repay it. |
+| `max_stake_bps` | 500 | Advances outstanding never exceed 5% of the deposit's value. |
+| `min_days` / `max_days` | 1 / 30 | A stake is at least a day and no longer than the 30 days of funding the switch looks back over. |
+| `min_readings` | 24 | A full day of hourly readings before a stake is priced, so the rate covers every hour of a day. |
+| `funding_age_minutes` | 120 | Phoenix updates its funding index hourly; two intervals is the oldest reading still believed. |
+| `stop_bps` | 2,500 | The stop sits 25% above the mark: far enough to survive a wick, near enough to bind well before liquidation at 1x. |
+| `min_health_bps` | 15,000 | Rebalance runs below 1.5 times maintenance margin, long before Phoenix would liquidate. |
+| `reserve_bps` | 2 | See below. |
+
+The `init_config` transaction is 903 bytes with an empty signature, inside the 1,232-byte limit.
+
+### How long until a new vault can stake
+
+A vault can stake only when it has `min_readings` hourly readings **and** has earned its full reserve. The
+readings take `min_readings` - 1 hours after the first `observe`: 23 hours at 24.
+
+The reserve is `reserve_bps` of the deposit's dollar value, filled by funding. The deposit earns about its
+value times the hourly funding rate, because the short equals the SOL held. Phoenix's SOL funding rate
+(`evidence/funding/phoenix_sol.json`, read 7 December) averaged, in the last day, 7 days and 30 days
+respectively, 1.26e-5, 9.7e-6 and 7.2e-6 of position value an hour (0.030%, 0.023% and 0.017% a day):
+
+| `reserve_bps` | Reserve | Hours to fill at the 1-day rate | 7-day rate | 30-day rate |
+| --- | --- | --- | --- | --- |
+| 1 | 0.01% | 8 | 10 | 14 |
+| 2 | 0.02% | 16 | 21 | 28 |
+| 7 | 0.07% | 56 | 72 | 97 |
+
+With `reserve_bps` 2 and `min_readings` 24 the first stake is possible about 23 hours after the first
+reading at the current rate, and about 28 hours if funding falls back to its 30-day average. That is the
+proposal. It is not free: 2 basis points cover only part of the roughly 7 basis points it costs to close and
+reopen the short (3.5 basis points each way), so a vault that must be unwound soon after its first stake
+carries the rest. A reserve that covers the whole round trip (`reserve_bps` 7) is the shortest wait that
+leaves nothing uncovered: about three days at the 7-day rate. The program accepts both, up to 200.
 
 ## Errors
 

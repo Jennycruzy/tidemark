@@ -58,7 +58,7 @@ from Solana mainnet. The test that shows each point is named next to it.
   `["vault", owner]` stays a data-less system account; the record lives at `["state", owner]`.
   (`tests/vault_lifecycle.rs`)
 - **Stops use conditional orders.** Each vault gets a Phoenix conditional-orders account when it opens
-  (1,888 bytes, about 0.014 SOL rent, paid by the owner). Every hedge re-arms one stop at 125% of the mark,
+  (1,888 bytes, about 0.0102 SOL rent at the current rate, paid by the owner). Every hedge re-arms one stop at 125% of the mark,
   replacing the old one rather than stacking them. (`tests/stop.rs`)
 - **Funding switching costs fees.** Turning the hedge off or on is a taker trade (3.5 bps). A rule that
   turns back on after three good days flipped hundreds of times in a choppy year; the program waits for a
@@ -90,6 +90,40 @@ from Solana mainnet. The test that shows each point is named next to it.
 - **The vault cannot pay rent.** The vault authority is a data-less system account that Phoenix funds only
   during the swap, so the keeper's fee payer creates the token accounts a route needs in the same
   transaction, before `switch`.
+- **Only Phoenix's own keeper can execute a triggered stop.** `execute_conditional_orders` takes a signer and
+  that signer's permission account, and the program accepts the market authority itself or a key holding a
+  permission with the stop-loss executor bit (bit 2). On mainnet the market authority is
+  `8wTcJdg4Xw3wnvmBu7Sokn3c2UnnHUhuB5g9sfeCMidR`; of its roughly 40 permission accounts (a scan of the
+  7,994 168-byte accounts Phoenix owns), exactly one carries bit 2 and nothing else:
+  `9RGvZQUiGScdDsvTGHdydvc14gjdqK7KWgCepJHnxSBL`, unlimited actions. That key is a plain wallet that signs
+  `ping_conditional_orders` on mainnet every few seconds. So neither Tidemark, the vault, nor any caller can
+  execute a stop; it fires only when Phoenix's keeper runs it. Tidemark's stop is a backstop, not something
+  the keeper service can trigger. (Reference: `rust/ix/src/conditional_order.rs`, permission accounts read
+  with read-only RPC.)
+- **Every timestamp the program compares is in seconds.** `observe`, `switch` and the daily records use the
+  Solana clock's `unix_timestamp` (seconds, stored as `u32` in readings and `i64` in `last_observed` and
+  `last_switch`); the dwell (`7 * 86,400`), the observe interval (3,600) and the funding age
+  (`funding_age_minutes * 60`) are seconds. The one Phoenix timestamp it compares, the time the market's
+  funding index was last updated, is in seconds too: the SOL slot in the perp asset map read from mainnet
+  held 1796680057 when the block time was 1796680058. World's decision time is a slot, compared with the
+  clock's slot, never with a time.
+- **Withdrawing quote from Phoenix has no cooldown, a small fee and a budget.** The pinned withdraw queue
+  (`3c3NTwp...`) holds a throttle of 2,000,000 dollars of budget (1,999,972.79 left when read) that refills
+  450 dollars a slot, a withdrawal fee of 500,000 quote lots (0.50 dollars) and an enqueueing fee of 500,000
+  quote lots. The global configuration's deposit cooldown is 0 slots and its withdrawal margin factor 0. A
+  withdrawal inside the budget runs in the same transaction (a mainnet withdrawal of 48,913 lots was paid
+  out in full, and redeemed through Ember in that transaction); one over the remaining budget would queue
+  until the budget refills, which at 450 dollars a slot takes about half an hour for the whole 2 million.
+  Whether the 0.50 dollar fee is taken from the trader's balance or from the amount could not be seen from
+  a transaction: the payout equalled the amount asked for. Ember takes no fee and has no delay: its
+  redemption is one for one and immediate (see above).
+- **Native SOL collateral has room.** Phoenix's cap is 1,000,000 SOL per trader and 50,000 SOL globally, of
+  which 7,837 SOL is used.
+- **The built program is 142,416 bytes.** Its program-data account needs 142,461 bytes, 0.7244 SOL of rent
+  at the current rate (5,080 lamports a byte including the 128-byte overhead, from
+  `getMinimumBalanceForRentExemption`), plus 0.0008 SOL for the program account; a deploy also holds a
+  buffer of the same size until it completes. The accounts it creates: a vault state of 7,608 bytes needs
+  0.0393 SOL, the config of 932 bytes 0.0054 SOL.
 
 ## World
 
