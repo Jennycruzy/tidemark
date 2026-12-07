@@ -116,3 +116,30 @@ fn native_sol_is_read_from_trader_bytes_like_the_sdk_does() {
     data[224..232].copy_from_slice(&99u64.to_le_bytes());
     assert!(phx::native_sol_from_trader(&data).is_err(), "a count larger than the account holds is refused");
 }
+
+#[test]
+fn conditional_order_encodings_match_the_sdk() {
+    use phoenix_rise_ix::conditional_order::{PlacePositionConditionalOrderParams, TriggerOrderParams, create_place_position_conditional_order_ix};
+    use phoenix_rise_ix::types::{Direction, Side, StopLossOrderKind};
+    use solana_pubkey::Pubkey;
+    let trigger = TriggerOrderParams::new(Direction::GreaterThan, Side::Bid, StopLossOrderKind::IOC, 18_500, phx::TICKS_UPPER_BOUND);
+    let params = PlacePositionConditionalOrderParams::builder()
+        .payer(Pubkey::new_unique())
+        .trader_wallet(Pubkey::new_unique())
+        .trader_account(Pubkey::new_unique())
+        .perp_asset_map(Pubkey::new_unique())
+        .orderbook(Pubkey::new_unique())
+        .spline_collection(Pubkey::new_unique())
+        .global_trader_index(vec![Pubkey::new_unique()])
+        .active_trader_buffer(vec![Pubkey::new_unique()])
+        .asset_id(3)
+        .size_percent(100)
+        .greater_trigger_order(trigger)
+        .build()
+        .unwrap();
+    let ix = create_place_position_conditional_order_ix(params).unwrap();
+    assert_eq!(ix.data, phx::stop_order_data(3, 18_500).to_vec());
+    assert_eq!(phx::PLACE_POSITION_CONDITIONAL_ORDER, ix.data[..8]);
+    assert_eq!(phx::CREATE_CONDITIONAL_ORDERS, phoenix_rise_ix::PhoenixInstruction::CreateConditionalOrdersAccount.discriminant());
+    assert_eq!(phx::CANCEL_CONDITIONAL_ORDER, phoenix_rise_ix::PhoenixInstruction::CancelConditionalOrder.discriminant());
+}

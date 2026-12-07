@@ -19,6 +19,13 @@ pub const SYNC_NATIVE: [u8; 8] = [155, 219, 36, 36, 239, 128, 21, 65];
 pub const WITHDRAW_NATIVE_SOL: [u8; 8] = [201, 104, 187, 105, 80, 204, 84, 138];
 pub const SWAP_NATIVE: [u8; 8] = [88, 147, 177, 186, 129, 234, 239, 231];
 pub const WITHDRAW_FUNDS: [u8; 8] = [241, 36, 29, 111, 208, 31, 104, 217];
+pub const CREATE_CONDITIONAL_ORDERS: [u8; 8] = [201, 6, 112, 61, 231, 15, 57, 248];
+pub const PLACE_POSITION_CONDITIONAL_ORDER: [u8; 8] = [65, 108, 83, 129, 76, 193, 92, 143];
+pub const CANCEL_CONDITIONAL_ORDER: [u8; 8] = [82, 104, 25, 51, 248, 54, 66, 184];
+/// Orders the vault's conditional-orders account has room for.
+pub const CONDITIONAL_CAPACITY: u8 = 16;
+/// Highest tick price Phoenix accepts; a buy that must execute at any price.
+pub const TICKS_UPPER_BOUND: u64 = u32::MAX as u64;
 pub const PLACE_MARKET_ORDER: [u8; 8] = [90, 118, 192, 252, 192, 99, 39, 145];
 
 /// Accounts of the Phoenix exchange, as passed to every instruction that
@@ -264,6 +271,75 @@ impl<'a> Phx<'a> {
 
     /// Market order (immediate-or-cancel) from the vault's trader account.
     /// `ask` sells; `limit_ticks` is the worst price the order may fill at.
+    /// Create the vault's conditional-orders account, paid for by `payer`.
+    pub fn create_conditional_orders(
+        &self,
+        payer: &'a AccountInfo,
+        wallet: &'a AccountInfo,
+        conditional: &'a AccountInfo,
+    ) -> ProgramResult {
+        let mut data = [0u8; 9];
+        data[..8].copy_from_slice(&CREATE_CONDITIONAL_ORDERS);
+        data[8] = CONDITIONAL_CAPACITY;
+        let mut call = Call::with_capacity(8);
+        self.add_logs(&mut call);
+        call.add(self.global_config, false, false);
+        call.add(payer, true, true);
+        call.add(wallet, false, false);
+        call.add(self.trader, false, false);
+        call.add(conditional, true, false);
+        call.add(self.system_program, false, false);
+        call.invoke(self.program.key(), &data, &[])
+    }
+
+    /// Place a stop that buys back the whole short once the mark reaches
+    /// `trigger_ticks`, at any price.
+    pub fn place_stop(
+        &self,
+        authority: &'a AccountInfo,
+        conditional: &'a AccountInfo,
+        trigger_ticks: u64,
+        signers: &[Signer],
+    ) -> ProgramResult {
+        let data = stop_order_data(self.asset_id, trigger_ticks);
+        let mut call = Call::with_capacity(12 + self.index.len() + self.buffer.len());
+        self.add_logs(&mut call);
+        call.add(self.global_config, false, false);
+        call.add(authority, true, true);
+        call.add(self.trader, true, false);
+        call.add(self.perp_asset_map, true, false);
+        self.add_index_accounts(&mut call, true);
+        call.add(self.orderbook, true, false);
+        call.add(self.spline, true, false);
+        call.add(authority, false, true);
+        call.add(conditional, true, false);
+        call.add(self.system_program, false, false);
+        call.invoke(self.program.key(), &data, signers)
+    }
+
+    /// Disable both legs of the conditional order at `index`.
+    pub fn cancel_stop(
+        &self,
+        authority: &'a AccountInfo,
+        conditional: &'a AccountInfo,
+        index: u8,
+        signers: &[Signer],
+    ) -> ProgramResult {
+        let mut data = [0u8; 11];
+        data[..8].copy_from_slice(&CANCEL_CONDITIONAL_ORDER);
+        data[8] = index;
+        data[9] = 1;
+        data[10] = 1;
+        let mut call = Call::with_capacity(7);
+        self.add_logs(&mut call);
+        call.add(self.global_config, false, false);
+        call.add(self.trader, true, false);
+        call.add(authority, false, true);
+        call.add(self.orderbook, true, false);
+        call.add(conditional, true, false);
+        call.invoke(self.program.key(), &data, signers)
+    }
+
     pub fn place_market_order(
         &self,
         vault: &'a AccountInfo,
@@ -341,6 +417,32 @@ pub fn native_sol_from_trader(data: &[u8]) -> Result<u64, ProgramError> {
 }
 
 pub const MARKET_ORDER_LEN: usize = 65;
+
+/// Where Phoenix keeps a trader's conditional orders.
+pub fn conditional_orders_address(trader: &[u8; 32]) -> ([u8; 32], u8) {
+    pinocchio::pubkey::find_program_address(&[b"conditional_orders", trader.as_ref()], &PHOENIX_PROGRAM)
+}
+
+/// Data of a place-position-conditional-order that fires when the mark rises
+/// to `trigger_ticks`, then buys back 100 percent of the position, immediate
+/// or cancel, at any price. Sizing by percent means the stop follows the
+/// short as it is resized.
+pub fn stop_order_data(asset_id: u32, trigger_ticks: u64) -> [u8; 36] {
+    let mut out = [0u8; 36];
+    out[..8].copy_from_slice(&PLACE_POSITION_CONDITIONAL_ORDER);
+    out[8..12].copy_from_slice(&asset_id.to_le_bytes());
+    out[12] = 1; // a greater-than leg follows
+    out[13] = 0; // trigger when the price rises above
+    out[14] = 0; // buy
+    out[15] = 0; // immediate or cancel
+    out[16..24].copy_from_slice(&trigger_ticks.to_le_bytes());
+    out[24..32].copy_from_slice(&TICKS_UPPER_BOUND.to_le_bytes());
+    out[32] = 0; // no less-than leg
+    out[33] = 0; // no size in lots
+    out[34] = 1; // size by percent
+    out[35] = 100;
+    out
+}
 
 /// Instruction data for an immediate-or-cancel order that may fill partly:
 /// no quote-size cap, no minimum fill, abort on self-trade, no client id.
