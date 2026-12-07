@@ -42,7 +42,7 @@ pub fn close_short_to(phx: &Phx, authority: &AccountInfo, cfg: &Config, signers:
 }
 
 /// A quote token account for the quote mint that belongs to `holder`.
-fn check_quote_account(info: &AccountInfo, cfg: &Config, holder: &Pubkey) -> ProgramResult {
+pub(super) fn check_quote_account(info: &AccountInfo, cfg: &Config, holder: &Pubkey) -> ProgramResult {
     require(info.is_owned_by(&TOKEN_PROGRAM), TidemarkError::ConfigMismatch)?;
     let data = info.try_borrow_data()?;
     require(data.len() >= 64, TidemarkError::ConfigMismatch)?;

@@ -7,8 +7,15 @@
 //! short in the same instruction, so the short never exceeds the collateral.
 //!
 //! Accounts: `[owner (signer, writable), vault state (writable), vault
-//! authority (writable), config, stake pda (writable), ...Phoenix accounts]`.
-//! Data: `days u16`, the only number the caller chooses, within the config's bounds.
+//! authority (writable), config, stake pda (writable), the vault's quote
+//! token account, ...Phoenix accounts, then, only when closing the short
+//! realises a loss, the swap route's accounts]`. Data: `days u16`, the only
+//! number the caller chooses, within the config's bounds, then the packed
+//! swap route when there is a loss to clear.
+//!
+//! Closing part of a short that lost money leaves a negative quote balance.
+//! The same instruction sells just enough of the SOL that stays to clear it,
+//! as withdraw does, so a stake never leaves the vault in debt.
 
 use pinocchio::ProgramResult;
 use pinocchio::account_info::AccountInfo;
@@ -18,7 +25,7 @@ use pinocchio::pubkey::{Pubkey, find_program_address};
 use pinocchio::sysvars::Sysvar;
 use pinocchio::sysvars::clock::Clock;
 
-use super::withdraw::close_short_to;
+use super::withdraw::{check_quote_account, settle_for_staying};
 use super::{check_owner, check_vault, load_config};
 use crate::cpi::{create_pda, require};
 use crate::error::TidemarkError;
@@ -30,11 +37,12 @@ use crate::phoenix::Phx;
 use crate::state::{Config, STAKE_SEED, StakeRecord, VAULT_SEED, Vault, stake};
 
 pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
-    let [owner, state, authority, config, stake_account, rest @ ..] = accounts else {
+    let [owner, state, authority, config, stake_account, vault_quote, rest @ ..] = accounts else {
         return Err(ProgramError::NotEnoughAccountKeys);
     };
-    require(data.len() == 2, TidemarkError::InvalidInstruction)?;
+    require(data.len() >= 2, TidemarkError::InvalidInstruction)?;
     let days = u16::from_le_bytes([data[0], data[1]]);
+    let route = &data[2..];
 
     let config_data = load_config(program_id, config)?;
     let cfg = Config::load(&config_data)?;
@@ -56,7 +64,8 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let advance_quote = advance_for(rate, days as u64, cfg.haircut_bps()).ok_or(TidemarkError::NoFundingToStake)?;
     require(advance_quote > 0, TidemarkError::NoFundingToStake)?;
 
-    let (phx, _) = Phx::parse(rest, &cfg, &trader_key)?;
+    check_quote_account(vault_quote, &cfg, authority.key())?;
+    let (phx, tail) = Phx::parse(rest, &cfg, &trader_key)?;
     let sol = phx.collateral_lamports()?;
     let index = hawkeye::view_bbo(&phx)?.index_price_ticks;
     require(index > 0, TidemarkError::PriceUnavailable)?;
@@ -84,14 +93,18 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let seeds = [Seed::from(VAULT_SEED), Seed::from(vault_owner.as_ref()), Seed::from(&bump_seed)];
     let signers = [Signer::from(&seeds)];
     let left = sol - advance_lamports;
-    // The short shrinks by the SOL that leaves, in this same instruction.
-    close_short_to(&phx, authority, &cfg, &signers, lots_for(left, lot))?;
+    // The short shrinks by the SOL that leaves, in this same instruction, and
+    // any loss that realises is paid from the SOL that stays.
+    let sold = settle_for_staying(&phx, authority, vault_quote, &cfg, &signers, left, left, tail, route)?;
+    let left = left - sold;
     phx.withdraw_native(authority, owner, advance_lamports, &signers)?;
     let after = hawkeye::view_asset(&phx)?;
     require(
         after.base_lots >= 0 || after.base_lots.unsigned_abs() <= lots_for(left, lot),
         TidemarkError::ShortExceedsCollateral,
     )?;
+    // A stake never leaves a quote debt behind.
+    require(hawkeye::view_margin(&phx)?.collateral_quote_lots >= 0, TidemarkError::CollateralTooLowForDebt)?;
 
     let now = Clock::get()?.unix_timestamp;
     let stake_seeds = [Seed::from(STAKE_SEED), Seed::from(state.key().as_ref()), Seed::from(&n_bytes), Seed::from(core::slice::from_ref(&stake_bump))];

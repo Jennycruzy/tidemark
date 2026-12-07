@@ -470,10 +470,20 @@ impl Real {
 impl Real {
     /// Stake instruction for the vault's next stake.
     pub fn stake_ix(&self, signer: Pubkey, days: u16) -> Instruction {
+        self.stake_ix_with_route(signer, days, None)
+    }
+
+    /// Stake instruction carrying a swap route, for when closing the short realises a loss.
+    pub fn stake_ix_with_route(&self, signer: Pubkey, days: u16, route: Option<&Route>) -> Instruction {
         let n = self.stake_count();
         let (stake, _) = Pubkey::find_program_address(&[b"stake", self.state.as_ref(), &n.to_le_bytes()], &self.program);
         let mut ix = self.with_phoenix(6, Some(signer), self.state, &days.to_le_bytes());
         ix.accounts.insert(4, AccountMeta::new(stake, false));
+        ix.accounts.insert(5, AccountMeta::new(self.vault_quote_account(), false));
+        if let Some(route) = route {
+            ix.data.extend_from_slice(&route.bytes);
+            ix.accounts.extend(route.accounts.iter().cloned());
+        }
         ix
     }
 

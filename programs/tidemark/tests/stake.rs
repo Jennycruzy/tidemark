@@ -175,3 +175,31 @@ fn funding_refills_the_advance_and_a_stake_never_blocks_withdrawing() {
     let mut data = env.vault_data();
     assert_eq!(Vault::load(&mut data).unwrap().sol_lamports(), 0);
 }
+
+#[test]
+fn a_stake_after_a_price_rise_clears_the_loss_it_realises() {
+    let mut env = staked_ready(8);
+    // SOL rises: the short has lost money, so closing part of it leaves a quote debt.
+    env.ctx.set_mark_price("SOL", 200.0).unwrap();
+    env.ctx.refresh_all_prices().unwrap();
+    let route = env.venue_route(200.0, common::venue_id());
+
+    // Without a route the stake is refused rather than leave a debt.
+    let bare = env.stake_ix(env.owner, 5);
+    env.ctx.refresh_all_prices().unwrap();
+    assert!(env.send(vec![bare]).is_err(), "a loss with no route to sell through is refused");
+    assert_eq!(env.stake_count(), 0);
+
+    let ix = env.stake_ix_with_route(env.owner, 5, Some(&route));
+    env.ctx.refresh_all_prices().unwrap();
+    env.send(vec![ix]).expect("stake with a sale succeeds");
+    let margin = env.ctx.margin(&env.vault_actor).unwrap();
+    println!("quote after the stake: {}", margin.collateral_quote_lots);
+    assert!(margin.collateral_quote_lots >= 0, "the stake left no debt: {}", margin.collateral_quote_lots);
+    let (advance_sol, _) = advance_of(&env, 0);
+    let mut data = env.vault_data();
+    let recorded = Vault::load(&mut data).unwrap().sol_lamports();
+    assert!(recorded < 10 * SOL - advance_sol, "some SOL was sold to pay the loss");
+    assert_eq!(env.phoenix_sol(), recorded);
+    assert!(env.position_lots().unsigned_abs() <= recorded / real::LOT_LAMPORTS);
+}
