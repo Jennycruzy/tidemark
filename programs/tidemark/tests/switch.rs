@@ -100,3 +100,37 @@ fn market_funding_is_recorded_while_the_hedge_is_off() {
     let up = env.market_funding_points();
     assert!(up.last().unwrap().1 > after.last().unwrap().1, "and rises when shorts earn");
 }
+
+#[test]
+fn a_stalled_market_index_never_switches_the_hedge_on() {
+    let mut env = hedged(8, 0.98);
+    let ix = env.switch_ix();
+    env.send(vec![ix.clone()]).unwrap();
+    // Four days pass and the index is never updated: it is flat, which would
+    // read as non-negative funding if it were believed.
+    for _ in 0..80 {
+        let _ = env.ctx.advance_time(3600);
+        let obs = env.observe_ix();
+        env.send(vec![obs]).expect("observe still records");
+        env.ctx.svm.expire_blockhash();
+    }
+    assert_error(env.send(vec![ix.clone()]), TidemarkError::StaleFunding);
+    assert_eq!(env.position_lots(), 0);
+    // Once the index is live again and positive for three days, it switches.
+    env.observed_hours(75, 1.02);
+    env.send(vec![ix]).expect("a live index is believed");
+    assert_eq!(env.position_lots(), -200);
+}
+
+#[test]
+fn a_stake_is_not_priced_on_a_stalled_index() {
+    let mut env = hedged(8, 1.02);
+    for _ in 0..4 {
+        let _ = env.ctx.advance_time(3600);
+        let obs = env.observe_ix();
+        env.send(vec![obs]).unwrap();
+        env.ctx.svm.expire_blockhash();
+    }
+    let ix = env.stake_ix(env.owner, 3);
+    assert_error(env.send(vec![ix]), TidemarkError::StaleFunding);
+}
