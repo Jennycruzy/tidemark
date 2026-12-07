@@ -8,3 +8,4 @@ target/
 app/node_modules/
 app/dist/
 !app/.env.example
+keeper/node_modules/
