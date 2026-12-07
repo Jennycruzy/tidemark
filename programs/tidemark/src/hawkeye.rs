@@ -38,6 +38,8 @@ pub struct Asset {
     /// Signed position in base lots; negative is short.
     pub base_lots: i64,
     pub mark_price_ticks: u64,
+    /// Unrealized profit or loss on the position, in quote lots.
+    pub unrealized_pnl_quote_lots: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,8 +83,12 @@ pub fn decode_margin(data: &[u8]) -> Result<Margin, ProgramError> {
 }
 
 pub fn decode_asset(data: &[u8]) -> Result<Asset, ProgramError> {
-    expect(data, ASSET_MAGIC, 48)?;
-    Ok(Asset { base_lots: i64_at(data, 24), mark_price_ticks: u64_at(data, 40) })
+    expect(data, ASSET_MAGIC, 72)?;
+    Ok(Asset {
+        base_lots: i64_at(data, 24),
+        mark_price_ticks: u64_at(data, 40),
+        unrealized_pnl_quote_lots: i64_at(data, 64),
+    })
 }
 
 pub fn decode_funding(data: &[u8]) -> Result<Funding, ProgramError> {

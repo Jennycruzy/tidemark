@@ -2,7 +2,7 @@
 //! the hedge target, proportional close and the swap amounts. Pure host
 //! tests: no LiteSVM.
 use proptest::prelude::*;
-use tidemark::math::{Adjust, hedge_adjust, lots_for, price_ceiling, price_floor, quote_lots_for, swap_amounts};
+use tidemark::math::{extra_lots_to_close, Adjust, hedge_adjust, lots_for, price_ceiling, price_floor, quote_lots_for, swap_amounts};
 
 const LOT: u64 = 10_000_000;
 
@@ -75,6 +75,19 @@ proptest! {
             // The floor is never above the oracle value of what is sold.
             let value = quote_lots_for(amounts.amount_in, price, tick, LOT).unwrap();
             prop_assert!(amounts.min_amount_out <= value);
+        }
+    }
+
+    #[test]
+    fn extra_close_never_exceeds_the_short(
+        debt in 0u64..10_000_000_000,
+        short in 0u64..100_000,
+        loss in 0u64..10_000_000_000,
+        price_per_lot in 1u64..1_000_000_000,
+        tolerance in 1u64..=1_000,
+    ) {
+        if let Some(extra) = extra_lots_to_close(debt, short, loss, price_per_lot, tolerance) {
+            prop_assert!(extra <= short);
         }
     }
 }

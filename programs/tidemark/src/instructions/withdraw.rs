@@ -24,7 +24,7 @@ use super::{check_owner, check_vault, load_config};
 use crate::cpi::require;
 use crate::error::TidemarkError;
 use crate::hawkeye;
-use crate::math::{Adjust, hedge_adjust, lots_for, price_ceiling, swap_amounts};
+use crate::math::{Adjust, extra_lots_to_close, hedge_adjust, lots_for, price_ceiling, swap_amounts};
 use crate::phoenix::Phx;
 use crate::state::{Config, VAULT_SEED, Vault, config};
 use crate::{TOKEN_PROGRAM, venue};
@@ -83,12 +83,34 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
 
     // A short that lost money leaves a negative quote balance: sell just
     // enough SOL, at a price the program reads, to clear it.
-    let margin = hawkeye::view_margin(&phx)?;
+    let mut margin = hawkeye::view_margin(&phx)?;
     let mut sold = 0u64;
+    if margin.collateral_quote_lots < 0 {
+        let index = hawkeye::view_bbo(&phx)?.index_price_ticks;
+        require(index > 0, TidemarkError::PriceUnavailable)?;
+        // Paying for the close with SOL lowers what the short may be sized
+        // to, so close the lots that sale will free up now, while the loss
+        // per lot is still known, rather than leave a second debt behind.
+        let asset = hawkeye::view_asset(&phx)?;
+        if asset.base_lots < 0 {
+            let per_lot = index.saturating_mul(cfg.tick_size());
+            let loss = asset.unrealized_pnl_quote_lots.min(0).unsigned_abs();
+            if let Some(extra) = extra_lots_to_close(
+                margin.collateral_quote_lots.unsigned_abs(),
+                asset.base_lots.unsigned_abs(),
+                loss,
+                per_lot,
+                cfg.tolerance_bps(),
+            ) {
+                let target = asset.base_lots.unsigned_abs() - extra;
+                close_short_to(&phx, authority, &cfg, &signers, target)?;
+                margin = hawkeye::view_margin(&phx)?;
+            }
+        }
+    }
     if margin.collateral_quote_lots < 0 {
         let debt = margin.collateral_quote_lots.unsigned_abs();
         let index = hawkeye::view_bbo(&phx)?.index_price_ticks;
-        require(index > 0, TidemarkError::PriceUnavailable)?;
         let amounts = swap_amounts(debt, index, cfg.tick_size(), lot, cfg.tolerance_bps())
             .ok_or(TidemarkError::MathOverflow)?;
         let available = if everything { sol } else { staying };

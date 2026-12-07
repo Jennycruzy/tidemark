@@ -74,9 +74,9 @@ fn hawkeye_return_data_decodes_the_same_fields_as_the_sdk_layout() {
     assert_eq!(decoded.unsettled_funding_quote_lots, 777);
     assert_eq!(decoded.withdrawable_quote_lots, 31);
 
-    let asset = ViewAssetReturn { magic: hk::ASSET_MAGIC, base_lots: -100, mark_price_ticks: 15_000, ..Default::default() };
+    let asset = ViewAssetReturn { magic: hk::ASSET_MAGIC, base_lots: -100, mark_price_ticks: 15_000, unrealized_pnl_quote_lots: -777, ..Default::default() };
     let decoded = hk::decode_asset(bytemuck::bytes_of(&asset)).unwrap();
-    assert_eq!((decoded.base_lots, decoded.mark_price_ticks), (-100, 15_000));
+    assert_eq!((decoded.base_lots, decoded.mark_price_ticks, decoded.unrealized_pnl_quote_lots), (-100, 15_000, -777));
 
     let funding = ViewFundingReturn {
         magic: hk::FUNDING_MAGIC,

@@ -87,6 +87,35 @@ pub fn swap_amounts(
     Some(SwapAmounts { amount_in, min_amount_out })
 }
 
+/// Extra lots to close before a sale so that the SOL sold to pay for the
+/// close does not leave the short larger than the SOL that remains.
+///
+/// Closing a lot realizes `loss_per_lot` more debt, and the debt is paid by
+/// selling SOL worth `debt * (1 + 2t)`, which in turn lowers the SOL the
+/// short may be sized to. Solving `x = (debt + x * loss_per_lot) * k / price_per_lot`
+/// for `x` gives `x = debt * k / (price_per_lot - loss_per_lot * k)`, rounded
+/// up with one lot of slack. Returns `None` when the loss per lot is so large
+/// that no finite answer exists.
+pub fn extra_lots_to_close(
+    debt: u64,
+    short_lots: u64,
+    unrealized_loss: u64,
+    price_per_lot: u64,
+    tolerance_bps: u64,
+) -> Option<u64> {
+    if short_lots == 0 || debt == 0 {
+        return Some(0);
+    }
+    let k = 10_000 + 2 * tolerance_bps as u128;
+    let loss_per_lot = unrealized_loss as u128 / short_lots as u128;
+    let denominator = (price_per_lot as u128 * 10_000).checked_sub(loss_per_lot * k)?;
+    if denominator == 0 {
+        return None;
+    }
+    let x = (debt as u128 * k).div_ceil(denominator) + 1;
+    Some(x.min(short_lots as u128) as u64)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

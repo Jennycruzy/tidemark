@@ -139,7 +139,13 @@ fn a_loss_on_the_short_is_paid_by_selling_sol_before_the_withdrawal() {
     assert_eq!(env.lamports_of(&env.owner), before + 2 * SOL - sent.metadata.fee, "the owner still gets exactly what was asked for");
     assert!(sold > 0 && sold < SOL, "only part of a SOL was sold");
     let margin = env.ctx.margin(&env.vault_actor).unwrap();
-    assert!(margin.collateral_quote_lots > -60_000_000, "the debt was cleared, not left at the full loss");
+    println!("quote balance left after the sale: {} quote lots", margin.collateral_quote_lots);
+    // Measured 2,738,316 (2.74 dollars, the surplus from the sale tolerance). Never a debt.
+    assert!(
+        (0..=4_000_000).contains(&margin.collateral_quote_lots),
+        "the loss is cleared with a small surplus, not left as debt: {}",
+        margin.collateral_quote_lots
+    );
     assert!(env.position_lots().unsigned_abs() <= (recorded_sol(&env) / real::LOT_LAMPORTS), "short never exceeds the collateral left");
 }
 
