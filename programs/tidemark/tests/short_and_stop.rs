@@ -108,3 +108,21 @@ fn vault_places_a_stop_on_the_short() {
     assert_eq!(active, 1, "one active stop is stored on chain for the vault trader");
 }
 
+#[test]
+fn vault_places_and_cancels_a_resting_order() {
+    let mut env = funded_env();
+    let rest = env
+        .ctx
+        .post_only_order_as(env.vault, &env.vault_actor, "SOL", Side::Bid, 0.5, MARK_USD * 0.8)
+        .unwrap();
+    let rest = env.as_vault(rest);
+    env.send(vec![rest]).expect("resting bid is placed");
+    assert_eq!(env.ctx.position(&env.vault_actor, "SOL").unwrap().has_position_or_orders, 1);
+    let cancel = env
+        .ctx
+        .cancel_all_as(env.vault, &env.vault_actor, "SOL")
+        .unwrap();
+    let cancel = env.as_vault(cancel);
+    env.send(vec![cancel]).expect("cancel all succeeds");
+    assert_eq!(env.ctx.position(&env.vault_actor, "SOL").unwrap().has_position_or_orders, 0);
+}
