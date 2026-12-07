@@ -1,0 +1,85 @@
+# Program reference
+
+One Pinocchio program, `programs/tidemark`. The first byte of instruction data is the tag. Every account is
+a fixed-layout byte array (offsets in [`state.rs`](../programs/tidemark/src/state.rs)).
+
+## Accounts
+
+| Account | Address | Size | What it holds |
+| --- | --- | --- | --- |
+| Config | PDA `["config"]` | fixed | Every pinned Phoenix address, the allowed swap routers (up to 4), price band, tolerance, minimum deposit (at least 0.05 SOL), lot and tick size, stake haircut, stake share cap, day bounds, minimum readings, funding staleness limit, stop distance, health threshold, pause flag and pause key. Written once by `init_config`; nothing writes it again except the pause flag. |
+| Vault authority | PDA `["vault", owner]` | 0 bytes | The Phoenix trader authority and swap signer. A plain system account, because Phoenix's swap route spends its lamports as one. |
+| Vault state | PDA `["state", owner]` | 6,856 bytes | Owner, trader account, SOL recorded, funding earned, advance outstanding, refill mark, stake count, CASH pending, last observed, last switch, hedge state, and a ring of 168 hourly readings (40 bytes each: funding earned, quote balance, position, market funding index and when Phoenix last updated it). About 0.049 SOL rent, paid by the owner. |
+| Stake | PDA `["stake", vault state, n]` | 168 bytes | Days, advance in SOL and quote, index price, created, refill target, status (open, linked, credited), World mint, market, amount, winnings. |
+| Link marker | PDA `["link", vault state, mint]` | empty | Exists once a mint is linked to a stake, so one outcome balance backs one stake only. |
+
+The vault also owns, through its authority PDA: its Phoenix trader account, its Phoenix conditional-orders
+account (the stop; 1,888 bytes, about 0.014 SOL rent), a quote token account, a CASH token account, and an
+outcome token account per attached World mint.
+
+## Instructions
+
+| Tag | Instruction | Accounts | Data |
+| --- | --- | --- | --- |
+| 0 | `init_config` | deployer (signer, must be the program's upgrade authority), config, system program, program data | Settings, then the pinned keys |
+| 1 | `open_vault` | owner (signer), vault state, vault authority, config, trader account, system program, Phoenix program, log authority, global config, conditional-orders account | none |
+| 2 | `deposit` | owner (signer), vault state, vault authority, config, Phoenix accounts | `lamports u64` |
+| 3 | `hedge` | vault state, vault authority, config, Phoenix accounts, conditional-orders account | none |
+| 4 | `observe` | vault state, vault authority, config, Phoenix accounts | none |
+| 5 | `withdraw` | owner (signer), vault state, vault authority, config, owner's quote account, vault's quote account, Phoenix accounts, then the swap route's accounts if there is a loss to clear | `lamports u64` (`u64::MAX` = all), then the packed route if needed |
+| 6 | `stake` | owner (signer), vault state, vault authority, config, stake, vault's quote account, Phoenix accounts, then the swap route's accounts if closing realises a loss | `days u16`, then the packed route if needed |
+| 7 | `switch` | vault state, vault authority, config, Phoenix accounts | none |
+| 8 | `pause_new_stakes` | pause key (signer), config | `1` pause, `0` resume |
+| 9 | `attach` | owner (signer), vault state, vault authority, stake, World market, outcome mint, vault's outcome token account, CASH mint, vault's CASH account, Token-2022, associated token program, system program, link marker | none |
+| 10 | `credit` | vault state, vault authority, stake, World market, vault's outcome token account, vault's CASH account | none |
+| 11 | `withdraw_winnings` | owner (signer), vault state, vault authority, vault's CASH account, owner's CASH account, CASH mint, Token-2022 | `amount u64` (`u64::MAX` = all credited) |
+| 12 | `rebalance` | vault state, vault authority, config, vault's quote account, Phoenix accounts, then the swap route's accounts if there is a debt | the packed route if needed |
+
+Each instruction's file in [`src/instructions/`](../programs/tidemark/src/instructions) opens with the
+exact account order.
+
+## Rules the program applies
+
+- **Hedge size:** the SOL Phoenix holds for the vault, rounded down to whole 0.01 SOL lots. The program
+  trusts Phoenix's collateral over its own record and corrects the record.
+- **Price limits:** from Hawkeye's index price, inside the configured band. Swap amount and floor: computed
+  from Phoenix's oracle so the sale always covers the debt; the route must call only pinned routers.
+- **Stake price:** the lower of the trailing 7-day and trailing 3-day funding the vault recorded, times the
+  haircut, times the days. Refused if readings are too few or stale, funding is not positive, days are out
+  of bounds, stakes are paused, or the outstanding advance would pass the configured share of the deposit.
+- **Switch:** off when the funding the vault earned over the trailing 168 hours is negative; on when the
+  market's funding over a full week of fresh readings is not negative; never within 7 days of the last
+  switch.
+- **Stop:** armed on every hedge at the configured distance above the mark (25%), replacing the previous one.
+- **Rebalance:** only when effective collateral is under the configured multiple of maintenance margin, the
+  quote balance is negative, or Phoenix calls the vault liquidatable. It can only shrink the short and sell
+  SOL for debt.
+- **Credit:** only after the market's decision slot has passed and World has redeemed the tokens; capped by
+  the CASH that arrived and was not yet credited, and by the stake's amount at the market's redemption value.
+
+## Errors
+
+| Code | Name | Code | Name |
+| --- | --- | --- | --- |
+| 6000 | ConfigAlreadyInitialized | 6022 | StakeOverLimit |
+| 6001 | ConfigInvalid | 6023 | NoFundingToStake |
+| 6002 | ConfigMismatch | 6024 | DaysOutOfRange |
+| 6003 | NotOwnerSigner | 6025 | StakesPaused |
+| 6004 | VaultOwnerMismatch | 6026 | NotPauseKey |
+| 6005 | VaultSeedMismatch | 6027 | SwitchNotNeeded |
+| 6006 | VaultAlreadyOpen | 6028 | HedgeSwitchedOff |
+| 6007 | TraderAccountInvalid | 6029 | MarketNotWorld |
+| 6008 | DepositBelowMinimum | 6030 | MintNotInMarket |
+| 6009 | ShortExceedsCollateral | 6031 | MarketAlreadyDetermined |
+| 6010 | ObserveTooSoon | 6032 | WrongSettlementMint |
+| 6011 | WithdrawTooLarge | 6033 | StakeAlreadyLinked |
+| 6012 | CollateralTooLowForDebt | 6034 | StakeNotLinked |
+| 6013 | VenueNotAllowed | 6035 | TokenAccountInvalid |
+| 6014 | VenueDataInvalid | 6036 | MarketNotDetermined |
+| 6015 | HawkeyeDataInvalid | 6037 | NotRedeemed |
+| 6016 | MathOverflow | 6038 | NothingToCredit |
+| 6017 | InvalidInstruction | 6039 | AlreadyCredited |
+| 6018 | PriceUnavailable | 6040 | StaleFunding |
+| 6019 | ZeroAmount | 6041 | MintAlreadyLinked |
+| 6020 | NotUpgradeAuthority | 6042 | RebalanceNotNeeded |
+| 6021 | TooFewReadings | 6043 | SwitchTooSoon |
