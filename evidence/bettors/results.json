@@ -1,0 +1,1056 @@
+{
+ "end": 1796601600,
+ "days": 90,
+ "wallets": [
+  {
+   "wallet": "7ujpfyinTqeeNrxD9kyR5iLME4BzGfNwmnRQmz1g7oru",
+   "pnl_usd": -43.602619,
+   "settled": 4,
+   "won": 1,
+   "lost": 1
+  },
+  {
+   "wallet": "4iaJQWCdr9iBqh2DUDVhaf5DeLi1mZBZLHanvbTLGFbv",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "96hdcndTARFNUxrJMX4Mna3jkoewajysGu9rHxp6Ud2C",
+   "pnl_usd": 500.178515,
+   "settled": 18,
+   "won": 7,
+   "lost": 3
+  },
+  {
+   "wallet": "E9BziViMF2MKhcwGzQzL1cX4ioTd6g1D9B7Q1JD82u2d",
+   "pnl_usd": -43.50071,
+   "settled": 2,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "2kRbbAuUEsRs487QVPn1VmzzkSn1ASn9fYa2b6qAwQ1E",
+   "pnl_usd": 237.99582,
+   "settled": 28,
+   "won": 6,
+   "lost": 7
+  },
+  {
+   "wallet": "3FYzW6ibZmnxXJjKmbTPyHDLdnL1ujAZHjerccso2RNV",
+   "pnl_usd": -18.41658,
+   "settled": 2,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "HWc5qMT42RWd1eoBtt3aUmHTkcUT1tfDPSR25jwyLXY6",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "Bi77f9kV2GDaYzEEg1gKJcn5Gugxcw37JUEUZbtNWuwb",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "3guCz4PKyWYqrEbAQsnS9DYdDPxRkT1f4tGnGJg83xMT",
+   "pnl_usd": -218.40886,
+   "settled": 6,
+   "won": 0,
+   "lost": 2
+  },
+  {
+   "wallet": "8dYQyonK9hpUVmp7o3XYbZX3FgicgDfHhn3xcf6r9ntu",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "CYhXhPTFhy9L2X83urALMHTH2xz8eCGj4Eh8niCJWRVH",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "2sGRVk5C3q5fMg86L5N7oW1ukeQQBF5BpCm1Q6jETq3J",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "B6eVKNTZxKQHcbu99c1QXXxRy5nA3R4YtAP7GtgLaPBG",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "5sPqRUj5r3RLpteKawoZfpbhQmBhGRuJ9PRKWA83tGvu",
+   "pnl_usd": 0.0,
+   "settled": 3,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "2ZjLWYKraqYMyh5uPSmx5EdyuZL5jwLe1K6DPetaqp1o",
+   "pnl_usd": -104.18824,
+   "settled": 7,
+   "won": 0,
+   "lost": 2
+  },
+  {
+   "wallet": "3YvEbqoDQ3zfMK6o6aP7KjBYZP5ZZB2uVjnbyePmU9DE",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "9mMSfBRgCoKJYxVh9jjAaQAybrZmPS8awUWQQgivkFnV",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "9Y6F8YDJzuCqQAnoX76ZuHXF8aGxcbxPL9e8rzGWTUXr",
+   "pnl_usd": -378.77362,
+   "settled": 3,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "3BTc7qTJcx7wqv6jPYiPriZXdZHQCcqeNYwrxFrswDvA",
+   "pnl_usd": 44.83845,
+   "settled": 15,
+   "won": 3,
+   "lost": 2
+  },
+  {
+   "wallet": "6GL43u9ShDWBYEg4WoLSWLiLfyt7axioXAGSHKrLMopH",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "3dR56YxWR7ps89zcfjvp4K93mqt2uFyytqDPM6jukpmk",
+   "pnl_usd": 70.825864,
+   "settled": 38,
+   "won": 17,
+   "lost": 5
+  },
+  {
+   "wallet": "BvPMpcsxSQ8gpwmpL1rHAjRFcktevLf9ueWsuesGrL8h",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "9c15ESKp3XJFgXuwu7fq4VphSVRa9CMeoawi3P4qbRxP",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "2u856guu4JR8Tiu8DoauCKrdxnrjAQX2nXJ6cfBedhp6",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "Hce4HxgySif3xb6HV4s6aewqoCWaFpVVrowQaeysLdgk",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "CDNjDMaaUqcGbCuhBuYjwiT4Brh5MKJYJmLaSJqTsciC",
+   "pnl_usd": 209.093159,
+   "settled": 83,
+   "won": 17,
+   "lost": 27
+  },
+  {
+   "wallet": "4Gn91n7Aeu6zQUWsE6XoqH9JvzVT3Bi4nCirNQ8EbRYW",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "5ywBg2gcvBH7kWTcbhbMDmeneJgNuFF4oNWw1dDbkiXa",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "DdG6WykSGcf5Lye2zeNFm4Y2CZMS143PtoS6KATp8rkt",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "DTQgSfhaEXrQTntse7qWybFgmsffusLB9eUh2jZfRuku",
+   "pnl_usd": 0.0,
+   "settled": 1,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "2yweGiSZgv3CHEoKqnscwJQLyqqBkR21p4DZrDxdEe6o",
+   "pnl_usd": -1.72,
+   "settled": 1,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "CRegxmhtTnpfzeP4ACdGgdbu5YZPvNwePVzAXLcFP4Ht",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "CbmBAYaJ1YQC4dYWyMg1M2fNuXVAubSp48RL7DZXQGVp",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "9B4Pqpx2aw1bWxYVpwpFy7brrNvJPwaYLUHfBMBNZs9A",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "2mjoxkb3C1pFwz1aGDKEne7CgSzmkA5KFWWuxunsWDE1",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "5x95vCZMUrpmGGYnEXhbAFyQ1CvbtRwercFLC4UqPH8Y",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "2jqDr4Yh7ARzHZjGsKPeMJPBX4v5DzVoB4AisLKyEtWB",
+   "pnl_usd": -30.028677,
+   "settled": 29,
+   "won": 3,
+   "lost": 10
+  },
+  {
+   "wallet": "C4NuiM6qPTLWvqwotZ5nFoPrb4E67n5gW1d4Sg91xYE2",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "JQCdzkb9w6DEhG1jPqf1AVDLdGwRmyugMnxNxzBgNVk",
+   "pnl_usd": -3002.107997,
+   "settled": 3,
+   "won": 0,
+   "lost": 2
+  },
+  {
+   "wallet": "4SFZGRCtJZFYQrJKmsFR1RryB8zHM2ZvvzgQSVm4gfYY",
+   "pnl_usd": 0.0,
+   "settled": 1,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "7EvpnwHWRXwpVzf5F8wKiXdXVoXyMWEAjyT4duyNscEq",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "9YZPMq3fUgTSmZ4BpGJvrMbp1yCe22oub39VSF861qrS",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "4dSUyFJ4PpHt7vxoFRwx3EtDxNFkDEWfHptyZ82cCyFZ",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "BmLTQfSayyrFwqmHe9Bs3it2DsBqFEd8FA9rBjd8xtHS",
+   "pnl_usd": -19.449948,
+   "settled": 5,
+   "won": 0,
+   "lost": 4
+  },
+  {
+   "wallet": "4CyqVTZNXtTfrEdmvBvSZM9Kmf4561MGDUAvXiGcmch3",
+   "pnl_usd": 0.0,
+   "settled": 2,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "CJKwsU4znXzgg6SjGyAqc5pVs1y6fiTepC1uDYuE2Ho2",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "7dTYmTUnYYcVDeRctU9jjE4V5icZiEDWYLxr1gcmJ8a9",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "C7GDWMbR7pimyvnfTaAJS4nWK7zcFBe9bPgQyrz5qRUP",
+   "pnl_usd": -4.98129,
+   "settled": 3,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "HS8vkmd6Tw9M888kFw2d2AVzDNFwSNWrwws73jBnnyp6",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "EiE6nQKn4nD2CSdx7VT4ggrPa6q55XC7rLLY21Fr1Gy",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "5E2uTbk9fNVntdRZfkJqkG5evoJHUo4oboyAe9bfW1Bx",
+   "pnl_usd": 0.0,
+   "settled": 1,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "3vHgamuQ5X4wUL54PTe8PrSsXQoyYKVz22SvmS7zRWoc",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "CXo2w3G9CDmLryhP5MYTn4QMBwU3NCuP4cUpTJnmkgTM",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "Dp2HYt3GigKYKtwrzhDyqeB3G2M2dicyGNa4nFmzigHq",
+   "pnl_usd": -1.319575,
+   "settled": 31,
+   "won": 13,
+   "lost": 3
+  },
+  {
+   "wallet": "5PWrfNmgq1c3Gh5yRbNVjzHEXRvp5XYzXL1SF3nDBfRb",
+   "pnl_usd": -13.7792,
+   "settled": 3,
+   "won": 1,
+   "lost": 2
+  },
+  {
+   "wallet": "8kJJmXfkjpAUFeUUWgjB8BMhmmtrztDBVxEuu3X6Z9cN",
+   "pnl_usd": -35.0802,
+   "settled": 3,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "3kdGQe8hqWFtaMfgf3yBdKYB1vLjwheftDsXKj4BNrsP",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "BrqFFkYcuaGsPpQrywo9bGoXA4f6aw9XJN9VfvhStUSd",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "FHkcnnMeRNFYccuJay5mVBTMHPeoWSa1wkTqzNMP5z8p",
+   "pnl_usd": -94.861096,
+   "settled": 73,
+   "won": 20,
+   "lost": 15
+  },
+  {
+   "wallet": "31aBoaw5a619AZzibw7khwzb3Tg2RNByG6jm7wNXmHxE",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "CC2fg9wjeXzLcowVKAG4nKa7u3a6jgyfc2zoogtwJz48",
+   "pnl_usd": 1.246302,
+   "settled": 5,
+   "won": 2,
+   "lost": 1
+  },
+  {
+   "wallet": "2uTkGuany3iuwUj2pEYsFiRK1AeiP14PGjR26UNs6RxT",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "DL28m8LdV9FaVpErXQnJR1uh1SVMDZGyMfeE1YsBAT3U",
+   "pnl_usd": -94.842849,
+   "settled": 5,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "5iiHLv2ygbY8ZkXH7W4S26t4Q9HEE3seaa3KfbzJ71oU",
+   "pnl_usd": -47.43906,
+   "settled": 4,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "Aws9c7JBef42ZXSwLzfdNz9WPjPoeqwFwGtMjLEcPNJx",
+   "pnl_usd": -535.743827,
+   "settled": 27,
+   "won": 0,
+   "lost": 3
+  },
+  {
+   "wallet": "EgZLX9t8DNumBrSEgwbvH1Z9KQNYeonCuhpgwP7wbeXj",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "BcRFKANWBE6zEtZrWDAaxKhy8bfXjCkmSYHEqpDQQaYb",
+   "pnl_usd": 0.0,
+   "settled": 2,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "9g2RkYX26385oXoTNTavxFC7yLVHMqygvtXjm9goYmqq",
+   "pnl_usd": -94.841647,
+   "settled": 3,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "GjGT8erzgnTLPttNLLuSbBGaez7EuPb2VNthsik1a8cw",
+   "pnl_usd": -1071.284664,
+   "settled": 3,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "7isNDWVsPESkyfJChWRAPBtQGjGqR4UJ6rpZQuHiWbnQ",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "APKhjikRtB4GvS4DDNAVeKqoEUFFnsX7hMURWe3r4VZS",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "A8ibUxyCEb8eZt3gpLtL3FXyTh6RbyHS5VM9k6gMyrZC",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "8ZxzBZV5v34KrCpSaKfBpcQTdivJKUqxqbQQW8v2ovW4",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "7QUyt1Rh3n6jqt4FF1wBeH3e5f7tMKQgF781yWndS6oH",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "6RmMKe9F4y8cA66B1u9edpWXNYacLxEAPERjc8SakTAY",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "H3e5cozmZbYtvqPuovAxDbcEm8DVuPZC6PQaMR8WUcNn",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "5DaKxtrRwAD45fQuPD3CnLuFzdXxGxXhGHehTFLTfVe",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "F4QLJGdBBCoKHp7B9Av4WuUsR4DkMs3KDYqg197BoA7p",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "Gnk8ZKbrb2fXXtGVFkTXFxgF8a6P8UziHHShmdDsdses",
+   "pnl_usd": -58.352301,
+   "settled": 6,
+   "won": 0,
+   "lost": 2
+  },
+  {
+   "wallet": "6NRgwzQJDzgvAEKW4iBAmYm81hakmXyBVeUtqLbrRw3h",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "3TSsc5wC7fRXxHU9hHziPBV7RABVohP4E7gqvDw36pi4",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "CLufwnn87ZdjDwitcR7uJ5MDuWuQ44xvRQrw6caboQTE",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "7R2u2Qu5YwRR1hFoGkDr1tLvZQabfPVaK2Q1LsQNrSjL",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "BW1e8mjhnMsCGBuNTgz3mnrHchs9KgcjH6a3RjBJc3yb",
+   "pnl_usd": -18.623,
+   "settled": 4,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "Av4yPUHwB6WiZWT5FPGegLqeFaDwW1xokcenznMeEmxT",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "dAPDoBs8Jk6xCySa1fH8ZJDUgthd5PZEJs58Atf5xr9",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "8EAt1ZNHVKcMqnMd5pYCFnUZ3KJC6Gzj9dgGpUFBr28q",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "FgqTuzBAeFABH13gzNrvGHkH44aguu32o6K6qPjXqY7i",
+   "pnl_usd": -0.02,
+   "settled": 1,
+   "won": 1,
+   "lost": 0
+  },
+  {
+   "wallet": "A4EAEGJJ4aMRS2Kch61r1ne2RYrRKsLa6jVVyR9AyYuH",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "7Bj2yNCFVuF7zftWofGFQ8eAcKeAnSYu7H6TpWmxLCWh",
+   "pnl_usd": 49.200096,
+   "settled": 11,
+   "won": 1,
+   "lost": 4
+  },
+  {
+   "wallet": "D9RmQKLfMvYPXDKb1A1yxziQD79vzdYSnktUGzqBJFbc",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "3FaYdZsWXriYetAojiVuYy8b1UYy6F8GXTuTZa9YEaow",
+   "pnl_usd": 0.0,
+   "settled": 1,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "BARPGh1iMrHPu5BTGRDW3uoj7EZHkha1puCn9u3R5M89",
+   "pnl_usd": -249.771116,
+   "settled": 7,
+   "won": 0,
+   "lost": 2
+  },
+  {
+   "wallet": "4y2VPJWwm54oZWuBFJGJiUifErviNSF34mrPAPzfNqSL",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "GK6veGztC51zo9d5ETfpmR1NKBcscE8WCQWm5ckGSPUN",
+   "pnl_usd": 0.0,
+   "settled": 1,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "8CzHjmYV6pHYjyztSPTCNpZFBHThMTD292MFgf3jj9b2",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "4mPNA34fP94Fh82xaiKikqUVx6Li8YAieAcT8UrhZJfd",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "Ap1rBBRohz1R6fo4KovMuBM5th397PqWhN8Auss43aMS",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "9a86X9o3UZpwdepibC8Ra2YU7pwWnqB42jNV1gTkhkmE",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "2c946KDYX4a2t1jnTLrpfLHmjjWH1VZczYTLQdMyqN8c",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "EUp7sfci1Uqczr1gLq93BTNBWRvwDkRtvk28Dc8zFvJ6",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "3K6M8P1FnksmTLGBZzh8Z21emqdyr6QvcEQCUYfuXPRA",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "GVi1qkgy8NajF2J5jTRwdzCvywQUtq4FrfmkuY2W4Xu",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "C575twra3BS1BZhxNGU4MCjwZAipKyJT6pRsn8fHriYz",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "CKEer3eRMsvQ8CY918VZVL4ZDpEiZMaxnPiTFEq3NqDh",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "Gx8GSRgp5uxhjc7mHgiKUbLaNNkcm5WxkFr1P1tg1Sxm",
+   "pnl_usd": -7492.489344,
+   "settled": 368,
+   "won": 60,
+   "lost": 146
+  },
+  {
+   "wallet": "HUsHVYVWurJmLmGsWCrzsXrKqh5mKBJPgW8NWrxUBqmC",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "7igE8MSTT7ENMAs4mXMUXt2t1XMDcaHiQTWtUDstASbz",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "8CH7QszGnKFbUbyVh1E2VLLz26ReS8od7HqzovrqARqo",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "EwfeGkh3Lrwpm1fFVTRj9PTrsifYxv6M6Y5iUm266hrL",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "8MWBWGtFFzzyu3S9L1sFGvLCUqvFs9kukZ2ixtNHocg1",
+   "pnl_usd": -23.546897,
+   "settled": 4,
+   "won": 0,
+   "lost": 4
+  },
+  {
+   "wallet": "CjB1ST6nvYtTWsDCab9NLeNfgms3J5ybAi9boDGrcx34",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "AxMLcPmghXvX2GNv1AU3NZcmdhAMFnW2LB8GgqFYw9mu",
+   "pnl_usd": -20.97587,
+   "settled": 4,
+   "won": 0,
+   "lost": 2
+  },
+  {
+   "wallet": "CUdooU1kFChB6Dzs5kycgTzYPgvkF7jDk95W8QqSwAxa",
+   "pnl_usd": 10.739756,
+   "settled": 1,
+   "won": 1,
+   "lost": 0
+  },
+  {
+   "wallet": "H5RUCLEznUT94bk6Jtinrz7pVEM7ptX3wJxo3Mfp5YZ2",
+   "pnl_usd": 0.0,
+   "settled": 1,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "AD8DEMhAF1esQU9eQfxeyPNTDRnx5reRJxw9uLgHurT1",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "3APDDdXD5QLacmwUS2T9JEaLDmRi58xk6793sfPaDNZs",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "Hs5FNpGHhMcrFtrEhom8tR1XgoWg8yBBjc8hNWXzDdHk",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "3gW1b6u3EEdBqHyb2xQu7zMS7DDUtsuRGZBwu5CkeWqD",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "6rJGp7VxC3JhJj7GWC8ydkutmuXYhUjimtyJJbcyeSPW",
+   "pnl_usd": 32.670215,
+   "settled": 32,
+   "won": 12,
+   "lost": 5
+  },
+  {
+   "wallet": "AYqHC9rzgVMudM54nRkkJJ9K72NcWHSou4G36Asz4jg7",
+   "pnl_usd": 0.0,
+   "settled": 1,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "EzXUJpnTsnK7M8Fnb4gaewdxz6nwH4pRVGXfp7y7W3id",
+   "pnl_usd": -3373.509548,
+   "settled": 278,
+   "won": 37,
+   "lost": 77
+  },
+  {
+   "wallet": "ENQY63zTEGPtBNrSa2pC7LGncExipUiRN1vWrkjMvgSS",
+   "pnl_usd": -71.067131,
+   "settled": 15,
+   "won": 1,
+   "lost": 6
+  },
+  {
+   "wallet": "35SVSDAJ1Xc4cjLs9D3XCXy3tfdffmenh2mNqZbnBcF2",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "2vQAstUtByTJfnuWsoF5cVt6oBsfzEboaKfQNxMEzoTr",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "FiogDtMUS9WSToFFssL527wktfDKPdua1ezGrb4TP6rr",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "F6hnb1v5N12SXms2j9ZaCgFdZQ8rckpPK3otSLSCFE1V",
+   "pnl_usd": 20.50182,
+   "settled": 89,
+   "won": 22,
+   "lost": 26
+  },
+  {
+   "wallet": "7fjTWY3mGfXoxoXvNkBpEefX2U9UBj6hZ1TLo5Bzshxe",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "E2Qc4rSD4ziAxH7NRgj84HEhQvzyRb7CH8eap4HCmZLp",
+   "pnl_usd": -9.45865,
+   "settled": 4,
+   "won": 0,
+   "lost": 2
+  },
+  {
+   "wallet": "CRxRFRtEowrXMgRq8Nv5CddTiKC72UuKjtcsYCf86cJ3",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "EhN4gt859WdRHBq3vd7tCDQCyigzDscDtHmXJshmHz8e",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "HWn5DugEwE2UhT4cNQFgRxweVkM4MFDAyer5gjDC2V3r",
+   "pnl_usd": -249.267832,
+   "settled": 35,
+   "won": 0,
+   "lost": 19
+  },
+  {
+   "wallet": "9yyu6Mj9ob4qehRT2zXCGWX7w9Qu4dkG8NYxzFCTHc3J",
+   "pnl_usd": 181.9958,
+   "settled": 64,
+   "won": 15,
+   "lost": 10
+  },
+  {
+   "wallet": "79Db2eKrsRcxdzqe4jHJE5UxSAyz6dUvVMbyeM59NATi",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "FPNMQhpGtXRdh4LcMBQs35KZsGpwQYJDRicPgD63gUj",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "8zRgD1qqNVEUSvqpvE7mr7m1zN1dvKnt2AXaXuYWxDSk",
+   "pnl_usd": 0.0,
+   "settled": 1,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "qstNWZCoEXK7Ro3kUbT7ujw3LUG9sxXHuvkiYX3JgHw",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "EUrqixTnzaMHwhfAhXzzvywac92rUuyk8CUdhyC5yiLz",
+   "pnl_usd": -4.72626,
+   "settled": 3,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "8JhfspbLt93jeHA1xMnse7kwntiT27wyMYhZmwDym9Go",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "2JRbQX9ieBRqGaREMbdG9Hig9FL546M4hsQD1Y9ma2W3",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "AL62TpNrKxniNc8xSn876MvkEWkNBu6XUWAbW6WX5tNo",
+   "pnl_usd": -29.42121,
+   "settled": 6,
+   "won": 0,
+   "lost": 3
+  },
+  {
+   "wallet": "8ThcT4LRHBKgnCu29rk5fnb1E38ytu3auLDqst5Qn2gn",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "4zfMoQUiPtTzLd9fxr3LNu28ah3QqJVvHgF2ReJio2VP",
+   "pnl_usd": -110.05615,
+   "settled": 8,
+   "won": 0,
+   "lost": 3
+  },
+  {
+   "wallet": "DBHSbvBQ6SXFTsRAnYmW3sKgaW6xaKzdW4tG4bYx9iDd",
+   "pnl_usd": -94.841647,
+   "settled": 4,
+   "won": 0,
+   "lost": 1
+  },
+  {
+   "wallet": "4Antd4H62moJzJ6JNp3QdLWGxzreLRf2uevRgdyPSKTq",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "At511xoxrHcNHS1arijPbTWRRNs5E2nUrAgAbaWCRFAM",
+   "pnl_usd": 4.51852,
+   "settled": 1,
+   "won": 1,
+   "lost": 0
+  },
+  {
+   "wallet": "2tsfnEaJBsDMXXyhww1VWzNf7RLQPx5BL81WSw9vbvch",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "5ueoi4vdB5zUMNKXDks3KgHoEwWC5TwUSXdkfN6GU1MG",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "GZ39Uqmt3gnVGMMyit39eHumpxw9aJh8BQHaRYriDYVf",
+   "pnl_usd": 0.0,
+   "settled": 0,
+   "won": 0,
+   "lost": 0
+  },
+  {
+   "wallet": "7Ach54AA2hFqA5JzJX8SuEo2YDKecL26VQBQnmtuxBWk",
+   "pnl_usd": 13.138778,
+   "settled": 188,
+   "won": 72,
+   "lost": 40
+  }
+ ]
+}
