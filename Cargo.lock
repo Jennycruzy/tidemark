@@ -5669,6 +5669,7 @@ dependencies = [
 name = "tidemark"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
  "phoenix-rise-accounts",
  "phoenix-rise-ix",
  "phoenix-rise-litesvm-test",

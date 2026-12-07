@@ -1,0 +1,94 @@
+//! The program builds Phoenix and Hawkeye bytes by hand. These tests hold
+//! that encoding against the SDK's own builders and decoders. Pure host
+//! tests: no LiteSVM.
+use phoenix_rise_ix::PhoenixInstruction as P;
+use phoenix_rise_ix::discriminants::HawkeyeInstruction as H;
+use phoenix_rise_ix::hawkeye::{ViewAssetReturn, ViewBboReturn, ViewFundingReturn, ViewMarginReturn};
+use phoenix_rise_ix::market_order::{MarketOrderParams, create_place_market_order_ix};
+use phoenix_rise_ix::types::{OrderFlags, Side};
+use solana_pubkey::Pubkey;
+use tidemark::hawkeye as hk;
+use tidemark::phoenix::{self as phx, MARKET_ORDER_LEN, market_order_data};
+
+fn sdk_order(side: Side, limit: u64, lots: u64, flags: OrderFlags) -> Vec<u8> {
+    let key = Pubkey::new_unique();
+    create_place_market_order_ix(
+        MarketOrderParams::builder()
+            .trader(key)
+            .trader_account(key)
+            .perp_asset_map(key)
+            .orderbook(key)
+            .spline_collection(key)
+            .global_trader_index(vec![key])
+            .active_trader_buffer(vec![key])
+            .side(side)
+            .price_in_ticks(limit)
+            .num_base_lots(lots)
+            .order_flags(flags)
+            .build()
+            .unwrap(),
+    )
+    .unwrap()
+    .data
+}
+
+#[test]
+fn market_order_bytes_match_the_sdk() {
+    for (ask, side, limit, lots, reduce) in [
+        (true, Side::Ask, 14_700u64, 5u64, false),
+        (false, Side::Bid, 15_300, 123_456, true),
+        (true, Side::Ask, 1, 1, false),
+    ] {
+        let mut ours = [0u8; MARKET_ORDER_LEN];
+        market_order_data(&mut ours, ask, limit, lots, reduce);
+        let flags = if reduce { OrderFlags::ReduceOnly } else { OrderFlags::None };
+        assert_eq!(ours.to_vec(), sdk_order(side, limit, lots, flags), "ask={ask} reduce_only={reduce}");
+    }
+}
+
+#[test]
+fn discriminants_match_the_sdk() {
+    assert_eq!(phx::REALLOC_TRADER, P::ReallocTrader.discriminant());
+    assert_eq!(phx::SYNC_NATIVE, P::SyncNative.discriminant());
+    assert_eq!(phx::WITHDRAW_NATIVE_SOL, P::WithdrawNativeSol.discriminant());
+    assert_eq!(phx::SWAP_NATIVE, P::SwapNative.discriminant());
+    assert_eq!(phx::PLACE_MARKET_ORDER, P::PlaceMarketOrder.discriminant());
+    assert_eq!(hk::VIEW_MARGIN, H::ViewMargin.discriminant());
+    assert_eq!(hk::VIEW_ASSET, H::ViewMarginForAsset.discriminant());
+    assert_eq!(hk::VIEW_FUNDING, H::ViewFunding.discriminant());
+    assert_eq!(hk::VIEW_BBO, H::ViewBbo.discriminant());
+}
+
+#[test]
+fn hawkeye_return_data_decodes_the_same_fields_as_the_sdk_layout() {
+    let margin = ViewMarginReturn {
+        magic: hk::MARGIN_MAGIC,
+        collateral_quote_lots: -42_000_000,
+        unsettled_funding_quote_lots: 777,
+        ..Default::default()
+    };
+    let decoded = hk::decode_margin(bytemuck::bytes_of(&margin)).unwrap();
+    assert_eq!(decoded.collateral_quote_lots, -42_000_000);
+    assert_eq!(decoded.unsettled_funding_quote_lots, 777);
+
+    let asset = ViewAssetReturn { magic: hk::ASSET_MAGIC, base_lots: -100, mark_price_ticks: 15_000, ..Default::default() };
+    let decoded = hk::decode_asset(bytemuck::bytes_of(&asset)).unwrap();
+    assert_eq!((decoded.base_lots, decoded.mark_price_ticks), (-100, 15_000));
+
+    let funding = ViewFundingReturn {
+        magic: hk::FUNDING_MAGIC,
+        flags: 1,
+        total_accumulated_funding_quote_lots: 5_000,
+        ..Default::default()
+    };
+    assert_eq!(hk::decode_funding(bytemuck::bytes_of(&funding)).unwrap().accumulated_quote_lots, Some(5_000));
+    let funding = ViewFundingReturn { flags: 0, ..funding };
+    assert_eq!(hk::decode_funding(bytemuck::bytes_of(&funding)).unwrap().accumulated_quote_lots, None);
+
+    let bbo = ViewBboReturn { magic: hk::BBO_MAGIC, index_price_ticks: 14_950, ..Default::default() };
+    assert_eq!(hk::decode_bbo(bytemuck::bytes_of(&bbo)).unwrap().index_price_ticks, 14_950);
+
+    // Wrong magic or short data is refused.
+    assert!(hk::decode_asset(bytemuck::bytes_of(&margin)).is_err());
+    assert!(hk::decode_margin(&[0u8; 8]).is_err());
+}
