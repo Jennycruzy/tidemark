@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LineChart } from '../app/charts'
 import { DEMO_VIDEO_URL, MAINNET_TRANSACTIONS, PHOENIX_URL, REPO_URL, SOLFLARE_URL, WORLD_URL } from '../links'
-import { BAD_YEAR, BETTORS, FUNDING, PROTECTIONS, TIME_STAKES } from './data'
+import { BETTORS, FUNDING, PROTECTIONS, TIME_STAKES } from './data'
+import { RESULTS_URL, SIX_YEAR_AVERAGE_PERCENT } from '../figures'
 import series from './fundingSeries.json'
 
 function Calculator() {
@@ -67,6 +68,7 @@ export default function Landing() {
               <Link className="btn" to="/app">Open the app</Link>
               <a className="btn ghost" href="#how">See how it works</a>
             </div>
+            <p className="source" style={{ marginTop: 18, fontSize: 16 }}>Leave whenever you like. The most a stake can cost you is the advance you already spent.</p>
           </div>
           <Calculator />
         </section>
@@ -89,7 +91,7 @@ export default function Landing() {
           <div className="wrap">
             <h2>A deposit that pays for your bets</h2>
             <p className="sub">
-              You deposit SOL once. Tidemark keeps it on Phoenix, a Solana exchange, with an equal short, so price moves cancel out and your deposit’s dollar value stays put. Phoenix pays the short every hour. That payment is the only money a stake ever spends.
+              You deposit SOL once. Tidemark keeps it on Phoenix, a Solana exchange, with an equal short, so price moves cancel out and your deposit holds its dollar value. When funding turns against the short, the program moves the deposit into dollars (USDC) and waits. Phoenix pays the short every hour. That payment is the only money a stake ever spends.
             </p>
             <div className="example">
               <div>
@@ -104,7 +106,7 @@ export default function Landing() {
               </div>
             </div>
             <p className="sub" style={{ marginTop: 32 }}>
-              In a bad year it is different: {BAD_YEAR.venue}’s funding over the past year paid shorts only {BAD_YEAR.paidShortsPercent}%. Tidemark turns the hedge off when earnings turn negative, and in that year the deposit’s deepest dip was {BAD_YEAR.deepestDipPercent}%.
+              Six years of SOL funding, <a className="link" href={RESULTS_URL}>replayed</a> with Tidemark’s rule and its real switching costs: the hedge earned an average of {SIX_YEAR_AVERAGE_PERCENT}% a year, and it stepped aside into dollars whenever funding turned against it.
             </p>
           </div>
         </section>
