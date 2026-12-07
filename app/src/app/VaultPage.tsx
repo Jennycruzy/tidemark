@@ -1,18 +1,19 @@
 import { useConnection, useWallet } from '@solana/wallet-adapter-react'
 import { PublicKey, VersionedTransaction } from '@solana/web3.js'
 import { useEffect, useState } from 'react'
-import { TransactionMessage } from '@solana/web3.js'
 import {
   LAMPORTS_PER_SOL, WITHDRAW_ALL, buildRegisterInstructions, compileRegister, createQuoteAccount, deposit, estimateRegisterRent, hedge, observe, openVault, phoenixTrader,
-  sendRegister, switchHedge, vaultAuthority, withdraw, confirmSignature, rebalance, createAtaIdempotent, quoteAta, TOKEN_PROGRAM, type Config,
+  sendRegister, switchHedge, vaultAuthority, withdraw, confirmSignature, rebalance, type Config,
 } from '../tidemark'
 import { VAULT_AT } from '../tidemark/state/vault'
 import { LineChart } from './charts'
 import { useApp } from './context'
 import { date, sol, usd, usdNumber } from './format'
-import { depositValue, reserveGap, switchView, weekRate } from './model'
+import { depositValue, reserveGap, weekRate } from './model'
+import { compile, planSwitch, planWithDebtRoute, redeemInstructions, simulate, type Plan } from './routes'
+import { PlainError } from './errors'
 import { SWITCH_LOOKBACK_DAYS } from '../rules'
-import { useSendTransaction } from './send'
+import { useSendTransaction, useSendVersioned } from './send'
 import { Notice, Result, useAction } from './ui'
 import { DepositUsdc, ReceiveUsdc } from './UsdcPanels'
 
@@ -71,7 +72,7 @@ function SetUp({ config }: { config: Config }) {
     open.run(async () => {
       if (!publicKey) return
       const authority = vaultAuthority(publicKey)
-      const sig = await send([createAtaIdempotent(publicKey, authority, config.quoteMint, TOKEN_PROGRAM, quoteAta(authority, config.quoteMint)), openVault(publicKey, config)])
+      const sig = await send([createQuoteAccount(publicKey, authority, config.quoteMint, config.quoteTokenProgram), openVault(publicKey, config)])
       open.setSignature(sig)
       await refresh()
     })
@@ -108,23 +109,37 @@ export default function VaultPage() {
   const [needsRepair, setNeedsRepair] = useState(false)
   const repair = useAction()
 
+  const sendV = useSendVersioned()
+  const [sw, setSw] = useState<{ status: 'checking' | 'ready' | 'blocked'; reason: string | null }>({ status: 'checking', reason: null })
+  const vault0 = snapshot?.vault ?? null
+
+  const run = (plan: Plan) => {
+    if (!plan.ok) throw new PlainError(plan.reason)
+    return sendV((blockhash) => [compile(publicKey!, blockhash, plan.instructions, plan.tables)])
+  }
+  const ctx = () => ({ connection, wallet: publicKey!, owner: owner!, config: config! })
+
   useEffect(() => {
-    // The vault is unhealthy only if the program would accept a repair, so ask the network to try one.
+    // A vault needs repair only if the program would accept one, and a switch is allowed only if the program would accept it: ask the network to try each.
     setNeedsRepair(false)
-    if (!publicKey || !config || !snapshot?.vault) return
+    setSw({ status: 'checking', reason: null })
+    if (!publicKey || !config || !vault0 || !owner) {
+      setSw({ status: 'blocked', reason: 'Connect a wallet to check whether a switch is allowed.' })
+      return
+    }
     let live = true
     ;(async () => {
-      try {
-        const latest = await connection.getLatestBlockhash()
-        const msg = new TransactionMessage({ payerKey: publicKey, recentBlockhash: latest.blockhash, instructions: [rebalance(publicKey, config)] }).compileToV0Message()
-        const sim = await connection.simulateTransaction(new VersionedTransaction(msg), { sigVerify: false })
-        if (live) setNeedsRepair(sim.value.err === null)
-      } catch {
-        if (live) setNeedsRepair(false)
+      const r = await simulate(connection, publicKey, [rebalance(owner, config)], [])
+      if (live) setNeedsRepair(r.ok || r.code === 6014)
+      if (vault0.hedge === 'never') {
+        if (live) setSw({ status: 'blocked', reason: 'The hedge has not started yet.' })
+        return
       }
-    })()
+      const plan = await planSwitch({ connection, wallet: publicKey, owner, config }, vault0)
+      if (live) setSw(plan.ok ? { status: 'ready', reason: null } : { status: 'blocked', reason: plan.reason })
+    })().catch(() => live && setSw({ status: 'blocked', reason: 'Cannot reach Solana right now. Please try again in a moment.' }))
     return () => { live = false }
-  }, [publicKey, config, snapshot?.vault?.lastObserved, connection]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [publicKey, config, owner, vault0?.lastObserved, vault0?.hedge, connection]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!owner) return (<><h1>Your vault</h1><p className="lead">Deposit once. It earns every hour. Stake days of those earnings on a match.</p><Connect /></>)
   if (!config || !snapshot) return (<><h1>Your vault</h1><p className="lead">Loading…</p></>)
@@ -139,7 +154,6 @@ export default function VaultPage() {
   const rate = weekRate(vault)
   const off = vault.hedge === 'off'
   const gap = reserveGap(vault)
-  const sw = switchView(vault, config, now)
   const lastQuote = vault.readings[vault.readings.length - 1]?.quoteLots ?? 0n
   const dollars = lastQuote > 0n ? lastQuote : 0n
 
@@ -165,21 +179,23 @@ export default function VaultPage() {
   })
   const doWithdraw = () => wd.run(async () => {
     if (!publicKey) return
-    const out = [createQuoteAccount(publicKey, publicKey, config.quoteMint), withdraw(publicKey, config, wdValue)]
-    const sig = await send(out)
+    const sig = await run(await planWithDebtRoute(ctx(), vault, solUsd, (route) => [createQuoteAccount(publicKey, publicKey, config.quoteMint, config.quoteTokenProgram), withdraw(publicKey, config, wdValue, route), ...(off ? redeemInstructions(publicKey, wdEmpty ? undefined : wdValue) : [])]))
     wd.setSignature(sig)
     setWdAmount('')
     await refresh()
   })
   const doKeep = (which: 'hedge' | 'observe' | 'switch') => keep.run(async () => {
     if (!publicKey) return
-    const ix = which === 'hedge' ? hedge(publicKey, config) : which === 'observe' ? observe(publicKey, config) : switchHedge(publicKey, config)
-    keep.setSignature(await send([ix]))
+    if (which === 'switch') {
+      keep.setSignature(await run(await planSwitch(ctx(), vault)))
+    } else {
+      keep.setSignature(await send([which === 'hedge' ? hedge(publicKey, config) : observe(publicKey, config)]))
+    }
     await refresh()
   })
   const doRepair = () => repair.run(async () => {
     if (!publicKey) return
-    repair.setSignature(await send([rebalance(publicKey, config)]))
+    repair.setSignature(await run(await planWithDebtRoute(ctx(), vault, solUsd, (route) => [rebalance(publicKey, config, route)])))
     await refresh()
   })
   void connection; void PublicKey
@@ -195,7 +211,7 @@ export default function VaultPage() {
         <div className="card kpi">
           <small>Your deposit</small>
           <b>{off ? usd(dollars) : sol(vault.solLamports, 3)}</b>
-          <span>{off ? 'held in dollars (USDC)' : value !== null ? `worth ${usd(value)} now` : 'Dollar value is not available right now'}</span>
+          <span>{off ? 'held in dollars on Phoenix' : value !== null ? `worth ${usd(value)} now` : 'Dollar value is not available right now'}</span>
         </div>
         <div className="card kpi">
           <small>Earned so far</small>
@@ -213,7 +229,7 @@ export default function VaultPage() {
         </div>
       </div>
 
-      {off && <div style={{ marginTop: 20 }}><Notice title="Your deposit is held in dollars" tone="info">Funding turned against the short over the last {SWITCH_LOOKBACK_DAYS} days, so the program sold your SOL for dollars (USDC) to protect its value. It earns nothing and cannot be staked until the hedge comes back on. You can still withdraw it at any time.</Notice></div>}
+      {off && <div style={{ marginTop: 20 }}><Notice title="Your deposit is held in dollars on Phoenix" tone="info">Funding turned against the short over the last {SWITCH_LOOKBACK_DAYS} days, so the program sold your SOL for dollars to protect its value. It earns nothing and cannot be staked until the hedge comes back on. You can still withdraw it at any time.</Notice></div>}
       {needsRepair && (
         <div style={{ marginTop: 20 }}>
           <Notice title="Your vault needs a repair">
@@ -258,12 +274,12 @@ export default function VaultPage() {
             {vault.hedge === 'never' && <button className="btn small" disabled={readOnly || keep.busy} onClick={() => doKeep('hedge')}>Start earning</button>}
             {stale && <button className="btn ghost small" disabled={readOnly || keep.busy} onClick={() => doKeep('observe')}>Record a reading</button>}
             {vault.hedge !== 'never' && (
-              <button className="btn ghost small" disabled={readOnly || keep.busy || sw.action === null} onClick={() => doKeep('switch')}>
-                {sw.action === 'turn-off' ? 'Switch to dollars' : sw.action === 'turn-on' ? 'Switch back to SOL' : 'Switch'}
+              <button className="btn ghost small" disabled={readOnly || keep.busy || sw.status !== 'ready'} onClick={() => doKeep('switch')}>
+                {sw.status === 'checking' ? 'Checking…' : vault.hedge === 'on' ? 'Switch to dollars' : 'Switch back to SOL'}
               </button>
             )}
           </div>
-          {vault.hedge !== 'never' && sw.why && <p className="source">{sw.why}</p>}
+          {vault.hedge !== 'never' && sw.status === 'blocked' && sw.reason && <p className="source">{sw.reason}</p>}
           <Result {...keep} />
         </div>
       </div>
@@ -293,13 +309,13 @@ export default function VaultPage() {
           <p>Your deposit is always yours. Leave the box empty to take everything out.</p>
           <label className="field">
             <span>Amount</span>
-            <span className="suffix"><input className="input" inputMode="decimal" placeholder="Everything" value={wdAmount} onChange={(e) => setWdAmount(e.target.value)} /><em>{off ? 'USDC' : 'SOL'}</em></span>
+            <span className="suffix"><input className="input" inputMode="decimal" placeholder="Everything" value={wdAmount} onChange={(e) => setWdAmount(e.target.value)} /><em>{off ? 'USD' : 'SOL'}</em></span>
           </label>
           <ul className="facts">
-            <li><span>You get back</span><b>{wdEmpty && !off ? 'up to ' : ''}{off ? usd(wdPreview) : sol(wdPreview, 4)}{off ? ' in dollars' : ''}</b></li>
+            <li><span>You get back</span><b>{wdEmpty && !off ? 'up to ' : ''}{off ? `${usd(wdPreview)} in USDC` : sol(wdPreview, 4)}</b></li>
             {wdEmpty && !off && <li><span>And your earnings</span><b>{usd(vault.earned > 0n ? vault.earned : 0n)} in dollars</b></li>}
           </ul>
-          <p className="source">{off ? 'Your deposit is dollars right now, so you are paid in dollar tokens to your wallet.' : 'If the hedge is down on the day you leave, a small part of your SOL is sold to clear it, so you may get back slightly less than shown.'}</p>
+          <p className="source">{off ? 'Your deposit is dollars on Phoenix right now. You receive USDC: the withdrawal pays Phoenix dollars (PhUsd), and the same transaction redeems them 1:1 for USDC in your wallet.' : 'If the hedge is down on the day you leave, a small part of your SOL is sold to clear it, so you may get back slightly less than shown.'}</p>
           <button className="btn" disabled={readOnly || wd.busy || wdZero || nothingToTake} onClick={doWithdraw}>{wd.busy ? 'Waiting for your wallet…' : 'Withdraw'}</button>
           <Result {...wd} />
           {!off && (<><hr className="rule" /><ReceiveUsdc config={config} readOnly={readOnly} refresh={refresh} /></>)}

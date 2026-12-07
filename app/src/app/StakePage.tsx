@@ -10,7 +10,9 @@ import { useApp } from './context'
 import { EligibilityNotice } from './Eligibility'
 import { date, dateTime, sol, usd, usdNumber } from './format'
 import { maxDaysAllowed, quoteStake, type StakeBlock } from './model'
-import { useSendTransaction } from './send'
+import { useSendTransaction, useSendVersioned } from './send'
+import { compile, planWithDebtRoute } from './routes'
+import { PlainError } from './errors'
 import { explain, type ErrorInfo } from './errors'
 import { ErrorText, Notice } from './ui'
 
@@ -21,7 +23,7 @@ const BLOCKS: Record<StakeBlock, string> = {
   stale: 'The latest market reading is too old. Record a new reading from the Vault page.',
   'no-funding': 'Your deposit is not earning right now, so there is nothing to advance.',
   'over-limit': 'That is more than the share of your deposit that may be advanced. Try fewer days.',
-  'hedge-off': 'Your deposit is held in dollars while the hedge is off, and it earns nothing to advance against. Staking opens when the hedge is back on.',
+  'hedge-off': 'Your deposit is held in dollars on Phoenix while the hedge is off, and it earns nothing to advance against. Staking opens when the hedge is back on.',
   reserve: 'Your first earnings are still filling a safety reserve. Staking opens when it is full.',
 }
 
@@ -32,6 +34,7 @@ export default function StakePage() {
   const { connection } = useConnection()
   const { publicKey, signTransaction } = useWallet()
   const send = useSendTransaction()
+  const sendV = useSendVersioned()
   const [params] = useSearchParams()
   const resume = params.get('stake') !== null ? Number(params.get('stake')) : null
   const existing = resume !== null ? snapshot?.stakes.find((s) => s.stake.n === resume && s.stake.status === 'open') : undefined
@@ -92,7 +95,10 @@ export default function StakePage() {
       } else {
         setStep(0)
         n = vault.stakeCount
-        await send([stakeIx(publicKey, config, n, effDays)])
+        // A stake needs a swap only if the hedge has a loss to clear; the route is fetched and attached then.
+        const plan = await planWithDebtRoute({ connection, wallet: publicKey, owner: publicKey, config }, vault, solUsd, (route) => [stakeIx(publicKey, config, n, effDays, route)])
+        if (!plan.ok) throw new PlainError(plan.reason)
+        await sendV((blockhash) => [compile(publicKey, blockhash, plan.instructions, plan.tables)])
         const fresh = await source.getSnapshot(publicKey)
         const row = fresh.stakes.find((s) => s.stake.n === n)
         if (!row) throw new Error('The stake was sent but could not be read back yet. Open My stakes in a moment.')

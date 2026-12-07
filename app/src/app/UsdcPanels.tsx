@@ -125,7 +125,7 @@ export function ReceiveUsdc({ config, readOnly, refresh }: { config: Config; rea
   const go = () => act.run(async () => {
     if (!publicKey || !quote) return
     const tables = await loadTables(connection, quote.swap.addressLookupTableAddresses)
-    const before = [createQuoteAccount(publicKey, publicKey, config.quoteMint), withdraw(publicKey, config, lamports)]
+    const before = [createQuoteAccount(publicKey, publicKey, config.quoteMint, config.quoteTokenProgram), withdraw(publicKey, config, lamports)]
     const sig = await send((blockhash) => composeSwapAnd(publicKey, quote.swap, tables, blockhash, undefined, undefined, before).transactions)
     act.setSignature(sig)
     setAmount(''); setQuote(null)

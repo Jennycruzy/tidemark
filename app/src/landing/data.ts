@@ -30,7 +30,7 @@ export const PROTECTIONS = [
   { title: 'Your deposit is never bet', body: 'Only you can take value out of the vault, and only to your own accounts. A stake pays you an advance and nothing more.' },
   { title: 'Advances stay small', body: 'Every stake is checked against a fixed share of your deposit. Past it, the stake is refused. The first earnings go into a small safety reserve before any stake opens.' },
   { title: 'The hedge never goes beyond what you hold', body: 'After every change the program checks that the short is no bigger than your SOL.' },
-  { title: 'Funding against you moves the deposit into dollars', body: `If the last ${SWITCH_LOOKBACK_DAYS} days of funding turn against the short, the program sells the deposit into dollars (USDC) and waits, so its dollar value stays put.` },
+  { title: 'Funding against you moves the deposit into dollars', body: `If the last ${SWITCH_LOOKBACK_DAYS} days of funding turn against the short, the program sells the deposit into dollars on Phoenix and waits, so its dollar value stays put.` },
   { title: 'Only real World markets can be attached', body: 'The program reads the market itself and checks it is a genuine World market that pays out in CASH and is still open.' },
   { title: 'No key can move your money', body: 'The only special key can pause new stakes. Deposits, withdrawals and winnings never ask it.' },
   { title: 'Nobody types in a price', body: 'The program reads prices from Phoenix itself. A stake takes one number from you: the days.' },

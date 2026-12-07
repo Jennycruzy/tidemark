@@ -91,7 +91,7 @@ export default function Landing() {
           <div className="wrap">
             <h2>A deposit that pays for your bets</h2>
             <p className="sub">
-              You deposit SOL once. Tidemark keeps it on Phoenix, a Solana exchange, with an equal short, so price moves cancel out and your deposit holds its dollar value. When funding turns against the short, the program moves the deposit into dollars (USDC) and waits. Phoenix pays the short every hour. That payment is the only money a stake ever spends.
+              You deposit SOL once. Tidemark keeps it on Phoenix, a Solana exchange, with an equal short, so price moves cancel out and your deposit holds its dollar value. When funding turns against the short, the program moves the deposit into dollars on Phoenix and waits. Phoenix pays the short every hour. That payment is the only money a stake ever spends.
             </p>
             <div className="example">
               <div>

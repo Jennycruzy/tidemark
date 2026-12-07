@@ -24,7 +24,7 @@ export const PROGRAM_ERRORS: Record<number, string> = {
   6024: 'That number of days is outside the allowed range.',
   6025: 'New stakes are paused.',
   6027: 'The hedge does not need switching right now.',
-  6028: 'The deposit is held in dollars while the hedge is off, so this cannot be done now.',
+  6028: 'The deposit is held in dollars on Phoenix while the hedge is off, so this cannot be done now.',
   6029: 'That is not a World market.',
   6030: 'That position does not belong to this market.',
   6031: 'That market has already been decided.',
@@ -41,7 +41,7 @@ export const PROGRAM_ERRORS: Record<number, string> = {
   6042: 'The vault is healthy, so there is nothing to repair.',
   6043: 'The hedge was switched less than seven days ago.',
   6044: 'The switch could not finish, so nothing was changed. Try again in a moment.',
-  6045: 'The deposit is held in dollars while the hedge is off. You can deposit again once it is back on.',
+  6045: 'The deposit is held in dollars on Phoenix while the hedge is off. You can deposit again once it is back on.',
   6046: 'Your first earnings are still filling the safety reserve. Staking opens when it is full.',
 }
 
@@ -59,7 +59,11 @@ export function programErrorCode(raw: string): number | null {
   return dec ? Number(dec[1]) : null
 }
 
+/** An error whose message is already plain words for the person using the app. */
+export class PlainError extends Error {}
+
 export function explain(e: unknown): ErrorInfo {
+  if (e instanceof PlainError) return { message: e.message, details: e.message }
   const raw = text(e)
   const code = programErrorCode(raw)
   if (code !== null && PROGRAM_ERRORS[code]) return { message: PROGRAM_ERRORS[code], details: raw }

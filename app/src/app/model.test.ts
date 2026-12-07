@@ -2,7 +2,7 @@ import vaultFile from '../../fixtures/vault.json'
 import { describe, expect, it } from 'vitest'
 import { createFixtureSource, fixtureConfig } from '../data/fixture'
 import { usd, sol, cash } from './format'
-import { maxDaysAllowed, quoteStake, refillProgress, reserveGap, stakeState, switchView } from './model'
+import { maxDaysAllowed, quoteStake, refillProgress, reserveGap, stakeState } from './model'
 import { STAKE_AT, decodeStake } from '../tidemark'
 import { PublicKey } from '@solana/web3.js'
 
@@ -68,16 +68,6 @@ describe('stake quote from the recorded readings', async () => {
     const v = { ...vault!, advanceOutstanding: 5_000_000n, refillMark: 0n, reserve: vault!.earned - 1_000_000n }
     const q = quoteStake(v, cfg, 7, solUsd, now)
     expect(q.blocked).toBeNull()
-  })
-  it('says whether the switch rule allows a switch', () => {
-    const negative = vault!.readings.map((r, i) => ({ ...r, fundingAccumulated: 1_000_000n * BigInt(1000 - i) }))
-    expect(switchView({ ...vault!, readings: negative }, cfg, now).action).toBe('turn-off')
-    expect(switchView(vault!, cfg, now).action).toBeNull()
-    expect(switchView({ ...vault!, readings: negative, lastSwitch: now - 86_400 }, cfg, now).why).toMatch(/less than 7 days/)
-    expect(switchView({ ...vault!, hedge: 'never' }, cfg, now).action).toBeNull()
-    const off = switchView({ ...vault!, hedge: 'off' }, cfg, now)
-    expect(off.action).toBe('turn-on')
-    expect(switchView({ ...vault!, hedge: 'off', readings: vault!.readings.slice(-50) }, cfg, now).why).toMatch(/full run/)
   })
   it('finds the most days allowed', () => {
     expect(maxDaysAllowed(vault!, cfg, solUsd, now)).toBe(30)
