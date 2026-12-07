@@ -50,6 +50,9 @@ pub enum Instruction {
     Hedge = 3,
     Observe = 4,
     Withdraw = 5,
+    Stake = 6,
+    Switch = 7,
+    PauseNewStakes = 8,
 }
 
 pub fn process_instruction(
@@ -81,6 +84,15 @@ pub fn process_instruction(
         }
         t if t == Instruction::Withdraw as u8 => {
             instructions::withdraw::process(program_id, accounts, rest)
+        }
+        t if t == Instruction::Stake as u8 => {
+            instructions::stake::process(program_id, accounts, rest)
+        }
+        t if t == Instruction::Switch as u8 => {
+            instructions::switch::process(program_id, accounts, rest)
+        }
+        t if t == Instruction::PauseNewStakes as u8 => {
+            instructions::pause_new_stakes::process(program_id, accounts, rest)
         }
         _ => Err(TidemarkError::InvalidInstruction.into()),
     }

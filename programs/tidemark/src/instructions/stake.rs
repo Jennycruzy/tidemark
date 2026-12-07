@@ -1,0 +1,118 @@
+//! `stake`: pays an advance of future funding, in SOL, to the owner.
+//!
+//! The size comes from the vault's own readings (the lower of the trailing
+//! week and trailing three days of funding, times the haircut, times the
+//! days chosen) and is refused if outstanding advances would pass the share
+//! of the deposit the config allows. The SOL that leaves is taken out of the
+//! short in the same instruction, so the short never exceeds the collateral.
+//!
+//! Accounts: `[owner (signer, writable), vault state (writable), vault
+//! authority (writable), config, stake pda (writable), ...Phoenix accounts]`.
+//! Data: `days u16`, the only number the caller chooses, within the config's bounds.
+
+use pinocchio::ProgramResult;
+use pinocchio::account_info::AccountInfo;
+use pinocchio::instruction::{Seed, Signer};
+use pinocchio::program_error::ProgramError;
+use pinocchio::pubkey::{Pubkey, find_program_address};
+use pinocchio::sysvars::Sysvar;
+use pinocchio::sysvars::clock::Clock;
+
+use super::withdraw::close_short_to;
+use super::{check_owner, check_vault, load_config};
+use crate::cpi::{create_pda, require};
+use crate::error::TidemarkError;
+use crate::hawkeye;
+use crate::math::{
+    advance_for, apply_refill, lamports_for_quote, lots_for, pricing_rate, quote_lots_for, stake_room,
+};
+use crate::phoenix::Phx;
+use crate::state::{Config, STAKE_SEED, StakeRecord, VAULT_SEED, Vault, stake};
+
+pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
+    let [owner, state, authority, config, stake_account, rest @ ..] = accounts else {
+        return Err(ProgramError::NotEnoughAccountKeys);
+    };
+    require(data.len() == 2, TidemarkError::InvalidInstruction)?;
+    let days = u16::from_le_bytes([data[0], data[1]]);
+
+    let config_data = load_config(program_id, config)?;
+    let cfg = Config::load(&config_data)?;
+    require(!cfg.paused(), TidemarkError::StakesPaused)?;
+    require(
+        (cfg.min_days()..=cfg.max_days()).contains(&(days as u64)),
+        TidemarkError::DaysOutOfRange,
+    )?;
+    let (vault_owner, authority_bump) = check_vault(program_id, state, authority)?;
+    check_owner(owner, &vault_owner)?;
+
+    let (trader_key, n, outstanding, mark, points) = {
+        let mut data = state.try_borrow_mut_data()?;
+        let vault = Vault(&mut data[..]);
+        (vault.trader(), vault.stake_count(), vault.advance_outstanding(), vault.refill_mark(), vault.funding_points())
+    };
+    require(points.len() >= cfg.min_readings(), TidemarkError::TooFewReadings)?;
+    let rate = pricing_rate(&points).filter(|r| *r > 0).ok_or(TidemarkError::NoFundingToStake)?;
+    let advance_quote = advance_for(rate, days as u64, cfg.haircut_bps()).ok_or(TidemarkError::NoFundingToStake)?;
+    require(advance_quote > 0, TidemarkError::NoFundingToStake)?;
+
+    let (phx, _) = Phx::parse(rest, &cfg, &trader_key)?;
+    let sol = phx.collateral_lamports()?;
+    let index = hawkeye::view_bbo(&phx)?.index_price_ticks;
+    require(index > 0, TidemarkError::PriceUnavailable)?;
+    let lot = cfg.lots_lamports();
+    let margin = hawkeye::view_margin(&phx)?;
+    let sol_value = quote_lots_for(sol, index, cfg.tick_size(), lot).ok_or(TidemarkError::MathOverflow)?;
+    let deposit_value = (sol_value as i128 + margin.collateral_quote_lots as i128).max(0) as u64;
+    let earned_now = hawkeye::view_funding(&phx)?.earned_quote_lots();
+    let (outstanding, mark) = apply_refill(outstanding, mark, earned_now);
+
+    require(
+        advance_quote <= stake_room(deposit_value, cfg.max_stake_bps(), outstanding),
+        TidemarkError::StakeOverLimit,
+    )?;
+    let advance_lamports = lamports_for_quote(advance_quote, index, cfg.tick_size(), lot)
+        .ok_or(TidemarkError::MathOverflow)?;
+    require(advance_lamports > 0, TidemarkError::ZeroAmount)?;
+    require(advance_lamports <= sol, TidemarkError::WithdrawTooLarge)?;
+
+    let n_bytes = n.to_le_bytes();
+    let (expected, stake_bump) = find_program_address(&[STAKE_SEED, state.key().as_ref(), &n_bytes], program_id);
+    require(stake_account.key() == &expected, TidemarkError::VaultSeedMismatch)?;
+
+    let bump_seed = [authority_bump];
+    let seeds = [Seed::from(VAULT_SEED), Seed::from(vault_owner.as_ref()), Seed::from(&bump_seed)];
+    let signers = [Signer::from(&seeds)];
+    let left = sol - advance_lamports;
+    // The short shrinks by the SOL that leaves, in this same instruction.
+    close_short_to(&phx, authority, &cfg, &signers, lots_for(left, lot))?;
+    phx.withdraw_native(authority, owner, advance_lamports, &signers)?;
+    let after = hawkeye::view_asset(&phx)?;
+    require(
+        after.base_lots >= 0 || after.base_lots.unsigned_abs() <= lots_for(left, lot),
+        TidemarkError::ShortExceedsCollateral,
+    )?;
+
+    let now = Clock::get()?.unix_timestamp;
+    let stake_seeds = [Seed::from(STAKE_SEED), Seed::from(state.key().as_ref()), Seed::from(&n_bytes), Seed::from(core::slice::from_ref(&stake_bump))];
+    create_pda(owner, stake_account, stake::SIZE, program_id, &[Signer::from(&stake_seeds)])?;
+    StakeRecord::init(
+        &mut stake_account.try_borrow_mut_data()?,
+        stake_bump,
+        n,
+        state.key(),
+        days,
+        advance_lamports,
+        advance_quote,
+        index,
+        now,
+    );
+
+    let mut data = state.try_borrow_mut_data()?;
+    let mut vault = Vault(&mut data[..]);
+    vault.set_stake_count(n + 1);
+    vault.set_advance_outstanding(outstanding.checked_add(advance_quote).ok_or(TidemarkError::MathOverflow)?);
+    vault.set_refill_mark(mark);
+    vault.set_sol_lamports(left);
+    Ok(())
+}

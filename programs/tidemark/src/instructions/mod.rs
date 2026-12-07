@@ -3,6 +3,9 @@ pub mod hedge;
 pub mod init_config;
 pub mod observe;
 pub mod open_vault;
+pub mod pause_new_stakes;
+pub mod stake;
+pub mod switch;
 pub mod withdraw;
 
 use pinocchio::account_info::AccountInfo;
