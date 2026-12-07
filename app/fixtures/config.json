@@ -1,0 +1,33 @@
+{
+  "tickSize": "100",
+  "lotsLamports": "10000000",
+  "settings": {
+    "toleranceBps": 100,
+    "bandBps": 200,
+    "minDeposit": "50000000",
+    "haircutBps": 5000,
+    "maxStakeBps": 500,
+    "minDays": 1,
+    "maxDays": 30,
+    "minReadings": 6,
+    "fundingAgeMinutes": 120,
+    "stopBps": 2500,
+    "minHealthBps": 15000,
+    "assetId": 0
+  },
+  "pins": {
+    "pauseKey": "2caHVie9nQAXG1kCLASrjvL2jqY6QLH77Ra6DcoQisBu",
+    "quoteMint": "AHv4c64zSwvp56CE3wBP9NNX6zH3nEMpWkwX7okwtVMo",
+    "perpAssetMap": "9Dti9UZjifS2WZdZp5QPCe9zxqFu1V8ju2V8187TYApf",
+    "orderbook": "E6uCA3Wgsbptdxa8AKKpVwzcYngpWNYKZsumbuEn8MNf",
+    "spline": "4wAmDQPfpKJXqwwDZmRRoUDC6oQmVV5n3JVehSL9JYKj",
+    "withdrawQueue": "7F46enjJW95QN4byt2Wudx4hanHAw2ofoDErZ69eSApq",
+    "globalVault": "4SbKjipmsEzeTLwFp1yjY2pTH2yuKHHcXbWJmB6cBSeM",
+    "nativeSolAuthority": "Bnw4EJV2F2nnz14PsoFJpuWFcQ7uz5Jm1vdbtSeMyVny",
+    "venue": "EW2V5LAeZSSQxMmo2F7mjTGizJuZktHm3e7fhvDegNu2",
+    "index0": "EgGhTJHprtT2j5JZtL2cKXw2qC3feH1xvUPVki9D9dQV",
+    "buffer0": "GxdFhavgAciakxtHe7tFDmqin9x3pTtJAUJEorD8RZvk"
+  },
+  "logAuthority": "GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS",
+  "globalConfig": "2zskx2iyCvb6Stg7RBZkt1f6MrF4dpYtMG3yMvKwqtUZ"
+}
