@@ -12,6 +12,8 @@ pub const CASH: Pubkey = solana_pubkey::pubkey!("CASHx9KJUStyftLFWGvEVf59SGeG9sh
 pub const TOKEN_2022: Pubkey = solana_pubkey::pubkey!("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
 pub const ATA_PROGRAM: Pubkey = solana_pubkey::pubkey!("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 
+pub const AMOUNT: u64 = 27_435_178;
+pub const LATER: u64 = 500_000_000;
 pub const DETERMINED_AT: usize = 176;
 pub const YES_BPS: usize = 184;
 
@@ -199,3 +201,46 @@ impl Real {
         u64::from_le_bytes(self.vault_data()[120..128].try_into().unwrap())
     }
 }
+
+impl Real {
+    /// `withdraw_winnings` to the CASH account `to`.
+    pub fn withdraw_winnings_ix(&self, signer: Pubkey, to: Pubkey, amount: u64) -> Instruction {
+        Instruction {
+            program_id: self.program,
+            accounts: vec![
+                AccountMeta::new_readonly(signer, true),
+                AccountMeta::new(self.state, false),
+                AccountMeta::new_readonly(self.vault, false),
+                AccountMeta::new(self.ata(&self.vault, &CASH), false),
+                AccountMeta::new(to, false),
+                AccountMeta::new_readonly(CASH, false),
+                AccountMeta::new_readonly(TOKEN_2022, false),
+            ],
+            data: [vec![11], amount.to_le_bytes().to_vec()].concat(),
+        }
+    }
+
+    pub fn cash_of(&self, account: &Pubkey) -> u64 {
+        u64::from_le_bytes(self.ctx.account_data(account)[64..72].try_into().unwrap())
+    }
+}
+
+/// A vault with a stake linked to `names`' market (held as `held_yes`: YES or NO tokens),
+/// not yet determined.
+pub fn linked(names: (&str, &str, &str), yes: bool, n: u32, env: Option<Real>) -> (Real, Pubkey, Set, Pubkey) {
+    let mut env = env.unwrap_or_else(|| {
+        let mut env = super::real::setup();
+        env.init_config().expect("config");
+        let open = env.open_vault_ix(env.owner);
+        env.send(vec![open]).expect("open vault");
+        env
+    });
+    let stake = env.inject_stake(n);
+    let set = env.install_market(names, true);
+    let mint = if yes { set.yes_mint } else { set.no_mint };
+    env.fund_outcome(&mint, AMOUNT);
+    let ix = env.attach_ix(env.owner, stake, &set, mint);
+    env.send(vec![ix]).expect("attach");
+    (env, stake, set, mint)
+}
+

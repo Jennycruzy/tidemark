@@ -104,6 +104,9 @@ pub fn process_instruction(
         t if t == Instruction::Credit as u8 => {
             instructions::credit::process(program_id, accounts, rest)
         }
+        t if t == Instruction::WithdrawWinnings as u8 => {
+            instructions::withdraw_winnings::process(program_id, accounts, rest)
+        }
         _ => Err(TidemarkError::InvalidInstruction.into()),
     }
 }

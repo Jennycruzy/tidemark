@@ -3,32 +3,12 @@
 //! way tx 2nS6d9kd... did: outcome tokens burned, CASH paid to the holder).
 mod common;
 
-use common::real::{self, Real, assert_error};
-use common::world::{self, Set};
+use common::real::{Real, assert_error};
+use common::world;
 use solana_pubkey::Pubkey;
 use tidemark::TidemarkError;
 
-const AMOUNT: u64 = 27_435_178;
-const LATER: u64 = 500_000_000;
-
-/// A vault with a stake linked to `names`' market (held as `held_yes`: YES or NO tokens),
-/// not yet determined.
-fn linked(names: (&str, &str, &str), yes: bool, n: u32, env: Option<Real>) -> (Real, Pubkey, Set, Pubkey) {
-    let mut env = env.unwrap_or_else(|| {
-        let mut env = real::setup();
-        env.init_config().expect("config");
-        let open = env.open_vault_ix(env.owner);
-        env.send(vec![open]).expect("open vault");
-        env
-    });
-    let stake = env.inject_stake(n);
-    let set = env.install_market(names, true);
-    let mint = if yes { set.yes_mint } else { set.no_mint };
-    env.fund_outcome(&mint, AMOUNT);
-    let ix = env.attach_ix(env.owner, stake, &set, mint);
-    env.send(vec![ix]).expect("attach");
-    (env, stake, set, mint)
-}
+use world::{AMOUNT, LATER, linked};
 
 fn status(env: &Real, stake: &Pubkey) -> u8 {
     env.stake_bytes(stake)[2]

@@ -23,6 +23,7 @@ use pinocchio::sysvars::clock::Clock;
 use super::check_vault;
 use crate::cpi::require;
 use crate::error::TidemarkError;
+use crate::math::winnings_credit;
 use crate::state::{Vault, stake};
 use crate::world::{CASH_MINT, Market, check_stake, token_2022_ata, token_balance};
 
@@ -55,12 +56,11 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
 
     require(cash_account.key() == &token_2022_ata(authority.key(), &CASH_MINT), TidemarkError::TokenAccountInvalid)?;
     let balance = token_balance(cash_account, &CASH_MINT, authority.key())?;
-    let expected = u64::try_from((amount as u128 * bps as u128).div_ceil(10_000)).map_err(|_| TidemarkError::MathOverflow)?;
 
     let mut vault_data = state.try_borrow_mut_data()?;
     let mut vault = Vault(&mut vault_data[..]);
     let pending = vault.cash_pending();
-    let credited = balance.saturating_sub(pending).min(expected);
+    let (credited, expected) = winnings_credit(balance, pending, amount, bps).ok_or(TidemarkError::MathOverflow)?;
     // Redeemable tokens that were burned must have paid something.
     require(expected == 0 || credited > 0, TidemarkError::NothingToCredit)?;
     vault.set_cash_pending(pending.checked_add(credited).ok_or(TidemarkError::MathOverflow)?);

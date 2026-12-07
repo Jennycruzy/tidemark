@@ -153,6 +153,14 @@ pub fn stake_room(deposit_value: u64, max_stake_bps: u64, outstanding: u64) -> u
     limit.saturating_sub(outstanding)
 }
 
+/// What a stake may be credited: the CASH that arrived and is not yet
+/// credited, capped by what its `amount` of outcome tokens redeem for at
+/// `bps` basis points. Returns `(credited, expected)`.
+pub fn winnings_credit(balance: u64, pending: u64, amount: u64, bps: u64) -> Option<(u64, u64)> {
+    let expected = u64::try_from((amount as u128 * bps as u128).div_ceil(10_000)).ok()?;
+    Some((balance.saturating_sub(pending).min(expected), expected))
+}
+
 /// Funding earned beyond the highest total already counted pays down what is
 /// outstanding. Returns the new outstanding amount and the new mark.
 pub fn apply_refill(outstanding: u64, mark: i64, earned_now: i64) -> (u64, i64) {

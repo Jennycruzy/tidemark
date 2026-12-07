@@ -2,7 +2,7 @@
 //! the hedge target, proportional close and the swap amounts. Pure host
 //! tests: no LiteSVM.
 use proptest::prelude::*;
-use tidemark::math::{advance_for, apply_refill, extra_lots_to_close, lamports_for_quote, pricing_rate, stake_room, Adjust, hedge_adjust, lots_for, price_ceiling, price_floor, quote_lots_for, swap_amounts};
+use tidemark::math::{advance_for, apply_refill, extra_lots_to_close, lamports_for_quote, pricing_rate, stake_room, Adjust, hedge_adjust, lots_for, price_ceiling, price_floor, quote_lots_for, swap_amounts, winnings_credit};
 
 const LOT: u64 = 10_000_000;
 
@@ -160,5 +160,21 @@ proptest! {
         if let Some(lamports) = lamports_for_quote(quote, price, tick, LOT) {
             prop_assert!(quote_lots_for(lamports, price, tick, LOT).unwrap() <= quote);
         }
+    }
+
+    /// Winnings credited never exceed the CASH that arrived uncredited, nor what the
+    /// position redeems for, and a losing position gets nothing.
+    #[test]
+    fn credited_winnings_are_bounded_by_cash_and_by_the_position(
+        balance in 0u64..u64::MAX / 2, pending in 0u64..u64::MAX / 2, amount in 0u64..u64::MAX / 2, bps in 0u64..=10_000
+    ) {
+        let (credited, expected) = winnings_credit(balance, pending, amount, bps).unwrap();
+        prop_assert!(credited <= balance.saturating_sub(pending));
+        prop_assert!(credited <= expected);
+        prop_assert!(expected <= amount);
+        if bps == 0 { prop_assert_eq!(credited, 0); }
+        // Crediting again after the credit finds nothing new from the same cash.
+        let (again, _) = winnings_credit(balance, pending + credited, amount, bps).unwrap();
+        prop_assert!(again <= balance.saturating_sub(pending + credited));
     }
 }

@@ -9,6 +9,7 @@ pub mod pause_new_stakes;
 pub mod stake;
 pub mod switch;
 pub mod withdraw;
+pub mod withdraw_winnings;
 
 use pinocchio::account_info::AccountInfo;
 use pinocchio::program_error::ProgramError;
