@@ -59,8 +59,8 @@ export function createFixtureSource(): DataSource {
     address: worldFile.pubkey,
     yesMint: world.yesMint.toBase58(),
     noMint: world.noMint.toBase58(),
-    yesPrice: null,
-    noPrice: null,
+    yesPrice: 0.54,
+    noPrice: 0.47,
   }
   return {
     kind: 'fixture',
@@ -70,7 +70,12 @@ export function createFixtureSource(): DataSource {
       // ?hedge=off previews the dollar state: no SOL, the deposit held as the quote balance
       vault: (() => {
         const v = decodeVault(fromBase64(vaultFile.state))
-        return typeof location !== 'undefined' && location.search.includes('hedge=off') ? { ...v, hedge: 'off' as const, solLamports: 0n } : v
+        const q = typeof location !== 'undefined' ? location.search : ''
+        // Query switches for looking at each blocked state with fixture data
+        if (q.includes('hedge=off')) return { ...v, hedge: 'off' as const, solLamports: 0n }
+        if (q.includes('reserve=open')) return { ...v, reserve: v.earned + 5_000_000n }
+        if (q.includes('readings=few')) return { ...v, readings: v.readings.slice(-3) }
+        return v
       })(),
       traderRegistered: true,
       walletLamports: 0n,
@@ -82,7 +87,7 @@ export function createFixtureSource(): DataSource {
       })),
     }),
     getSolUsd: async () => vaultFile.solUsd,
-    getEligibility: async () => true,
+    getEligibility: async () => !(typeof location !== 'undefined' && location.search.includes('country=blocked')),
     getMarkets: async (q) => (q.q && !market.title.toLowerCase().includes(q.q.toLowerCase()) ? [] : [market]),
     getSlot: async () => 0n,
   }

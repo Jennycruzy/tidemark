@@ -44,7 +44,7 @@ function Loader({ children }: { children: ReactNode }) {
   useEffect(() => {
     createDataSource().then(async (s) => {
       setSource(s)
-      if (isFixtureMode) setPreviewOwner((await import('../data/fixture')).fixtureOwner())
+      if (isFixtureMode && !location.search.includes('wallet=none')) setPreviewOwner((await import('../data/fixture')).fixtureOwner())
     })
   }, [])
 

@@ -14,7 +14,7 @@ import { useSendTransaction, useSendVersioned } from './send'
 import { compile, planWithDebtRoute } from './routes'
 import { PlainError } from './errors'
 import { explain, type ErrorInfo } from './errors'
-import { ErrorText, Notice } from './ui'
+import { ConnectButton, ErrorText, Notice } from './ui'
 
 const BLOCKS: Record<StakeBlock, string> = {
   paused: 'New stakes are paused right now.',
@@ -68,7 +68,7 @@ export default function StakePage() {
   const maxDays = useMemo(() => (vault && config ? maxDaysAllowed(vault, config, solUsd, now) : 1), [vault, config, solUsd, now])
   useEffect(() => { if (vault && config && days > maxDays) setDays(maxDays) }, [maxDays, days, vault, config])
 
-  if (!owner) return (<><h1>Stake days</h1><p className="lead">Connect a wallet to stake days of your earnings on a match.</p></>)
+  if (!owner) return (<><h1>Stake days</h1><p className="lead">Connect a wallet to stake days of your earnings on a match.</p><div className="row"><ConnectButton /></div></>)
   if (!config || !snapshot) return (<><h1>Stake days</h1><p className="lead">Loading…</p></>)
   if (!vault) return (<><h1>Stake days</h1><Notice title="You need a vault first" tone="info"><Link className="link" to="/app">Open your vault</Link> and make a deposit, then come back.</Notice></>)
 
@@ -150,7 +150,7 @@ export default function StakePage() {
               <li><span>Earnings refill it by about</span><b>{!existing && quote.refillAt ? `${date(quote.refillAt)} (${quote.refillDays} ${quote.refillDays === 1 ? 'day' : 'days'})` : existing ? 'See My stakes' : '—'}</b></li>
               <li><span>Your deposit</span><b>untouched</b></li>
             </ul>
-            <p className="source">The program prices the advance from the lower of your vault’s last-week and last-three-day earnings, then takes {100 - config.haircutBps / 100}% off for safety.{quote.room !== null ? ` Room left to advance: ${usd(quote.room)}.` : ''}</p>
+            <p className="source">The program prices the advance from the lower of your vault’s weekly and three-day average earnings, then takes {100 - config.haircutBps / 100}% off for safety.{quote.room !== null ? ` Room left to advance: ${usd(quote.room)}.` : ''}</p>
           </div>
 
           {chosen && pick && (
