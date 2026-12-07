@@ -90,6 +90,8 @@ pub enum TidemarkError {
     StaleFunding = 6040,
     /// That mint is already linked to another open stake of this vault.
     MintAlreadyLinked = 6041,
+    /// The vault is healthy and holds no quote debt, so there is nothing to rebalance.
+    RebalanceNotNeeded = 6042,
 }
 
 impl From<TidemarkError> for ProgramError {

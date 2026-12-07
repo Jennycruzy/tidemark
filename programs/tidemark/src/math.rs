@@ -153,6 +153,29 @@ pub fn stake_room(deposit_value: u64, max_stake_bps: u64, outstanding: u64) -> u
     limit.saturating_sub(outstanding)
 }
 
+/// Effective collateral over maintenance margin, in basis points. A position
+/// with no maintenance margin is as healthy as it gets; collateral at or
+/// below zero is not healthy at all.
+pub fn health_bps(effective_collateral: i64, maintenance_margin: u64) -> u64 {
+    if maintenance_margin == 0 {
+        return u64::MAX;
+    }
+    if effective_collateral <= 0 {
+        return 0;
+    }
+    ((effective_collateral as u128 * 10_000) / maintenance_margin as u128).min(u64::MAX as u128) as u64
+}
+
+/// The short that brings health back to `min_health_bps`: maintenance margin
+/// scales with the short, so keep the share `health / min` of it. Never more
+/// than the short held, and never more when already healthy.
+pub fn lots_for_health(short_lots: u64, health: u64, min_health_bps: u64) -> u64 {
+    if health >= min_health_bps || min_health_bps == 0 {
+        return short_lots;
+    }
+    ((short_lots as u128 * health as u128) / min_health_bps as u128) as u64
+}
+
 /// What a stake may be credited: the CASH that arrived and is not yet
 /// credited, capped by what its `amount` of outcome tokens redeem for at
 /// `bps` basis points. Returns `(credited, expected)`.

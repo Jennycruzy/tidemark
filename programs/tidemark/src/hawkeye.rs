@@ -31,6 +31,10 @@ pub struct Margin {
     pub unsettled_funding_quote_lots: i64,
     /// Most of the quote balance Phoenix will let out right now.
     pub withdrawable_quote_lots: u64,
+    /// Collateral after Phoenix's discounts and the position's unrealized result.
+    pub effective_collateral_quote_lots: i64,
+    pub maintenance_margin_quote_lots: u64,
+    pub is_liquidatable: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,6 +83,9 @@ pub fn decode_margin(data: &[u8]) -> Result<Margin, ProgramError> {
         collateral_quote_lots: i64_at(data, 16),
         unsettled_funding_quote_lots: i64_at(data, 104),
         withdrawable_quote_lots: u64_at(data, 40),
+        effective_collateral_quote_lots: i64_at(data, 24),
+        maintenance_margin_quote_lots: u64_at(data, 56),
+        is_liquidatable: data[14] != 0,
     })
 }
 

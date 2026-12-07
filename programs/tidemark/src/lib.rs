@@ -57,6 +57,7 @@ pub enum Instruction {
     Attach = 9,
     Credit = 10,
     WithdrawWinnings = 11,
+    Rebalance = 12,
 }
 
 pub fn process_instruction(
@@ -106,6 +107,9 @@ pub fn process_instruction(
         }
         t if t == Instruction::WithdrawWinnings as u8 => {
             instructions::withdraw_winnings::process(program_id, accounts, rest)
+        }
+        t if t == Instruction::Rebalance as u8 => {
+            instructions::rebalance::process(program_id, accounts, rest)
         }
         _ => Err(TidemarkError::InvalidInstruction.into()),
     }

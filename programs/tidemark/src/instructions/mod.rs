@@ -6,6 +6,7 @@ pub mod init_config;
 pub mod observe;
 pub mod open_vault;
 pub mod pause_new_stakes;
+pub mod rebalance;
 pub mod stake;
 pub mod switch;
 pub mod withdraw;
