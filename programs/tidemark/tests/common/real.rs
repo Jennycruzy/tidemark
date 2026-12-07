@@ -704,6 +704,57 @@ impl Real {
         tidemark::state::Vault(&mut data[..]).market_points()
     }
 
+    /// The vault's daily records.
+    pub fn day_records(&self) -> Vec<tidemark::state::DayRecord> {
+        let mut data = self.vault_data();
+        tidemark::state::Vault(&mut data[..]).days()
+    }
+
+    /// What the switch would read from the daily records now, taking now as
+    /// the time of the newest reading.
+    pub fn lookback_now(&self) -> tidemark::math::Lookback {
+        let last = self.market_funding_points().last().expect("a reading").0;
+        tidemark::math::lookback(&self.day_records(), last / tidemark::state::DAY_SECS)
+    }
+
+    /// Write the vault and config accounts as they are now, with what `switch`
+    /// is expected to do, for the keeper's tests. Does nothing unless
+    /// `TIDEMARK_WRITE_FIXTURES` is set.
+    pub fn dump_decision(&self, name: &str, action: &str, reason: &str) {
+        if std::env::var("TIDEMARK_WRITE_FIXTURES").is_err() {
+            return;
+        }
+        let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+        let now = self.market_funding_points().last().expect("a reading").0;
+        let config = self.ctx.svm.get_account(&self.config).expect("config").data;
+        let json = serde_json::json!({
+            "name": name,
+            "now": now,
+            "vault": hex(&self.vault_data()),
+            "config": hex(&config),
+            "expect": { "action": action, "reason": reason },
+        });
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../keeper/test/fixtures/vaults");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(format!("{name}.json")), serde_json::to_string_pretty(&json).unwrap() + "\n").unwrap();
+    }
+
+    /// Hourly observations until the daily records hold `days` complete days
+    /// ending yesterday.
+    pub fn observed_until_complete_days(&mut self, days: usize, perp_over_spot: f64) {
+        self.observed_until_complete_days_at(150.0, days, perp_over_spot);
+    }
+
+    /// The same with spot at `spot_usd`.
+    pub fn observed_until_complete_days_at(&mut self, spot_usd: f64, days: usize, perp_over_spot: f64) {
+        let mut guard = 0;
+        while self.market_funding_points().is_empty() || self.lookback_now().run < days {
+            self.observed_hours_at(spot_usd, 1, perp_over_spot);
+            guard += 1;
+            assert!(guard < 24 * 45, "the days never completed: {:?}", self.day_records());
+        }
+    }
+
     /// `hours` hours of funding, each followed by an observation.
     pub fn observed_hours(&mut self, hours: usize, perp_over_spot: f64) {
         self.observed_hours_at(150.0, hours, perp_over_spot);

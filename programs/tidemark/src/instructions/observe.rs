@@ -74,6 +74,8 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let reserve = reserve_for(&phx, &cfg, &margin, &asset)?;
     let mut data = state.try_borrow_mut_data()?;
     let mut vault = Vault(&mut data[..]);
+    let previous = vault.ring_len().checked_sub(1).and_then(|i| vault.reading(i));
+    vault.record_day(previous, &reading, reading.is_fresh(cfg.max_funding_age_secs()));
     vault.push_reading(now, reading);
     vault.set_earned(accumulated);
     // The reserve only rises; the first funding earned fills it.

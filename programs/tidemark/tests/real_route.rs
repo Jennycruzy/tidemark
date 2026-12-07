@@ -88,7 +88,7 @@ fn setup_pinned() -> Real {
     env.open_and_deposit(10 * common::LAMPORTS_PER_SOL);
     let hedge = env.hedge_ix();
     env.send(vec![hedge]).unwrap();
-    env.observed_hours(8, 0.98);
+    env.observed_until_complete_days(7, 0.98);
     env
 }
 

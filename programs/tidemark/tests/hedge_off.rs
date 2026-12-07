@@ -15,8 +15,10 @@ use tidemark::state::Vault;
 const DEPOSIT_SOL: u64 = 10;
 
 fn price(env: &mut Real, usd: f64) {
+    use phoenix_rise_litesvm_test::{FixtureOraclePriceUpdate, FixturePrice};
     env.ctx.set_mark_price("SOL", usd).unwrap();
-    env.ctx.refresh_all_prices().unwrap();
+    // Only SOL's oracle is refreshed: refreshing every market runs out of compute once many days have passed.
+    env.ctx.update_oracle_prices(&[FixtureOraclePriceUpdate::new("SOL", Some(FixturePrice::from_usd(usd)), FixturePrice::from_usd(usd))]);
 }
 
 fn quote_usd(env: &mut Real) -> f64 {
@@ -54,7 +56,7 @@ fn switched_off() -> Real {
     env.open_and_deposit(DEPOSIT_SOL * SOL);
     let hedge = env.hedge_ix();
     env.send(vec![hedge]).unwrap();
-    env.observed_hours(8, 0.98);
+    env.observed_until_complete_days(7, 0.98);
     switch(&mut env, 150.0).expect("the hedge switches off");
     env
 }
@@ -66,7 +68,7 @@ fn switching_off_leaves_dollars_and_no_sol() {
     assert_eq!(env.position_lots(), 0, "no short");
     assert_eq!(env.phoenix_sol(), 0, "no SOL collateral");
     let usd = quote_usd(&mut env);
-    assert!(usd > 1_480.0 && usd < 1_500.0, "about 1,500 dollars of quote collateral: {usd}");
+    assert!(usd > 1_380.0 && usd < 1_500.0, "about 1,500 dollars less a week of funding paid: {usd}");
 }
 
 /// Off, then the price moves, then on, then (after a quiet week) off again.
@@ -85,7 +87,7 @@ fn round_trip(moved_to: f64) {
 
     // A week of market funding that is not negative turns the hedge on, at the new price.
     // Perp slightly above spot, which pays shorts: at exactly spot the index drifts down a unit an hour.
-    env.observed_hours_at(moved_to, 192, 1.01);
+    env.observed_until_complete_days_at(moved_to, 30, 1.02);
     switch(&mut env, moved_to).expect("the hedge switches back on");
     assert_eq!(hedge_state(&env), tidemark::state::HEDGE_ON);
     let lots = env.position_lots();
@@ -128,7 +130,7 @@ fn a_route_through_an_unpinned_program_is_refused_both_ways() {
     env.open_and_deposit(DEPOSIT_SOL * SOL);
     let hedge = env.hedge_ix();
     env.send(vec![hedge]).unwrap();
-    env.observed_hours(8, 0.98);
+    env.observed_until_complete_days(7, 0.98);
 
     // Off: sale through a program the config does not list.
     let route = env.venue_route(150.0, real::SPL_TOKEN);
@@ -138,7 +140,7 @@ fn a_route_through_an_unpinned_program_is_refused_both_ways() {
     assert_eq!(env.phoenix_sol(), DEPOSIT_SOL * SOL);
 
     switch(&mut env, 150.0).unwrap();
-    env.observed_hours(168, 1.0);
+    env.observed_until_complete_days(30, 1.02);
     // On: purchase through an unpinned program.
     let route = env.venue_buy_route(150.0, real::SPL_TOKEN);
     let ix = env.switch_ix_with(Some(&route));
@@ -154,7 +156,7 @@ fn a_route_that_pays_less_than_the_oracle_floor_is_refused_both_ways() {
     env.open_and_deposit(DEPOSIT_SOL * SOL);
     let hedge = env.hedge_ix();
     env.send(vec![hedge]).unwrap();
-    env.observed_hours(8, 0.98);
+    env.observed_until_complete_days(7, 0.98);
 
     // Off: the route pays 5 percent under the oracle; the floor is 1 percent under.
     let route = env.venue_route(142.5, common::venue_id());
@@ -168,7 +170,7 @@ fn a_route_that_pays_less_than_the_oracle_floor_is_refused_both_ways() {
     let ix = env.switch_ix_with(Some(&route));
     env.send(vec![ix]).expect("a fill inside the tolerance is accepted");
 
-    env.observed_hours(168, 1.0);
+    env.observed_until_complete_days(30, 1.02);
     // On: the route buys at 157.5 per SOL, 5 percent worse than the oracle.
     let route = env.venue_buy_route(157.5, common::venue_id());
     let ix = env.switch_ix_with(Some(&route));
@@ -184,7 +186,7 @@ fn a_route_that_pays_less_than_the_oracle_floor_is_refused_both_ways() {
 #[test]
 fn a_caller_cannot_choose_the_amounts_of_either_swap() {
     let mut env = switched_off();
-    env.observed_hours(168, 1.0);
+    env.observed_until_complete_days(30, 1.02);
     // The only data is the packed route; bytes after it, or numbers instead of it, are refused.
     for extra in [vec![7u8], 1_000_000u64.to_le_bytes().to_vec()] {
         let mut ix = env.switch_ix();
@@ -261,7 +263,7 @@ fn a_switch_that_cannot_close_the_short_sells_nothing() {
     let hedge = env.hedge_ix();
     env.send(vec![hedge]).unwrap();
     // The perp trades 3 percent under spot, outside the band the close may fill in.
-    env.observed_hours(8, 0.97);
+    env.observed_until_complete_days(7, 0.97);
     let ix = env.switch_ix();
     assert_error(env.send(vec![ix]), TidemarkError::SwapIncomplete);
     assert_eq!(env.position_lots(), -1000, "the short is still there");
@@ -279,7 +281,7 @@ fn switch_accepts_routes_packed_by_the_keeper_code() {
     env.open_and_deposit(DEPOSIT_SOL * SOL);
     let hedge = env.hedge_ix();
     env.send(vec![hedge]).unwrap();
-    env.observed_hours(8, 0.98);
+    env.observed_until_complete_days(7, 0.98);
 
     let packed = env.venue_route(150.0, common::venue_id());
     let fixture = env.route_from_fixture("sell");
@@ -290,7 +292,7 @@ fn switch_accepts_routes_packed_by_the_keeper_code() {
     assert_eq!(hedge_state(&env), tidemark::state::HEDGE_OFF);
     assert_eq!(env.phoenix_sol(), 0);
 
-    env.observed_hours(168, 1.0);
+    env.observed_until_complete_days(30, 1.02);
     let packed = env.venue_buy_route(150.0, common::venue_id());
     let fixture = env.route_from_fixture("buy");
     assert_eq!(fixture.bytes, packed.bytes);

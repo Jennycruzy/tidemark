@@ -1,0 +1,1731 @@
+[
+ {
+  "name": "thirty complete days",
+  "today": 20000,
+  "days": [
+   {
+    "day": 19999,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19998,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19997,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19996,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19995,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19994,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19993,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19992,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19991,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19990,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19989,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19988,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19987,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19986,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19985,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19984,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19983,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19982,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19981,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19980,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19979,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19978,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19977,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19976,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19975,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19974,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19973,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19972,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19971,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19970,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   }
+  ],
+  "expect": {
+   "run": 30,
+   "earned": -300,
+   "market": 150
+  }
+ },
+ {
+  "name": "ten complete days (warm-up)",
+  "today": 20000,
+  "days": [
+   {
+    "day": 19999,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19998,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19997,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19996,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19995,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19994,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19993,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19992,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19991,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19990,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   }
+  ],
+  "expect": {
+   "run": 10,
+   "earned": -100,
+   "market": null
+  }
+ },
+ {
+  "name": "yesterday incomplete",
+  "today": 20000,
+  "days": [
+   {
+    "day": 19999,
+    "flags": 3,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19998,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19997,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19996,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19995,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19994,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19993,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19992,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19991,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19990,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19989,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19988,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19987,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19986,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19985,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19984,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19983,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19982,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19981,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19980,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19979,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19978,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19977,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19976,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19975,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19974,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19973,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19972,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19971,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19970,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   }
+  ],
+  "expect": {
+   "run": 0,
+   "earned": 0,
+   "market": null
+  }
+ },
+ {
+  "name": "incomplete day stops the run",
+  "today": 20000,
+  "days": [
+   {
+    "day": 19999,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19998,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19997,
+    "flags": 3,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19996,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19995,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19994,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19993,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19992,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19991,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19990,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19989,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19988,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19987,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19986,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19985,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19984,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19983,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19982,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19981,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19980,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19979,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19978,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19977,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19976,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19975,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19974,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19973,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19972,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19971,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19970,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   }
+  ],
+  "expect": {
+   "run": 2,
+   "earned": -20,
+   "market": null
+  }
+ },
+ {
+  "name": "a missing day stops the run",
+  "today": 20000,
+  "days": [
+   {
+    "day": 19999,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19998,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19997,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19996,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19994,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19993,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19992,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19991,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19990,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19989,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19988,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19987,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19986,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19985,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19984,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19983,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19982,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19981,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19980,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19979,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19978,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19977,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19976,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19975,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19974,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19973,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19972,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19971,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19970,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   }
+  ],
+  "expect": {
+   "run": 4,
+   "earned": -40,
+   "market": null
+  }
+ },
+ {
+  "name": "a stale index day keeps the earnings but not the market",
+  "today": 20000,
+  "days": [
+   {
+    "day": 19999,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19998,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19997,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19996,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19995,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19994,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19992,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19991,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19990,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19989,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19988,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19987,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19986,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19985,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19984,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19983,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19982,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19981,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19980,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19979,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19978,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19977,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19976,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19975,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19974,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19973,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19972,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19971,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19970,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19993,
+    "flags": 5,
+    "earned": -10,
+    "market": 5
+   }
+  ],
+  "expect": {
+   "run": 30,
+   "earned": -300,
+   "market": null
+  }
+ },
+ {
+  "name": "today is never counted",
+  "today": 20000,
+  "days": [
+   {
+    "day": 20000,
+    "flags": 1,
+    "earned": -1000,
+    "market": 0
+   },
+   {
+    "day": 19999,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19998,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19997,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19996,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19995,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19994,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19993,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   }
+  ],
+  "expect": {
+   "run": 7,
+   "earned": -70,
+   "market": null
+  }
+ },
+ {
+  "name": "records older than thirty days are ignored",
+  "today": 20000,
+  "days": [
+   {
+    "day": 19999,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19998,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19997,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19996,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19995,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19994,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19993,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19992,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19991,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19990,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19989,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19988,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19987,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19986,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19985,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19984,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19983,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19982,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19981,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19980,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19979,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19978,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19977,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19976,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19975,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19974,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19973,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19972,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19971,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19970,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19969,
+    "flags": 1,
+    "earned": -9999,
+    "market": -9999
+   },
+   {
+    "day": 19955,
+    "flags": 1,
+    "earned": -9999,
+    "market": -9999
+   }
+  ],
+  "expect": {
+   "run": 30,
+   "earned": -300,
+   "market": 150
+  }
+ },
+ {
+  "name": "a day not marked present is ignored",
+  "today": 20000,
+  "days": [
+   {
+    "day": 19999,
+    "flags": 0,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19998,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19997,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19996,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19995,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19994,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19993,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19992,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   },
+   {
+    "day": 19991,
+    "flags": 1,
+    "earned": -10,
+    "market": 5
+   }
+  ],
+  "expect": {
+   "run": 0,
+   "earned": 0,
+   "market": null
+  }
+ },
+ {
+  "name": "one terrible day inside a good month",
+  "today": 20000,
+  "days": [
+   {
+    "day": 19999,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19998,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19997,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19996,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19995,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19994,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19993,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19992,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19991,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19990,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19989,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19987,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19986,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19985,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19984,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19983,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19982,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19981,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19980,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19979,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19978,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19977,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19976,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19975,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19974,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19973,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19972,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19971,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19970,
+    "flags": 1,
+    "earned": 100,
+    "market": 10
+   },
+   {
+    "day": 19988,
+    "flags": 1,
+    "earned": -500,
+    "market": -50
+   }
+  ],
+  "expect": {
+   "run": 30,
+   "earned": 2400,
+   "market": 240
+  }
+ },
+ {
+  "name": "market negative over the month",
+  "today": 20000,
+  "days": [
+   {
+    "day": 19999,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19998,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19997,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19996,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19995,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19994,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19993,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19992,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19991,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19990,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19989,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19988,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19987,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19986,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19985,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19984,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19983,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19982,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19981,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19980,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19979,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19978,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19977,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19976,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19975,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19974,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19973,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19972,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19971,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   },
+   {
+    "day": 19970,
+    "flags": 1,
+    "earned": 50,
+    "market": -3
+   }
+  ],
+  "expect": {
+   "run": 30,
+   "earned": 1500,
+   "market": -90
+  }
+ }
+]

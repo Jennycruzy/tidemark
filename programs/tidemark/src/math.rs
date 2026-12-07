@@ -280,3 +280,31 @@ mod tests {
         assert_eq!(price_ceiling(1, 1), 2);
     }
 }
+
+/// What the switch learns from the daily records.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Lookback {
+    /// Consecutive complete days ending yesterday, at most `LOOKBACK_DAYS`.
+    pub run: usize,
+    /// Funding the vault earned over those days, in quote lots.
+    pub earned: i64,
+    /// What the market's funding index moved over all `LOOKBACK_DAYS` days: only
+    /// when every one of them is complete and its index was live.
+    pub market: Option<i64>,
+}
+
+/// Read the daily records at `today` (a day number). Today is still being
+/// recorded, so it is never counted.
+pub fn lookback(days: &[crate::state::DayRecord], today: u32) -> Lookback {
+    use crate::state::{DAY_MARKET_STALE, LOOKBACK_DAYS};
+    let (mut run, mut earned, mut market, mut live) = (0usize, 0i64, 0i64, true);
+    for k in 1..=LOOKBACK_DAYS as u32 {
+        let Some(day) = today.checked_sub(k) else { break };
+        let Some(rec) = days.iter().find(|d| d.day == day && d.complete()) else { break };
+        run += 1;
+        earned = earned.saturating_add(rec.earned);
+        market = market.saturating_add(rec.market);
+        live &= rec.flags & DAY_MARKET_STALE == 0;
+    }
+    Lookback { run, earned, market: (run == LOOKBACK_DAYS && live).then_some(market) }
+}

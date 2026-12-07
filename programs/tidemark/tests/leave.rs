@@ -116,7 +116,7 @@ fn leave_with_an_advance_out_new_stakes_paused_and_a_stake_linked() {
 fn leave_with_the_hedge_off_an_advance_out_and_new_stakes_paused() {
     let (mut env, advance_usd) = staked();
     // A week of the short paying funding turns the hedge off.
-    env.observed_hours(168, 0.995);
+    env.observed_until_complete_days(7, 0.995);
     env.ctx.refresh_all_prices().unwrap();
     let ix = env.switch_ix();
     env.send(vec![ix]).expect("the hedge switches off");

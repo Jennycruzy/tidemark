@@ -34,6 +34,45 @@ pub const HEDGE_OFF: u8 = 2;
 pub const RING_CAPACITY: usize = 168;
 pub const READING_SIZE: usize = 40;
 
+/// Days of funding the switch looks back over. Changing it changes the size of
+/// the vault account.
+pub const LOOKBACK_DAYS: usize = 30;
+/// Fewest complete days the switch needs before it will turn the hedge off.
+pub const MIN_OFF_DAYS: usize = 7;
+/// Daily records kept: the lookback plus the day in progress.
+pub const DAY_SLOTS: usize = LOOKBACK_DAYS + 1;
+/// Bytes of one daily record.
+pub const DAY_SIZE: usize = 24;
+/// Longest gap between two readings that still counts as continuous: one
+/// missed hour and a half.
+pub const MAX_READING_GAP_SECS: u32 = 5_400;
+/// Seconds in a day number.
+pub const DAY_SECS: u32 = 86_400;
+/// Day record flags.
+pub const DAY_PRESENT: u8 = 1;
+/// Readings are missing or too far apart somewhere in the day.
+pub const DAY_INCOMPLETE: u8 = 2;
+/// The market's funding index had stopped updating during part of the day.
+pub const DAY_MARKET_STALE: u8 = 4;
+
+/// One day's totals, as recorded by `observe`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DayRecord {
+    /// Unix time divided by 86,400.
+    pub day: u32,
+    pub flags: u8,
+    /// Funding the vault earned during the day, in quote lots.
+    pub earned: i64,
+    /// What the market's cumulative funding index moved during the day.
+    pub market: i64,
+}
+
+impl DayRecord {
+    pub fn complete(&self) -> bool {
+        self.flags & DAY_PRESENT != 0 && self.flags & DAY_INCOMPLETE == 0
+    }
+}
+
 fn read_u16(data: &[u8], at: usize) -> u16 {
     u16::from_le_bytes(data[at..at + 2].try_into().unwrap())
 }
@@ -218,7 +257,10 @@ pub mod vault {
     /// the cost reserve. It only ever rises, and it stays in the vault.
     pub const RESERVE: usize = 136;
     pub const RING: usize = 144;
-    pub const SIZE: usize = RING + super::RING_CAPACITY * super::READING_SIZE;
+    /// Thirty-one daily records follow the ring (thirty days and the one in
+    /// progress): `day u32`, flags, `earned i64`, `market i64`, at slot `day % 31`.
+    pub const DAYS: usize = RING + super::RING_CAPACITY * super::READING_SIZE;
+    pub const SIZE: usize = DAYS + super::DAY_SLOTS * super::DAY_SIZE;
 }
 
 /// One hourly observation.
@@ -376,6 +418,66 @@ impl<'a> Vault<'a> {
         let next = (head + 1) % RING_CAPACITY;
         self.0[vault::RING_HEAD..vault::RING_HEAD + 2].copy_from_slice(&(next as u16).to_le_bytes());
         self.0[vault::LAST_OBSERVED..vault::LAST_OBSERVED + 8].copy_from_slice(&now.to_le_bytes());
+    }
+    /// Every daily record that has been written.
+    pub fn days(&self) -> alloc::vec::Vec<DayRecord> {
+        (0..DAY_SLOTS).filter_map(|slot| self.day_at(slot)).filter(|d| d.flags & DAY_PRESENT != 0).collect()
+    }
+    fn day_at(&self, slot: usize) -> Option<DayRecord> {
+        let at = vault::DAYS + slot * DAY_SIZE;
+        Some(DayRecord {
+            day: read_u32(self.0, at),
+            flags: self.0[at + 4],
+            earned: read_i64(self.0, at + 8),
+            market: read_i64(self.0, at + 16),
+        })
+    }
+    fn write_day(&mut self, slot: usize, d: &DayRecord) {
+        let at = vault::DAYS + slot * DAY_SIZE;
+        self.0[at..at + 4].copy_from_slice(&d.day.to_le_bytes());
+        self.0[at + 4] = d.flags;
+        self.0[at + 8..at + 16].copy_from_slice(&d.earned.to_le_bytes());
+        self.0[at + 16..at + 24].copy_from_slice(&d.market.to_le_bytes());
+    }
+    fn flag_day(&mut self, day: u32, flag: u8) {
+        let slot = day as usize % DAY_SLOTS;
+        if let Some(mut d) = self.day_at(slot) {
+            if d.flags & DAY_PRESENT != 0 && d.day == day {
+                d.flags |= flag;
+                self.write_day(slot, &d);
+            }
+        }
+    }
+    /// Add the interval from `prev` to `cur` to the day `cur` falls in. Call it
+    /// before the reading is pushed. An interval longer than the allowed gap, or
+    /// a first reading, marks the days it leaves uncovered as incomplete.
+    pub fn record_day(&mut self, prev: Option<Reading>, cur: &Reading, market_fresh: bool) {
+        let day = cur.timestamp / DAY_SECS;
+        let slot = day as usize % DAY_SLOTS;
+        let mut rec = match self.day_at(slot) {
+            Some(d) if d.flags & DAY_PRESENT != 0 && d.day == day => d,
+            _ => DayRecord { day, flags: DAY_PRESENT, earned: 0, market: 0 },
+        };
+        match prev {
+            Some(p) if cur.timestamp > p.timestamp => {
+                if cur.timestamp - p.timestamp > MAX_READING_GAP_SECS {
+                    rec.flags |= DAY_INCOMPLETE;
+                    self.flag_day(p.timestamp / DAY_SECS, DAY_INCOMPLETE);
+                }
+                // Phoenix's running funding total restarts when a position closes or opens,
+                // so across such an interval the difference measures nothing; it counts as zero.
+                if p.base_lots != 0 && cur.base_lots != 0 {
+                    rec.earned = rec.earned.saturating_add(cur.funding_accumulated.saturating_sub(p.funding_accumulated));
+                }
+                rec.market = rec.market.saturating_add(cur.market_funding.saturating_sub(p.market_funding));
+            }
+            _ => rec.flags |= DAY_INCOMPLETE,
+        }
+        if !market_fresh {
+            rec.flags |= DAY_MARKET_STALE;
+        }
+        // Writing the slot may have replaced an older day; flag_day above ran first on the old record.
+        self.write_day(slot, &rec);
     }
     /// Reading `i` counted from the oldest kept one.
     pub fn reading(&self, i: usize) -> Option<Reading> {
