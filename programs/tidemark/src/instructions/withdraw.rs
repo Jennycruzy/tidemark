@@ -50,6 +50,78 @@ fn check_quote_account(info: &AccountInfo, cfg: &Config, holder: &Pubkey) -> Pro
     require(&data[32..64] == holder.as_ref(), TidemarkError::ConfigMismatch)
 }
 
+/// Shrink the short to fit the SOL that stays, and if that realises a loss
+/// (a negative quote balance) sell just enough of the SOL, at an amount and
+/// floor price computed from Phoenix's oracle, to clear it. `available` is
+/// the most SOL the sale may use. Returns the lamports sold.
+#[allow(clippy::too_many_arguments)]
+pub fn settle_for_staying<'a>(
+    phx: &Phx<'a>,
+    authority: &'a AccountInfo,
+    vault_quote: &'a AccountInfo,
+    cfg: &Config,
+    signers: &[Signer],
+    staying: u64,
+    available: u64,
+    tail: &'a [AccountInfo],
+    route: &[u8],
+) -> Result<u64, ProgramError> {
+    let lot = cfg.lots_lamports();
+    // Shrink the short in proportion to the SOL that stays.
+    close_short_to(phx, authority, cfg, signers, lots_for(staying, lot))?;
+
+    // A short that lost money leaves a negative quote balance: sell just
+    // enough SOL, at a price the program reads, to clear it.
+    let mut margin = hawkeye::view_margin(phx)?;
+    let mut sold = 0u64;
+    if margin.collateral_quote_lots < 0 {
+        let index = hawkeye::view_bbo(phx)?.index_price_ticks;
+        require(index > 0, TidemarkError::PriceUnavailable)?;
+        // Paying for the close with SOL lowers what the short may be sized
+        // to, so close the lots that sale will free up now, while the loss
+        // per lot is still known, rather than leave a second debt behind.
+        let asset = hawkeye::view_asset(phx)?;
+        if asset.base_lots < 0 {
+            let per_lot = index.saturating_mul(cfg.tick_size());
+            let loss = asset.unrealized_pnl_quote_lots.min(0).unsigned_abs();
+            if let Some(extra) = extra_lots_to_close(
+                margin.collateral_quote_lots.unsigned_abs(),
+                asset.base_lots.unsigned_abs(),
+                loss,
+                per_lot,
+                cfg.tolerance_bps(),
+            ) {
+                let target = asset.base_lots.unsigned_abs() - extra;
+                close_short_to(phx, authority, cfg, signers, target)?;
+                margin = hawkeye::view_margin(phx)?;
+            }
+        }
+    }
+    if margin.collateral_quote_lots < 0 {
+        let debt = margin.collateral_quote_lots.unsigned_abs();
+        let index = hawkeye::view_bbo(phx)?.index_price_ticks;
+        let amounts = swap_amounts(debt, index, cfg.tick_size(), lot, cfg.tolerance_bps())
+            .ok_or(TidemarkError::MathOverflow)?;
+        require(amounts.amount_in <= available, TidemarkError::CollateralTooLowForDebt)?;
+        require(!tail.is_empty(), TidemarkError::VenueDataInvalid)?;
+        let venue_accounts = tail;
+        venue::check_route(route, venue_accounts, cfg, authority.key())?;
+        phx.swap_native_sell(
+            authority,
+            vault_quote,
+            amounts.amount_in,
+            amounts.min_amount_out,
+            route,
+            venue_accounts,
+            signers,
+        )?;
+        sold = amounts.amount_in;
+        // Less SOL stays than planned, so the short may need to shrink again.
+        close_short_to(phx, authority, cfg, signers, lots_for(staying.saturating_sub(sold), lot))?;
+    }
+    Ok(sold)
+}
+
 pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
     let [owner, state, authority, config, owner_quote, vault_quote, rest @ ..] = accounts else {
         return Err(ProgramError::NotEnoughAccountKeys);
@@ -77,60 +149,9 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let signers = [Signer::from(&seeds)];
     let lot = cfg.lots_lamports();
 
-    // Shrink the short in proportion to the SOL that stays.
     let staying = if everything { 0 } else { sol - requested };
-    close_short_to(&phx, authority, &cfg, &signers, lots_for(staying, lot))?;
-
-    // A short that lost money leaves a negative quote balance: sell just
-    // enough SOL, at a price the program reads, to clear it.
-    let mut margin = hawkeye::view_margin(&phx)?;
-    let mut sold = 0u64;
-    if margin.collateral_quote_lots < 0 {
-        let index = hawkeye::view_bbo(&phx)?.index_price_ticks;
-        require(index > 0, TidemarkError::PriceUnavailable)?;
-        // Paying for the close with SOL lowers what the short may be sized
-        // to, so close the lots that sale will free up now, while the loss
-        // per lot is still known, rather than leave a second debt behind.
-        let asset = hawkeye::view_asset(&phx)?;
-        if asset.base_lots < 0 {
-            let per_lot = index.saturating_mul(cfg.tick_size());
-            let loss = asset.unrealized_pnl_quote_lots.min(0).unsigned_abs();
-            if let Some(extra) = extra_lots_to_close(
-                margin.collateral_quote_lots.unsigned_abs(),
-                asset.base_lots.unsigned_abs(),
-                loss,
-                per_lot,
-                cfg.tolerance_bps(),
-            ) {
-                let target = asset.base_lots.unsigned_abs() - extra;
-                close_short_to(&phx, authority, &cfg, &signers, target)?;
-                margin = hawkeye::view_margin(&phx)?;
-            }
-        }
-    }
-    if margin.collateral_quote_lots < 0 {
-        let debt = margin.collateral_quote_lots.unsigned_abs();
-        let index = hawkeye::view_bbo(&phx)?.index_price_ticks;
-        let amounts = swap_amounts(debt, index, cfg.tick_size(), lot, cfg.tolerance_bps())
-            .ok_or(TidemarkError::MathOverflow)?;
-        let available = if everything { sol } else { staying };
-        require(amounts.amount_in <= available, TidemarkError::CollateralTooLowForDebt)?;
-        require(!tail.is_empty(), TidemarkError::VenueDataInvalid)?;
-        let venue_accounts = tail;
-        venue::check_route(route, venue_accounts, &cfg, authority.key())?;
-        phx.swap_native_sell(
-            authority,
-            vault_quote,
-            amounts.amount_in,
-            amounts.min_amount_out,
-            route,
-            venue_accounts,
-            &signers,
-        )?;
-        sold = amounts.amount_in;
-        // Less SOL stays than planned, so the short may need to shrink again.
-        close_short_to(&phx, authority, &cfg, &signers, lots_for(staying.saturating_sub(sold), lot))?;
-    }
+    let available = if everything { sol } else { staying };
+    let sold = settle_for_staying(&phx, authority, vault_quote, &cfg, &signers, staying, available, tail, route)?;
 
     let payout = if everything { sol - sold } else { requested };
     require(payout > 0, TidemarkError::ZeroAmount)?;
