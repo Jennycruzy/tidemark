@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { isFixtureMode } from '../data'
 import { useApp } from './context'
+import { explain } from './errors'
 import { ConnectButton, Notice } from './ui'
 
 export default function Layout() {
@@ -20,8 +21,8 @@ export default function Layout() {
         </div>
       </div>
       <main className="wrap page">
-        {configError && <Notice title="Tidemark is not reachable">{configError}</Notice>}
-        {snapshotError && <Notice title="Could not read your vault">{snapshotError}</Notice>}
+        {configError && <Notice title="Tidemark is not reachable">{explain(configError).message}<details className="details"><summary>Details</summary><pre>{configError}</pre></details></Notice>}
+        {snapshotError && <Notice title="Could not read your vault">{explain(snapshotError).message}<details className="details"><summary>Details</summary><pre>{snapshotError}</pre></details></Notice>}
         <Outlet />
       </main>
     </div>

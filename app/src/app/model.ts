@@ -1,5 +1,6 @@
 import type { Config, Reading, Stake, Vault, WorldMarketAccount } from '../tidemark'
-import { advanceFor, applyRefill, fundingPoints, lamportsForQuote, pricingRate, quoteLotsFor, redemptionBps, isDetermined, stakeRoom } from '../tidemark'
+import { SWITCH_DWELL_DAYS, SWITCH_LOOKBACK_DAYS } from '../rules'
+import { RING_CAPACITY, advanceFor, applyRefill, fundingAboveReserve, fundingPerDay, fundingPoints, lamportsForQuote, pricingRate, quoteLotsFor, redemptionBps, isDetermined, stakeRoom } from '../tidemark'
 
 const DAY = 86_400
 
@@ -25,6 +26,7 @@ export type StakeBlock =
   | 'no-funding'
   | 'over-limit'
   | 'hedge-off'
+  | 'reserve'
 
 export interface StakeQuote {
   days: number
@@ -47,6 +49,7 @@ export function quoteStake(vault: Vault, cfg: Config, days: number, solUsd: numb
     days, advanceQuote: null, advanceLamports: null, ratePerDay: null, refillAt: null, refillDays: null, room: null, blocked, ...extra,
   })
   if (cfg.paused) return none('paused')
+  if (vault.hedge === 'off') return none('hedge-off')
   if (days < cfg.minDays || days > cfg.maxDays) return none('days')
   if (vault.readings.length < cfg.minReadings) return none('few-readings')
   const last = vault.readings[vault.readings.length - 1]
@@ -55,12 +58,13 @@ export function quoteStake(vault: Vault, cfg: Config, days: number, solUsd: numb
   if (rate === null || rate <= 0n) return none('no-funding')
   const advanceQuote = advanceFor(rate, days, cfg.haircutBps)
   if (advanceQuote === null || advanceQuote <= 0n) return none('no-funding')
+  if (vault.earned < vault.reserve) return none('reserve', { ratePerDay: rate })
 
   let room: bigint | null = null
   let advanceLamports: bigint | null = null
   if (solUsd !== null) {
     const ticks = priceTicks(solUsd, cfg)
-    const { outstanding } = applyRefill(vault.advanceOutstanding, vault.refillMark, vault.earned)
+    const { outstanding } = applyRefill(vault.advanceOutstanding, vault.refillMark, fundingAboveReserve(vault.earned, vault.reserve))
     room = stakeRoom(depositValue(vault, cfg, solUsd), cfg.maxStakeBps, outstanding)
     advanceLamports = lamportsForQuote(advanceQuote, ticks, cfg.tickSize, cfg.lotsLamports)
     if (advanceQuote > room) return none('over-limit', { ratePerDay: rate, room })
@@ -116,3 +120,38 @@ export const weekRate = (vault: Vault): bigint | null => {
   if (!first || last[0] === first[0]) return null
   return ((last[1] - first[1]) * 86_400n) / BigInt(last[0] - first[0])
 }
+
+export interface SwitchView {
+  /** What pressing "Switch" would do, if the rule allows it now. */
+  action: 'turn-off' | 'turn-on' | null
+  /** Why not, in plain words, when the rule does not allow it. */
+  why: string | null
+}
+
+/** Applies the program's switch rule to the vault's readings, so the screen can say whether a switch is allowed. */
+export function switchView(vault: Vault, cfg: Config, now: number): SwitchView {
+  const wait = (why: string): SwitchView => ({ action: null, why })
+  if (vault.hedge === 'never') return wait('The hedge has not started yet.')
+  if (vault.readings.length < cfg.minReadings) return wait('Your vault needs a few more hourly readings first.')
+  const hours = SWITCH_LOOKBACK_DAYS * 24
+  const own = fundingPerDay(fundingPoints(vault.readings), hours)
+  if (own === null) return wait('Your vault needs a few more hourly readings first.')
+  const last = vault.readings[vault.readings.length - 1]
+  const fresh = last.timestamp >= last.marketUpdated && last.timestamp - last.marketUpdated <= cfg.fundingAgeMinutes * 60
+  let action: SwitchView['action'] = null
+  if (vault.hedge === 'on' && own < 0) action = 'turn-off'
+  else if (vault.hedge === 'off') {
+    if (!fresh) return wait('The market’s latest funding reading is too old.')
+    const market: [number, bigint][] = vault.readings.filter((r) => r.timestamp >= r.marketUpdated && r.timestamp - r.marketUpdated <= cfg.fundingAgeMinutes * 60).map((r) => [r.timestamp, r.marketFunding])
+    const span = market.length ? market[market.length - 1][0] - market[0][0] : 0
+    if (span < (RING_CAPACITY - 1) * 3600) return wait('The vault needs a full run of fresh market readings before it can switch back.')
+    const m = fundingPerDay(market, hours)
+    if (m !== null && m >= 0n) action = 'turn-on'
+  }
+  if (!action) return wait(vault.hedge === 'on' ? `Funding over the last ${SWITCH_LOOKBACK_DAYS} days is not negative, so the hedge stays on.` : `Market funding over the last ${SWITCH_LOOKBACK_DAYS} days has not recovered yet.`)
+  if (vault.lastSwitch !== 0 && now < vault.lastSwitch + SWITCH_DWELL_DAYS * 86_400) return wait(`The hedge was switched less than ${SWITCH_DWELL_DAYS} days ago.`)
+  return { action, why: null }
+}
+
+/** Funding the vault still has to earn before staking opens, quote lots. */
+export const reserveGap = (vault: Vault): bigint => (vault.earned >= vault.reserve ? 0n : vault.reserve - vault.earned)

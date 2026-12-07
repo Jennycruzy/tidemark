@@ -10,8 +10,9 @@ import { useApp } from './context'
 import { EligibilityNotice } from './Eligibility'
 import { date, dateTime, sol, usd, usdNumber } from './format'
 import { maxDaysAllowed, quoteStake, type StakeBlock } from './model'
-import { useSendTransaction, explainError } from './send'
-import { Notice } from './ui'
+import { useSendTransaction } from './send'
+import { explain, type ErrorInfo } from './errors'
+import { ErrorText, Notice } from './ui'
 
 const BLOCKS: Record<StakeBlock, string> = {
   paused: 'New stakes are paused right now.',
@@ -20,7 +21,8 @@ const BLOCKS: Record<StakeBlock, string> = {
   stale: 'The latest market reading is too old. Record a new reading from the Vault page.',
   'no-funding': 'Your deposit is not earning right now, so there is nothing to advance.',
   'over-limit': 'That is more than the share of your deposit that may be advanced. Try fewer days.',
-  'hedge-off': 'Earnings are paused.',
+  'hedge-off': 'Your deposit is held in dollars while the hedge is off, and it earns nothing to advance against. Staking opens when the hedge is back on.',
+  reserve: 'Your first earnings are still filling a safety reserve. Staking opens when it is full.',
 }
 
 const STEPS = ['Pay the advance', 'Prepare your vault to hold the position', 'Buy the position on World', 'Attach it to your stake']
@@ -42,7 +44,7 @@ export default function StakePage() {
   const [marketsError, setMarketsError] = useState<string | null>(null)
   const [pick, setPick] = useState<{ ticker: string; side: 'yes' | 'no' } | null>(null)
   const [step, setStep] = useState<number | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<ErrorInfo | null>(null)
   const [doneSig, setDoneSig] = useState<string | null>(null)
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export default function StakePage() {
           setMarketsError(null)
           if (!league && !q) setLeagues([...new Set(m.map((x) => x.league).filter((x): x is string => !!x))].sort())
         })
-        .catch((e) => { setMarkets([]); setMarketsError(String(e.message ?? e)) })
+        .catch((e) => { setMarkets([]); setMarketsError(/^The market list/.test(String(e.message)) ? String(e.message) : explain(e).message) })
     }, 250)
     return () => clearTimeout(id)
   }, [source, q, league])
@@ -109,7 +111,7 @@ export default function StakePage() {
       setStep(null)
       await refresh()
     } catch (e) {
-      setError(explainError(e))
+      setError(explain(e))
       setStep(null)
       await refresh()
     }
@@ -163,7 +165,8 @@ export default function StakePage() {
                   {STEPS.map((s, i) => (<li key={s} className={i < step ? 'done' : i === step ? 'now' : ''}>{i < step ? '✓ ' : ''}{s}</li>))}
                 </ol>
               )}
-              {error && <p className="err" role="alert">{error} <Link className="link" to="/app/stakes">Check My stakes</Link></p>}
+              <ErrorText error={error} />
+              {error && <p className="source"><Link className="link" to="/app/stakes">Check My stakes</Link> to see whether anything went through.</p>}
               {doneSig && <p className="ok">Your bet is placed. <Link className="link" to="/app/stakes">See My stakes</Link></p>}
             </div>
           )}

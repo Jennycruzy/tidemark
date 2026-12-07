@@ -4,6 +4,7 @@ import { PublicKey } from '@solana/web3.js'
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { createDataSource, isFixtureMode, RPC_URL, type DataSource, type VaultSnapshot } from '../data'
 import type { Config } from '../tidemark'
+import { Notice } from './ui'
 
 interface Loaded {
   source: DataSource
@@ -77,6 +78,13 @@ function Loader({ children }: { children: ReactNode }) {
 }
 
 export function AppProviders({ children }: { children: ReactNode }) {
+  if (!RPC_URL) {
+    return (
+      <div className="wrap page">
+        <Notice title="This site is not fully set up yet">The app needs a Solana connection address (VITE_RPC_URL) to be configured by whoever runs this site. Nothing is wrong with your wallet or your deposit.</Notice>
+      </div>
+    )
+  }
   const wallets = useMemo(() => [new SolflareWalletAdapter()], [])
   return (
     <ConnectionProvider endpoint={RPC_URL}>

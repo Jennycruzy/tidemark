@@ -177,3 +177,6 @@ button, input, select { font: inherit; color: inherit; }
   .card { padding: 22px; }
   .hero .lead { font-size: 18px; }
 }
+.details { margin-top: 6px; font-weight: 400; color: var(--muted); font-size: 14px; }
+.details summary { cursor: pointer; }
+.details pre { white-space: pre-wrap; word-break: break-word; background: var(--wash); border-radius: 14px; padding: 12px; margin: 8px 0 0; max-height: 160px; overflow: auto; }

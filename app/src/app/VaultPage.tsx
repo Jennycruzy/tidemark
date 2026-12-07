@@ -1,15 +1,17 @@
 import { useConnection, useWallet } from '@solana/wallet-adapter-react'
 import { PublicKey, VersionedTransaction } from '@solana/web3.js'
 import { useEffect, useState } from 'react'
+import { TransactionMessage } from '@solana/web3.js'
 import {
   LAMPORTS_PER_SOL, WITHDRAW_ALL, buildRegisterInstructions, compileRegister, createQuoteAccount, deposit, estimateRegisterRent, hedge, observe, openVault, phoenixTrader,
-  sendRegister, switchHedge, vaultAuthority, withdraw, confirmSignature, type Config,
+  sendRegister, switchHedge, vaultAuthority, withdraw, confirmSignature, rebalance, createAtaIdempotent, quoteAta, TOKEN_PROGRAM, type Config,
 } from '../tidemark'
 import { VAULT_AT } from '../tidemark/state/vault'
 import { LineChart } from './charts'
 import { useApp } from './context'
 import { date, sol, usd, usdNumber } from './format'
-import { depositValue, weekRate } from './model'
+import { depositValue, reserveGap, switchView, weekRate } from './model'
+import { SWITCH_LOOKBACK_DAYS } from '../rules'
 import { useSendTransaction } from './send'
 import { Notice, Result, useAction } from './ui'
 
@@ -46,7 +48,8 @@ function SetUp({ config }: { config: Config }) {
         setup = null
       }
     }
-    setRent({ setup, vault: BigInt(stateRent + condRent) })
+    const ataRent = await connection.getMinimumBalanceForRentExemption(165)
+    setRent({ setup, vault: BigInt(stateRent + condRent + ataRent) })
   }
   useEffect(() => { void loadRent() }, [publicKey, registered]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -66,7 +69,8 @@ function SetUp({ config }: { config: Config }) {
   const doOpen = () =>
     open.run(async () => {
       if (!publicKey) return
-      const sig = await send([openVault(publicKey, config)])
+      const authority = vaultAuthority(publicKey)
+      const sig = await send([createAtaIdempotent(publicKey, authority, config.quoteMint, TOKEN_PROGRAM, quoteAta(authority, config.quoteMint)), openVault(publicKey, config)])
       open.setSignature(sig)
       await refresh()
     })
@@ -100,6 +104,26 @@ export default function VaultPage() {
   const keep = useAction()
   const [amount, setAmount] = useState('')
   const [wdAmount, setWdAmount] = useState('')
+  const [needsRepair, setNeedsRepair] = useState(false)
+  const repair = useAction()
+
+  useEffect(() => {
+    // The vault is unhealthy only if the program would accept a repair, so ask the network to try one.
+    setNeedsRepair(false)
+    if (!publicKey || !config || !snapshot?.vault) return
+    let live = true
+    ;(async () => {
+      try {
+        const latest = await connection.getLatestBlockhash()
+        const msg = new TransactionMessage({ payerKey: publicKey, recentBlockhash: latest.blockhash, instructions: [rebalance(publicKey, config)] }).compileToV0Message()
+        const sim = await connection.simulateTransaction(new VersionedTransaction(msg), { sigVerify: false })
+        if (live) setNeedsRepair(sim.value.err === null)
+      } catch {
+        if (live) setNeedsRepair(false)
+      }
+    })()
+    return () => { live = false }
+  }, [publicKey, config, snapshot?.vault?.lastObserved, connection]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!owner) return (<><h1>Your vault</h1><p className="lead">Deposit once. It earns every hour. Stake days of those earnings on a match.</p><Connect /></>)
   if (!config || !snapshot) return (<><h1>Your vault</h1><p className="lead">Loading…</p></>)
@@ -112,14 +136,24 @@ export default function VaultPage() {
   const limit = value !== null ? (value * BigInt(config.maxStakeBps)) / 10_000n : null
   const stale = now - vault.lastObserved > 3600
   const rate = weekRate(vault)
+  const off = vault.hedge === 'off'
+  const gap = reserveGap(vault)
+  const sw = switchView(vault, config, now)
+  const lastQuote = vault.readings[vault.readings.length - 1]?.quoteLots ?? 0n
+  const dollars = lastQuote > 0n ? lastQuote : 0n
 
   const lamports = (() => {
     const n = Number(amount)
     return Number.isFinite(n) && n > 0 ? BigInt(Math.round(n * LAMPORTS_PER_SOL)) : 0n
   })()
   const belowMin = lamports > 0n && lamports < config.minDeposit
-  const wdLamports = wdAmount.trim() === '' ? WITHDRAW_ALL : BigInt(Math.round(Number(wdAmount) * LAMPORTS_PER_SOL) || 0)
-  const wdReceive = wdAmount.trim() === '' ? vault.solLamports : wdLamports
+  const wdEmpty = wdAmount.trim() === ''
+  // Hedge on: the amount is SOL (lamports). Hedge off: the deposit is dollars and the amount is in quote lots.
+  const unit = off ? 1_000_000 : LAMPORTS_PER_SOL
+  const wdValue = wdEmpty ? WITHDRAW_ALL : BigInt(Math.round(Number(wdAmount) * unit) || 0)
+  const wdPreview = off ? (wdEmpty ? dollars : wdValue) : wdEmpty ? vault.solLamports : wdValue
+  const wdZero = !wdEmpty && wdValue === 0n
+  const nothingToTake = off ? dollars === 0n : vault.solLamports === 0n
 
   const doDeposit = () => dep.run(async () => {
     if (!publicKey) return
@@ -130,7 +164,7 @@ export default function VaultPage() {
   })
   const doWithdraw = () => wd.run(async () => {
     if (!publicKey) return
-    const out = [createQuoteAccount(publicKey, publicKey, config.quoteMint), withdraw(publicKey, config, wdLamports)]
+    const out = [createQuoteAccount(publicKey, publicKey, config.quoteMint), withdraw(publicKey, config, wdValue)]
     const sig = await send(out)
     wd.setSignature(sig)
     setWdAmount('')
@@ -142,7 +176,15 @@ export default function VaultPage() {
     keep.setSignature(await send([ix]))
     await refresh()
   })
+  const doRepair = () => repair.run(async () => {
+    if (!publicKey) return
+    repair.setSignature(await send([rebalance(publicKey, config)]))
+    await refresh()
+  })
   void connection; void PublicKey
+
+  const earnedPct = vault.reserve > 0n ? Math.min(100, Number((vault.earned * 100n) / vault.reserve)) : 100
+  const usedPct = limit !== null && limit > 0n ? Math.min(100, Number((vault.advanceOutstanding * 100n) / limit)) : 0
 
   return (
     <>
@@ -151,8 +193,8 @@ export default function VaultPage() {
       <div className="grid3">
         <div className="card kpi">
           <small>Your deposit</small>
-          <b>{sol(vault.solLamports, 3)}</b>
-          <span>{value !== null ? `worth ${usd(value)} now` : 'Dollar value is not available right now'}</span>
+          <b>{off ? usd(dollars) : sol(vault.solLamports, 3)}</b>
+          <span>{off ? 'held in dollars (USDC)' : value !== null ? `worth ${usd(value)} now` : 'Dollar value is not available right now'}</span>
         </div>
         <div className="card kpi">
           <small>Earned so far</small>
@@ -161,16 +203,25 @@ export default function VaultPage() {
         </div>
         <div className="card kpi">
           <small>Earnings</small>
-          <b>{vault.hedge === 'on' ? 'On' : vault.hedge === 'off' ? 'Paused' : 'Not started'}</b>
+          <b>{vault.hedge === 'on' ? 'On' : off ? 'Paused' : 'Not started'}</b>
           <span>
-            <span className={`pill ${vault.hedge === 'on' ? 'on' : vault.hedge === 'off' ? 'off' : ''}`}>
-              {vault.hedge === 'on' ? 'Hedge on' : vault.hedge === 'off' ? 'Hedge off' : 'Hedge not started'}
+            <span className={`pill ${vault.hedge === 'on' ? 'on' : off ? 'off' : ''}`}>
+              {vault.hedge === 'on' ? 'Hedge on' : off ? 'Hedge off' : 'Hedge not started'}
             </span>
           </span>
         </div>
       </div>
 
-      {vault.hedge === 'off' && <div style={{ marginTop: 20 }}><Notice title="Earnings are paused" tone="info">Funding turned negative, so the program took the hedge off to protect your deposit. It is held as plain SOL and earns nothing until the market’s funding recovers.</Notice></div>}
+      {off && <div style={{ marginTop: 20 }}><Notice title="Your deposit is held in dollars" tone="info">Funding turned against the short over the last {SWITCH_LOOKBACK_DAYS} days, so the program sold your SOL for dollars (USDC) to protect its value. It earns nothing and cannot be staked until the hedge comes back on. You can still withdraw it at any time.</Notice></div>}
+      {needsRepair && (
+        <div style={{ marginTop: 20 }}>
+          <Notice title="Your vault needs a repair">
+            Its safety margin has slipped. A repair shrinks the short and clears any loss from your SOL. Anyone can run it.
+            <div className="row" style={{ marginTop: 12 }}><button className="btn small" disabled={readOnly || repair.busy} onClick={doRepair}>{repair.busy ? 'Waiting for your wallet…' : 'Repair'}</button></div>
+            <Result {...repair} />
+          </Notice>
+        </div>
+      )}
 
       <div className="grid2" style={{ marginTop: 20 }}>
         <div className="card">
@@ -180,10 +231,20 @@ export default function VaultPage() {
         </div>
         <div className="card">
           <h3 style={{ fontSize: 28, marginBottom: 6 }}>Reserve</h3>
-          <p>Stakes can advance at most {config.maxStakeBps / 100}% of your deposit’s value. This bar shows how much of that is in use.</p>
+          <p>
+            {vault.reserve > 0n
+              ? <>Your first earnings fill a safety reserve of <b>{usd(vault.reserve)}</b>. {gap > 0n ? 'Staking opens when it is full.' : 'It is full, so staking is open.'}</>
+              : <>Your vault has not set its safety reserve yet. It does so at the next hourly reading.</>}
+          </p>
+          <div className="bar" role="progressbar" aria-label="Safety reserve filled" aria-valuenow={earnedPct}><i style={{ width: `${earnedPct}%` }} /></div>
+          <ul className="facts">
+            <li><span>Earned so far</span><b>{usd(vault.earned)}</b></li>
+            {gap > 0n && <li><span>Still to earn before staking</span><b>{usd(gap)}</b></li>}
+          </ul>
+          <p style={{ marginTop: 18 }}>Stakes can advance at most {config.maxStakeBps / 100}% of your deposit’s value.</p>
           {limit !== null && limit > 0n ? (
             <>
-              <div className="bar" role="progressbar" aria-valuenow={Number((vault.advanceOutstanding * 100n) / limit)}><i style={{ width: `${Math.min(100, Number((vault.advanceOutstanding * 100n) / limit))}%` }} /></div>
+              <div className="bar" role="progressbar" aria-label="Advance limit in use" aria-valuenow={usedPct}><i style={{ width: `${usedPct}%` }} /></div>
               <ul className="facts">
                 <li><span>Advanced and not yet refilled</span><b>{usd(vault.advanceOutstanding)}</b></li>
                 <li><span>Most that may be advanced</span><b>{usd(limit)}</b></li>
@@ -195,8 +256,13 @@ export default function VaultPage() {
           <div className="row" style={{ marginTop: 16 }}>
             {vault.hedge === 'never' && <button className="btn small" disabled={readOnly || keep.busy} onClick={() => doKeep('hedge')}>Start earning</button>}
             {stale && <button className="btn ghost small" disabled={readOnly || keep.busy} onClick={() => doKeep('observe')}>Record a reading</button>}
-            {vault.hedge !== 'never' && <button className="btn ghost small" disabled={readOnly || keep.busy} onClick={() => doKeep('switch')}>Check the hedge</button>}
+            {vault.hedge !== 'never' && (
+              <button className="btn ghost small" disabled={readOnly || keep.busy || sw.action === null} onClick={() => doKeep('switch')}>
+                {sw.action === 'turn-off' ? 'Switch to dollars' : sw.action === 'turn-on' ? 'Switch back to SOL' : 'Switch'}
+              </button>
+            )}
           </div>
+          {vault.hedge !== 'never' && sw.why && <p className="source">{sw.why}</p>}
           <Result {...keep} />
         </div>
       </div>
@@ -204,13 +270,19 @@ export default function VaultPage() {
       <div className="grid2" style={{ marginTop: 20 }}>
         <div className="card stack">
           <h3 style={{ fontSize: 28 }}>Deposit</h3>
-          <label className="field">
-            <span>Amount</span>
-            <span className="suffix"><input className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /><em>SOL</em></span>
-          </label>
-          <p className="source">Smallest deposit: {sol(config.minDeposit, 2)}. {solUsd !== null && lamports > 0n ? `About ${usdNumber((Number(lamports) / 1e9) * solUsd)}.` : ''} Your wallet holds {sol(snapshot.walletLamports, 3)}.</p>
-          {belowMin && <p className="err">That is below the smallest deposit.</p>}
-          <button className="btn" disabled={readOnly || dep.busy || lamports === 0n || belowMin} onClick={doDeposit}>{dep.busy ? 'Waiting for your wallet…' : 'Deposit'}</button>
+          {off ? (
+            <Notice title="Deposits wait while your deposit is in dollars" tone="info">SOL added now would move with the SOL price with nothing protecting it. You can deposit again once the hedge is back on.</Notice>
+          ) : (
+            <>
+              <label className="field">
+                <span>Amount</span>
+                <span className="suffix"><input className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /><em>SOL</em></span>
+              </label>
+              <p className="source">Smallest deposit: {sol(config.minDeposit, 2)}. {solUsd !== null && lamports > 0n ? `About ${usdNumber((Number(lamports) / 1e9) * solUsd)}.` : ''} Your wallet holds {sol(snapshot.walletLamports, 3)}.</p>
+              {belowMin && <p className="err">That is below the smallest deposit.</p>}
+              <button className="btn" disabled={readOnly || dep.busy || lamports === 0n || belowMin} onClick={doDeposit}>{dep.busy ? 'Waiting for your wallet…' : 'Deposit'}</button>
+            </>
+          )}
           <Result {...dep} />
         </div>
         <div className="card stack">
@@ -218,14 +290,14 @@ export default function VaultPage() {
           <p>Your deposit is always yours. Leave the box empty to take everything out.</p>
           <label className="field">
             <span>Amount</span>
-            <span className="suffix"><input className="input" inputMode="decimal" placeholder="Everything" value={wdAmount} onChange={(e) => setWdAmount(e.target.value)} /><em>SOL</em></span>
+            <span className="suffix"><input className="input" inputMode="decimal" placeholder="Everything" value={wdAmount} onChange={(e) => setWdAmount(e.target.value)} /><em>{off ? 'USDC' : 'SOL'}</em></span>
           </label>
           <ul className="facts">
-            <li><span>You get back</span><b>{wdAmount.trim() === '' ? 'up to ' : ''}{sol(wdReceive, 4)}</b></li>
-            {wdAmount.trim() === '' && <li><span>And your earnings</span><b>{usd(vault.earned > 0n ? vault.earned : 0n)} in dollars</b></li>}
+            <li><span>You get back</span><b>{wdEmpty && !off ? 'up to ' : ''}{off ? usd(wdPreview) : sol(wdPreview, 4)}{off ? ' in dollars' : ''}</b></li>
+            {wdEmpty && !off && <li><span>And your earnings</span><b>{usd(vault.earned > 0n ? vault.earned : 0n)} in dollars</b></li>}
           </ul>
-          <p className="source">If the hedge is down on the day you leave, a small part of your SOL is sold to clear it, so you may get back slightly less than shown.</p>
-          <button className="btn" disabled={readOnly || wd.busy || wdLamports === 0n || vault.solLamports === 0n} onClick={doWithdraw}>{wd.busy ? 'Waiting for your wallet…' : 'Withdraw'}</button>
+          <p className="source">{off ? 'Your deposit is dollars right now, so you are paid in dollar tokens to your wallet.' : 'If the hedge is down on the day you leave, a small part of your SOL is sold to clear it, so you may get back slightly less than shown.'}</p>
+          <button className="btn" disabled={readOnly || wd.busy || wdZero || nothingToTake} onClick={doWithdraw}>{wd.busy ? 'Waiting for your wallet…' : 'Withdraw'}</button>
           <Result {...wd} />
         </div>
       </div>

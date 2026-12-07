@@ -1,11 +1,11 @@
 import { useWallet } from '@solana/wallet-adapter-react'
 import { ReactNode, useCallback, useState } from 'react'
-import { explainError } from './send'
+import { explain, type ErrorInfo } from './errors'
 import { shortKey, solscanTx } from './format'
 
 export function useAction() {
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<ErrorInfo | null>(null)
   const [signature, setSignature] = useState<string | null>(null)
   const run = useCallback(async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
     setBusy(true)
@@ -14,7 +14,7 @@ export function useAction() {
     try {
       return await fn()
     } catch (e) {
-      setError(explainError(e))
+      setError(explain(e))
       return undefined
     } finally {
       setBusy(false)
@@ -23,10 +23,20 @@ export function useAction() {
   return { busy, error, signature, setSignature, run }
 }
 
-export function Result({ error, signature }: { error: string | null; signature: string | null }) {
+export function ErrorText({ error }: { error: ErrorInfo | null }) {
+  if (!error) return null
+  return (
+    <div className="err" role="alert">
+      {error.message}
+      <details className="details"><summary>Details</summary><pre>{error.details}</pre></details>
+    </div>
+  )
+}
+
+export function Result({ error, signature }: { error: ErrorInfo | null; signature: string | null }) {
   return (
     <>
-      {error && <p className="err" role="alert">{error}</p>}
+      <ErrorText error={error} />
       {signature && (
         <p className="ok">
           Done. <a className="link" href={solscanTx(signature)} target="_blank" rel="noreferrer">View the transaction</a>

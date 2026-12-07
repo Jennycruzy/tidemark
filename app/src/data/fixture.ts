@@ -37,7 +37,7 @@ export function fixtureConfig(): Config {
   const u16 = (at: number, n: number) => v.setUint16(at, n, true)
   u16(CONFIG_AT.haircutBps, s.haircutBps); u16(CONFIG_AT.maxStakeBps, s.maxStakeBps)
   u16(CONFIG_AT.minDays, s.minDays); u16(CONFIG_AT.maxDays, s.maxDays); u16(CONFIG_AT.minReadings, s.minReadings)
-  u16(CONFIG_AT.fundingAgeMinutes, s.fundingAgeMinutes); u16(CONFIG_AT.stopBps, s.stopBps); u16(CONFIG_AT.minHealthBps, s.minHealthBps)
+  u16(CONFIG_AT.fundingAgeMinutes, s.fundingAgeMinutes); u16(CONFIG_AT.stopBps, s.stopBps); u16(CONFIG_AT.minHealthBps, s.minHealthBps); u16(CONFIG_AT.reserveBps, s.reserveBps)
   return decodeConfig(d)
 }
 
@@ -67,7 +67,11 @@ export function createFixtureSource(): DataSource {
     now: () => now,
     getConfig: async () => fixtureConfig(),
     getSnapshot: async (): Promise<VaultSnapshot> => ({
-      vault: decodeVault(fromBase64(vaultFile.state)),
+      // ?hedge=off previews the dollar state: no SOL, the deposit held as the quote balance
+      vault: (() => {
+        const v = decodeVault(fromBase64(vaultFile.state))
+        return typeof location !== 'undefined' && location.search.includes('hedge=off') ? { ...v, hedge: 'off' as const, solLamports: 0n } : v
+      })(),
       traderRegistered: true,
       walletLamports: 0n,
       stakes: vaultFile.stakes.map((s, i) => ({

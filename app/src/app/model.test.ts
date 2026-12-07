@@ -2,7 +2,7 @@ import vaultFile from '../../fixtures/vault.json'
 import { describe, expect, it } from 'vitest'
 import { createFixtureSource, fixtureConfig } from '../data/fixture'
 import { usd, sol, cash } from './format'
-import { maxDaysAllowed, quoteStake, refillProgress, stakeState } from './model'
+import { maxDaysAllowed, quoteStake, refillProgress, reserveGap, stakeState, switchView } from './model'
 import { STAKE_AT, decodeStake } from '../tidemark'
 import { PublicKey } from '@solana/web3.js'
 
@@ -54,6 +54,30 @@ describe('stake quote from the recorded readings', async () => {
   it('refuses past the share of the deposit', () => {
     const q = quoteStake({ ...vault!, advanceOutstanding: 10_000_000_000n }, cfg, 7, solUsd, now)
     expect(q.blocked).toBe('over-limit')
+  })
+  it('refuses while the hedge is off and until the reserve is full', () => {
+    expect(quoteStake({ ...vault!, hedge: 'off' }, cfg, 7, solUsd, now).blocked).toBe('hedge-off')
+    const unfilled = { ...vault!, reserve: vault!.earned + 1n }
+    expect(quoteStake(unfilled, cfg, 7, solUsd, now).blocked).toBe('reserve')
+    expect(reserveGap(unfilled)).toBe(1n)
+    expect(reserveGap(vault!)).toBe(0n)
+    expect(quoteStake({ ...vault!, reserve: vault!.earned }, cfg, 7, solUsd, now).blocked).toBeNull()
+  })
+  it('counts only funding above the reserve toward room', () => {
+    // with nothing refilled and the mark below the funding above the reserve, outstanding falls by that gain
+    const v = { ...vault!, advanceOutstanding: 5_000_000n, refillMark: 0n, reserve: vault!.earned - 1_000_000n }
+    const q = quoteStake(v, cfg, 7, solUsd, now)
+    expect(q.blocked).toBeNull()
+  })
+  it('says whether the switch rule allows a switch', () => {
+    const negative = vault!.readings.map((r, i) => ({ ...r, fundingAccumulated: 1_000_000n * BigInt(1000 - i) }))
+    expect(switchView({ ...vault!, readings: negative }, cfg, now).action).toBe('turn-off')
+    expect(switchView(vault!, cfg, now).action).toBeNull()
+    expect(switchView({ ...vault!, readings: negative, lastSwitch: now - 86_400 }, cfg, now).why).toMatch(/less than 7 days/)
+    expect(switchView({ ...vault!, hedge: 'never' }, cfg, now).action).toBeNull()
+    const off = switchView({ ...vault!, hedge: 'off' }, cfg, now)
+    expect(off.action).toBe('turn-on')
+    expect(switchView({ ...vault!, hedge: 'off', readings: vault!.readings.slice(-50) }, cfg, now).why).toMatch(/full run/)
   })
   it('finds the most days allowed', () => {
     expect(maxDaysAllowed(vault!, cfg, solUsd, now)).toBe(30)
