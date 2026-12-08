@@ -13,11 +13,14 @@ import {
 } from "./layout.ts";
 import { buildRoute, type BuiltRoute } from "./route.ts";
 import { shortfallLots, switchDecision } from "./rule.ts";
+import { decodeMargin, isWeak, marginViewIx } from "./health.ts";
 
 export interface Simulation {
   err: unknown | null;
   logs?: string[] | null;
   unitsConsumed?: number;
+  /** What the last program wrote with set_return_data, as the RPC gives it. */
+  returnData?: { data: [string, string] } | null;
 }
 
 /** Everything the keeper needs from the network, so tests can stand in for it. */
@@ -51,6 +54,8 @@ export interface KeeperOptions {
   /** Builds a route; replaced in tests. */
   routeFor?: typeof buildRoute;
   now?: () => number;
+  /** A vault that owes less than this many dollars, and is not weak, is left alone. Default 1. */
+  minDebtUsd?: number;
 }
 
 export type Outcome = "sent" | "dry-run" | "done already" | "not yet" | "skipped" | "failed";
@@ -150,11 +155,33 @@ export class Keeper {
     const code = sim.err ? customCode(sim.err) : undefined;
     const need = code === ERR.VenueDataInvalid ? debtSaleFromLogs(sim.logs) : null;
     if (need === null || need <= 0n) return this.submit(`${id} rebalance`, plain);
+
+    // The vault owes something and needs a route. A small debt on a healthy vault repairs itself from funding, and the sale
+    // costs more than it saves, so it waits; a weak vault or a larger debt is repaired now.
+    const margin = await this.margin(ctx);
+    const debtUsd = margin && margin.collateral < 0n ? Number(-margin.collateral) / 1e6 : 0;
+    const weak = margin ? isWeak(margin, ctx.cfg.minHealthBps) : true;
+    const threshold = this.o.minDebtUsd ?? 1;
+    if (!weak && debtUsd < threshold) {
+      this.o.log.info(`${id}: debt $${debtUsd.toFixed(2)} below threshold, waiting`);
+      return "skipped";
+    }
     const route = await (this.o.routeFor ?? buildRoute)({
       direction: "sell", amount: need, vault: addresses(this.o.programId, v.owner).authority.toBase58(),
       payer: this.o.payer.publicKey.toBase58(), pinned: ctx.cfg.venues.map((k) => k.toBase58()), apiUrl: this.o.swapApiUrl, fetchFn: this.o.fetchFn,
     });
-    return this.submit(`${id} rebalance (selling ${need} lamports of SOL to clear a debt)`, [...setupInstructions(route), rebalanceIx(ctx, route.bytes, route.accounts)], route.lookupTables);
+    return this.submit(`${id} rebalance (selling ${need} lamports of SOL to clear a debt of $${debtUsd.toFixed(2)}${weak ? ", weak" : ""})`, [...setupInstructions(route), rebalanceIx(ctx, route.bytes, route.accounts)], route.lookupTables);
+  }
+
+  /** The vault's margin from Phoenix, or null when it cannot be read. */
+  private async margin(ctx: Parameters<typeof rebalanceIx>[0]) {
+    try {
+      const sim = await this.o.chain.simulate(await this.tx([marginViewIx(ctx.cfg, ctx.trader)], []));
+      const data = sim.returnData?.data?.[0];
+      return data ? decodeMargin(Buffer.from(data, "base64")) : null;
+    } catch {
+      return null;
+    }
   }
 
   /** One pass over every vault. */

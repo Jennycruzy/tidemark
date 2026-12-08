@@ -121,6 +121,74 @@ describe("rebalance with a debt", () => {
   });
 });
 
+function marginAnswer(collateral: bigint, effective: bigint, maintenance: bigint): { data: [string, string] } {
+  const b = Buffer.alloc(112);
+  b.writeBigUInt64LE(10_763_422_365_346_899_263n, 0);
+  b.writeBigInt64LE(collateral, 16);
+  b.writeBigInt64LE(effective, 24);
+  b.writeBigUInt64LE(maintenance, 56);
+  return { data: [b.toString("base64"), "base64"] };
+}
+
+describe("small debts wait, weak vaults and large debts are repaired", () => {
+  const owes = (collateral: bigint, effective: bigint, maintenance: bigint) => {
+    let rebalances = 0;
+    const asked: bigint[] = [];
+    const t = setup("positive_funding", {
+      sim: (tag) => {
+        if (tag === 178) return { err: null, returnData: marginAnswer(collateral, effective, maintenance) };
+        if (tag !== 12) return { err: null, unitsConsumed: 100_000 };
+        rebalances += 1;
+        return rebalances === 1
+          ? { err: { InstructionError: [0, { Custom: 6014 }] }, logs: ["Program log: tidemark: debt sale needs 364518 lamports"] }
+          : { err: null, unitsConsumed: 900_000 };
+      },
+    });
+    const original = t.keeper["o"].routeFor!;
+    t.keeper["o"].routeFor = (async (i: { amount: bigint }) => { asked.push(i.amount); return (original as never as (x: unknown) => unknown)(i); }) as never;
+    return { t, asked };
+  };
+
+  it("waits when a healthy vault owes two cents", async () => {
+    const { t, asked } = owes(-20_000n, 60_000_000n, 20_000_000n);
+    await t.keeper.runOnce();
+    expect(t.sent).toEqual([]);
+    expect(asked).toEqual([]);
+    expect(t.lines.join("\n")).toContain("debt $0.02 below threshold, waiting");
+  });
+
+  it("repairs a healthy vault that owes more than the threshold", async () => {
+    const { t, asked } = owes(-2_000_000n, 60_000_000n, 20_000_000n);
+    await t.keeper.runOnce();
+    expect(asked).toEqual([364518n]);
+    expect(t.sent).toEqual([12]);
+  });
+
+  it("repairs a weak vault however small the debt", async () => {
+    // effective collateral 1.2 times maintenance margin, under the 1.5 minimum
+    const { t, asked } = owes(-20_000n, 24_000_000n, 20_000_000n);
+    await t.keeper.runOnce();
+    expect(asked).toEqual([364518n]);
+    expect(t.sent).toEqual([12]);
+  });
+
+  it("repairs a liquidatable vault", async () => {
+    const m = marginAnswer(-20_000n, 60_000_000n, 20_000_000n);
+    const raw = Buffer.from(m.data[0], "base64");
+    raw[14] = 1;
+    let n = 0;
+    const t = setup("positive_funding", {
+      sim: (tag) => {
+        if (tag === 178) return { err: null, returnData: { data: [raw.toString("base64"), "base64"] } };
+        if (tag !== 12) return { err: null, unitsConsumed: 100_000 };
+        return ++n === 1 ? { err: { InstructionError: [0, { Custom: 6014 }] }, logs: ["Program log: tidemark: debt sale needs 364518 lamports"] } : { err: null, unitsConsumed: 900_000 };
+      },
+    });
+    await t.keeper.runOnce();
+    expect(t.sent).toEqual([12]);
+  });
+});
+
 describe("dry run, duplicates and errors", () => {
   it("simulates and sends nothing in dry-run", async () => {
     const t = setup("off_after_seven_days_of_losses", { dryRun: true });

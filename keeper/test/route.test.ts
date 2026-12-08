@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PublicKey } from "@solana/web3.js";
 import { readFileSync } from "node:fs";
 import {
   ATA_PROGRAM, DEPOSIT_ALL_PROGRAM, EMBER_PROGRAM, JUPITER_PROGRAM, SYSTEM_PROGRAM, TOKEN_PROGRAM,
@@ -185,4 +186,45 @@ describe("redeemToUsdc", () => {
   it("redeems the whole balance when no amount is given", () => {
     expect(hex(redeemToUsdc(real.holder).at(-1)!.data)).toBe("b712469c946da12200");
   });
+});
+
+describe("every packed route satisfies the program's step whitelist", () => {
+  const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+  const CASH_MINT = "CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH";
+  const { ata } = { ata: (owner: string, mint: string, program: string) => PublicKey.findProgramAddressSync([new PublicKey(owner).toBytes(), new PublicKey(program).toBytes(), new PublicKey(mint).toBytes()], new PublicKey(ATA_PROGRAM))[0].toBase58() };
+
+  for (const [direction, f] of [["sell", sell], ["buy", buy]] as const) {
+    it(`${direction}: System steps are plain transfers, Token steps are SyncNative or CloseAccount to the vault`, () => {
+      const built = assembleRoute({ direction, amount: 1_000_000n, vault: VAULT, payer: PAYER, pinned: PINNED }, f.instructions, f.quote);
+      const steps = decodeRoute(built.bytes, built.accounts);
+      for (const s of steps) {
+        if (s.programId === SYSTEM_PROGRAM) {
+          expect(s.data.length).toBe(12);
+          expect(new DataView(s.data.buffer, s.data.byteOffset).getUint32(0, true)).toBe(2);
+        } else if (s.programId === TOKEN_PROGRAM) {
+          if (s.data[0] === 17) {
+            expect(Array.from(s.data)).toEqual([17]);
+            expect(s.metas.length).toBe(1);
+          } else {
+            expect(Array.from(s.data)).toEqual([9]);
+            expect(s.metas.length).toBe(3);
+            expect(s.metas[1].pubkey).toBe(VAULT);
+            expect(s.metas[2].pubkey).toBe(VAULT);
+          }
+        }
+      }
+      const keys = built.accounts.map((a) => a.pubkey);
+      expect(keys).not.toContain(ata(VAULT, CASH_MINT, TOKEN_2022));
+      expect(keys).not.toContain(TOKEN_2022);
+      expect(keys).not.toContain(CASH_MINT);
+    });
+
+    it(`${direction}: the vault's token accounts are created by top-level instructions, outside the route`, () => {
+      const built = assembleRoute({ direction, amount: 1_000_000n, vault: VAULT, payer: PAYER, pinned: PINNED }, f.instructions, f.quote);
+      expect(built.setup.every((s) => s.programId === ATA_PROGRAM)).toBe(true);
+      expect(built.setup.length).toBe(2);
+      expect(decodeRoute(built.bytes, built.accounts).some((s) => s.programId === ATA_PROGRAM)).toBe(false);
+      expect(built.programs).not.toContain(ATA_PROGRAM);
+    });
+  }
 });

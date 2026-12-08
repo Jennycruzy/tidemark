@@ -13,6 +13,8 @@ export const ERR = {
   RebalanceNotNeeded: 6042,
   SwitchTooSoon: 6043,
   SwapIncomplete: 6044,
+  VenueStepNotAllowed: 6047,
+  AuthorityChanged: 6048,
 } as const;
 
 /** Errors that mean the work is already done or not due: success, not failure. */

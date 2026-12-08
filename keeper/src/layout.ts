@@ -113,6 +113,8 @@ export function decodeVault(b: Uint8Array): VaultState {
 export interface Config {
   tolerance: number;
   minReadings: number;
+  /** Rebalance runs when effective collateral falls under this many basis points of maintenance margin. */
+  minHealthBps: number;
   maxFundingAgeSecs: number;
   paused: boolean;
   venues: PublicKey[];
@@ -133,6 +135,7 @@ export function decodeConfig(b: Uint8Array): Config {
   return {
     tolerance: v.getUint16(config.TOLERANCE_BPS, true),
     minReadings: v.getUint16(config.MIN_READINGS, true),
+    minHealthBps: v.getUint16(config.MIN_HEALTH_BPS, true),
     maxFundingAgeSecs: v.getUint16(config.FUNDING_AGE_MINUTES, true) * 60,
     paused: b[config.PAUSED] !== 0,
     venues: list(config.VENUES, nVenues),

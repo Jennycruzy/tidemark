@@ -6,7 +6,7 @@ import type { Config } from "../src/layout.ts";
 
 const k = () => Keypair.generate().publicKey;
 const cfg: Config = {
-  tolerance: 50, minReadings: 24, maxFundingAgeSecs: 7200, paused: false, venues: MAINNET_VENUES, quoteMint: k(), lotsLamports: 10_000_000n,
+  tolerance: 50, minReadings: 24, minHealthBps: 15_000, maxFundingAgeSecs: 7200, paused: false, venues: MAINNET_VENUES, quoteMint: k(), lotsLamports: 10_000_000n,
   phoenix: { logAuthority: k(), globalConfig: k(), perpAssetMap: k(), orderbook: k(), spline: k(), withdrawQueue: k(), globalVault: k(), nativeSolAuthority: k(), index: [k()], buffer: [k()] },
 };
 

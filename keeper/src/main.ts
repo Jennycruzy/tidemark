@@ -2,7 +2,7 @@
 // the key, and runs a pass every minute (or once with --once).
 //
 //   TIDEMARK_RPC_URL, TIDEMARK_KEYPAIR_PATH, TIDEMARK_PROGRAM_ID, TIDEMARK_SWAP_API_URL,
-//   TIDEMARK_LOOKUP_TABLE, TIDEMARK_DRY_RUN (see .env.example)
+//   TIDEMARK_LOOKUP_TABLE, TIDEMARK_DRY_RUN, KEEPER_MIN_DEBT_USD (see .env.example)
 
 import { readFileSync } from "node:fs";
 import { Connection, Keypair, PublicKey, type VersionedTransaction } from "@solana/web3.js";
@@ -33,7 +33,7 @@ export function chainFor(conn: Connection): Chain {
     },
     async simulate(tx: VersionedTransaction) {
       const r = await conn.simulateTransaction(tx, { sigVerify: false, commitment: "confirmed" });
-      return { err: r.value.err, logs: r.value.logs, unitsConsumed: r.value.unitsConsumed };
+      return { err: r.value.err, logs: r.value.logs, unitsConsumed: r.value.unitsConsumed, returnData: r.value.returnData as never };
     },
     async lookupTable(key) {
       return (await conn.getAddressLookupTable(key)).value;
@@ -57,6 +57,7 @@ async function main() {
   const keeper = new Keeper({
     programId: new PublicKey(need("TIDEMARK_PROGRAM_ID")), payer, chain: chainFor(conn), log, dryRun,
     swapApiUrl: process.env.TIDEMARK_SWAP_API_URL || undefined,
+    minDebtUsd: process.env.KEEPER_MIN_DEBT_USD ? Number(process.env.KEEPER_MIN_DEBT_USD) : undefined,
     lookupTableAddress: process.env.TIDEMARK_LOOKUP_TABLE ? new PublicKey(process.env.TIDEMARK_LOOKUP_TABLE) : undefined,
   });
   log.info(`keeper for ${payer.publicKey.toBase58()}${dryRun ? " (dry run: nothing is sent)" : ""}`);
