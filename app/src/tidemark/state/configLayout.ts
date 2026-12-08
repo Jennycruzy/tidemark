@@ -1,6 +1,6 @@
 // The config account's layout. A change to the program's config is a change to this file only.
 export const CONFIG_TAG = 1
-export const MAX_VENUES = 4
+export const MAX_VENUES = 8
 export const MAX_INDEX = 4
 
 /** Byte offsets inside the config account. */

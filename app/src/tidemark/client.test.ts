@@ -1,3 +1,4 @@
+import { VAULT_AT } from './state/vaultLayout'
 import { Keypair, PublicKey, TransactionInstruction } from '@solana/web3.js'
 import { describe, expect, it } from 'vitest'
 import {
@@ -20,18 +21,19 @@ function configBytes(): Uint8Array {
   v.setBigUint64(16, 50_000_000n, true); v.setBigUint64(24, 100n, true); v.setBigUint64(32, 10_000_000n, true)
   const put = (at: number, n: number) => d.set(new Uint8Array(32).fill(n), at)
   put(72, 11); put(104, 12); put(136, 13); put(168, 14); put(200, 15); put(232, 16); put(264, 17); put(296, 18); put(328, 19)
-  put(360, 20); put(488, 21); put(616, 22)
-  v.setUint32(744, 7, true)
+  put(CONFIG_AT.venues, 20); put(CONFIG_AT.index, 21); put(CONFIG_AT.buffer, 22)
+  v.setUint32(CONFIG_AT.assetId, 7, true)
   const u16 = (at: number, n: number) => v.setUint16(at, n, true)
-  u16(752, 5000); u16(754, 500); u16(756, 1); u16(758, 30); u16(760, 6); d[762] = 1; u16(764, 120); u16(766, 2500); u16(768, 15000); u16(770, 50)
-  put(772, 30)
+  u16(CONFIG_AT.haircutBps, 5000); u16(CONFIG_AT.maxStakeBps, 500); u16(CONFIG_AT.minDays, 1); u16(CONFIG_AT.maxDays, 30); u16(CONFIG_AT.minReadings, 6)
+  d[CONFIG_AT.paused] = 1; u16(CONFIG_AT.fundingAgeMinutes, 120); u16(CONFIG_AT.stopBps, 2500); u16(CONFIG_AT.minHealthBps, 15000); u16(CONFIG_AT.reserveBps, 50)
+  put(CONFIG_AT.pauseKey, 30)
   return d
 }
 
 const c0 = () => decodeConfig(configBytes())
 describe('settings account', () => {
   it('decodes the offsets the program writes', () => {
-    expect(CONFIG_AT.size).toBe(804)
+    expect(CONFIG_AT.size).toBe(932)
     expect(c0().reserveBps).toBe(50)
     const c = decodeConfig(configBytes())
     expect(c.haircutBps).toBe(5000)
@@ -57,7 +59,7 @@ describe('settings account', () => {
 })
 
 function vaultBytes(len: number, head: number): Uint8Array {
-  const d = new Uint8Array(6864)
+  const d = new Uint8Array(VAULT_AT.size)
   const v = new DataView(d.buffer)
   d[0] = 2; d[2] = 2
   v.setUint16(4, len, true); v.setUint16(6, head, true)
@@ -84,7 +86,7 @@ function vaultBytes(len: number, head: number): Uint8Array {
 }
 
 describe('vault account', () => {
-  it('has the size the docs give', () => expect(vaultBytes(0, 0).length).toBe(6864))
+  it('has the size the docs give', () => expect(vaultBytes(0, 0).length).toBe(7608))
   it('decodes the fields', () => {
     const v = decodeVault(vaultBytes(3, 3))
     expect(v.owner.equals(owner)).toBe(true)

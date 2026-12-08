@@ -1,0 +1,4539 @@
+{
+ "source": "Accounts captured from the program tests (keeper/test/fixtures/vaults); expected values read with the offsets parsed from programs/tidemark/src/state.rs",
+ "sizes": {
+  "config": 932,
+  "vault": 7608
+ },
+ "offsets": {
+  "config": {
+   "TAG": 0,
+   "BUMP": 1,
+   "N_INDEX": 2,
+   "N_BUFFER": 3,
+   "N_VENUES": 4,
+   "TOLERANCE_BPS": 6,
+   "BAND_BPS": 8,
+   "MIN_DEPOSIT": 16,
+   "TICK_SIZE": 24,
+   "LOTS_LAMPORTS": 32,
+   "DEPLOYER": 40,
+   "QUOTE_MINT": 72,
+   "PERP_ASSET_MAP": 104,
+   "ORDERBOOK": 136,
+   "SPLINE": 168,
+   "WITHDRAW_QUEUE": 200,
+   "GLOBAL_CONFIG": 232,
+   "LOG_AUTHORITY": 264,
+   "GLOBAL_VAULT": 296,
+   "NATIVE_SOL_AUTHORITY": 328,
+   "VENUES": 360,
+   "INDEX": 616,
+   "BUFFER": 744,
+   "ASSET_ID": 872,
+   "HAIRCUT_BPS": 880,
+   "MAX_STAKE_BPS": 882,
+   "MIN_DAYS": 884,
+   "MAX_DAYS": 886,
+   "MIN_READINGS": 888,
+   "PAUSED": 890,
+   "FUNDING_AGE_MINUTES": 892,
+   "STOP_BPS": 894,
+   "MIN_HEALTH_BPS": 896,
+   "RESERVE_BPS": 898,
+   "PAUSE_KEY": 900,
+   "SIZE": 932
+  },
+  "vault": {
+   "TAG": 0,
+   "BUMP": 1,
+   "HEDGE_ON": 2,
+   "AUTHORITY_BUMP": 3,
+   "RING_LEN": 4,
+   "RING_HEAD": 6,
+   "OWNER": 8,
+   "TRADER": 40,
+   "SOL_LAMPORTS": 72,
+   "EARNED": 80,
+   "ADVANCE_OUTSTANDING": 88,
+   "LAST_OBSERVED": 96,
+   "STAKE_COUNT": 104,
+   "REFILL_MARK": 112,
+   "CASH_PENDING": 120,
+   "LAST_SWITCH": 128,
+   "RESERVE": 136,
+   "RING": 144,
+   "DAYS": 6864,
+   "SIZE": 7608
+  }
+ },
+ "cases": [
+  {
+   "name": "on_after_a_month",
+   "vault": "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",
+   "expected": {
+    "owner": "DMXY2Xhb1Lzr1vPerQWRDTLvec42nh2VJWg3QnNxnzYD",
+    "trader": "CEZ8qHnER5MwHJPEcGtJ8dU7avqqR6BDf2UiW3hQkahN",
+    "hedge": "off",
+    "solLamports": "0",
+    "earned": "0",
+    "advanceOutstanding": "0",
+    "lastObserved": 2678400,
+    "stakeCount": 0,
+    "refillMark": "0",
+    "cashPending": "0",
+    "lastSwitch": 691200,
+    "reserve": "0",
+    "readings": [
+     {
+      "timestamp": 2077200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "96000",
+      "marketUpdated": 2077200
+     },
+     {
+      "timestamp": 2080800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "96500",
+      "marketUpdated": 2080800
+     },
+     {
+      "timestamp": 2084400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "97000",
+      "marketUpdated": 2084400
+     },
+     {
+      "timestamp": 2088000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "97500",
+      "marketUpdated": 2088000
+     },
+     {
+      "timestamp": 2091600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "98000",
+      "marketUpdated": 2091600
+     },
+     {
+      "timestamp": 2095200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "98500",
+      "marketUpdated": 2095200
+     },
+     {
+      "timestamp": 2098800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "99000",
+      "marketUpdated": 2098800
+     },
+     {
+      "timestamp": 2102400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "99500",
+      "marketUpdated": 2102400
+     },
+     {
+      "timestamp": 2106000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "100000",
+      "marketUpdated": 2106000
+     },
+     {
+      "timestamp": 2109600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "100500",
+      "marketUpdated": 2109600
+     },
+     {
+      "timestamp": 2113200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "101000",
+      "marketUpdated": 2113200
+     },
+     {
+      "timestamp": 2116800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "101500",
+      "marketUpdated": 2116800
+     },
+     {
+      "timestamp": 2120400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "102000",
+      "marketUpdated": 2120400
+     },
+     {
+      "timestamp": 2124000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "102500",
+      "marketUpdated": 2124000
+     },
+     {
+      "timestamp": 2127600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "103000",
+      "marketUpdated": 2127600
+     },
+     {
+      "timestamp": 2131200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "103500",
+      "marketUpdated": 2131200
+     },
+     {
+      "timestamp": 2134800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "104000",
+      "marketUpdated": 2134800
+     },
+     {
+      "timestamp": 2138400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "104500",
+      "marketUpdated": 2138400
+     },
+     {
+      "timestamp": 2142000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "105000",
+      "marketUpdated": 2142000
+     },
+     {
+      "timestamp": 2145600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "105500",
+      "marketUpdated": 2145600
+     },
+     {
+      "timestamp": 2149200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "106000",
+      "marketUpdated": 2149200
+     },
+     {
+      "timestamp": 2152800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "106500",
+      "marketUpdated": 2152800
+     },
+     {
+      "timestamp": 2156400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "107000",
+      "marketUpdated": 2156400
+     },
+     {
+      "timestamp": 2160000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "107500",
+      "marketUpdated": 2160000
+     },
+     {
+      "timestamp": 2163600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "108000",
+      "marketUpdated": 2163600
+     },
+     {
+      "timestamp": 2167200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "108500",
+      "marketUpdated": 2167200
+     },
+     {
+      "timestamp": 2170800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "109000",
+      "marketUpdated": 2170800
+     },
+     {
+      "timestamp": 2174400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "109500",
+      "marketUpdated": 2174400
+     },
+     {
+      "timestamp": 2178000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "110000",
+      "marketUpdated": 2178000
+     },
+     {
+      "timestamp": 2181600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "110500",
+      "marketUpdated": 2181600
+     },
+     {
+      "timestamp": 2185200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "111000",
+      "marketUpdated": 2185200
+     },
+     {
+      "timestamp": 2188800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "111500",
+      "marketUpdated": 2188800
+     },
+     {
+      "timestamp": 2192400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "112000",
+      "marketUpdated": 2192400
+     },
+     {
+      "timestamp": 2196000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "112500",
+      "marketUpdated": 2196000
+     },
+     {
+      "timestamp": 2199600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "113000",
+      "marketUpdated": 2199600
+     },
+     {
+      "timestamp": 2203200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "113500",
+      "marketUpdated": 2203200
+     },
+     {
+      "timestamp": 2206800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "114000",
+      "marketUpdated": 2206800
+     },
+     {
+      "timestamp": 2210400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "114500",
+      "marketUpdated": 2210400
+     },
+     {
+      "timestamp": 2214000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "115000",
+      "marketUpdated": 2214000
+     },
+     {
+      "timestamp": 2217600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "115500",
+      "marketUpdated": 2217600
+     },
+     {
+      "timestamp": 2221200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "116000",
+      "marketUpdated": 2221200
+     },
+     {
+      "timestamp": 2224800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "116500",
+      "marketUpdated": 2224800
+     },
+     {
+      "timestamp": 2228400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "117000",
+      "marketUpdated": 2228400
+     },
+     {
+      "timestamp": 2232000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "117500",
+      "marketUpdated": 2232000
+     },
+     {
+      "timestamp": 2235600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "118000",
+      "marketUpdated": 2235600
+     },
+     {
+      "timestamp": 2239200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "118500",
+      "marketUpdated": 2239200
+     },
+     {
+      "timestamp": 2242800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "119000",
+      "marketUpdated": 2242800
+     },
+     {
+      "timestamp": 2246400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "119500",
+      "marketUpdated": 2246400
+     },
+     {
+      "timestamp": 2250000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "120000",
+      "marketUpdated": 2250000
+     },
+     {
+      "timestamp": 2253600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "120500",
+      "marketUpdated": 2253600
+     },
+     {
+      "timestamp": 2257200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "121000",
+      "marketUpdated": 2257200
+     },
+     {
+      "timestamp": 2260800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "121500",
+      "marketUpdated": 2260800
+     },
+     {
+      "timestamp": 2264400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "122000",
+      "marketUpdated": 2264400
+     },
+     {
+      "timestamp": 2268000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "122500",
+      "marketUpdated": 2268000
+     },
+     {
+      "timestamp": 2271600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "123000",
+      "marketUpdated": 2271600
+     },
+     {
+      "timestamp": 2275200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "123500",
+      "marketUpdated": 2275200
+     },
+     {
+      "timestamp": 2278800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "124000",
+      "marketUpdated": 2278800
+     },
+     {
+      "timestamp": 2282400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "124500",
+      "marketUpdated": 2282400
+     },
+     {
+      "timestamp": 2286000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "125000",
+      "marketUpdated": 2286000
+     },
+     {
+      "timestamp": 2289600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "125500",
+      "marketUpdated": 2289600
+     },
+     {
+      "timestamp": 2293200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "126000",
+      "marketUpdated": 2293200
+     },
+     {
+      "timestamp": 2296800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "126500",
+      "marketUpdated": 2296800
+     },
+     {
+      "timestamp": 2300400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "127000",
+      "marketUpdated": 2300400
+     },
+     {
+      "timestamp": 2304000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "127500",
+      "marketUpdated": 2304000
+     },
+     {
+      "timestamp": 2307600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "128000",
+      "marketUpdated": 2307600
+     },
+     {
+      "timestamp": 2311200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "128500",
+      "marketUpdated": 2311200
+     },
+     {
+      "timestamp": 2314800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "129000",
+      "marketUpdated": 2314800
+     },
+     {
+      "timestamp": 2318400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "129500",
+      "marketUpdated": 2318400
+     },
+     {
+      "timestamp": 2322000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "130000",
+      "marketUpdated": 2322000
+     },
+     {
+      "timestamp": 2325600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "130500",
+      "marketUpdated": 2325600
+     },
+     {
+      "timestamp": 2329200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "131000",
+      "marketUpdated": 2329200
+     },
+     {
+      "timestamp": 2332800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "131500",
+      "marketUpdated": 2332800
+     },
+     {
+      "timestamp": 2336400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "132000",
+      "marketUpdated": 2336400
+     },
+     {
+      "timestamp": 2340000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "132500",
+      "marketUpdated": 2340000
+     },
+     {
+      "timestamp": 2343600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "133000",
+      "marketUpdated": 2343600
+     },
+     {
+      "timestamp": 2347200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "133500",
+      "marketUpdated": 2347200
+     },
+     {
+      "timestamp": 2350800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "134000",
+      "marketUpdated": 2350800
+     },
+     {
+      "timestamp": 2354400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "134500",
+      "marketUpdated": 2354400
+     },
+     {
+      "timestamp": 2358000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "135000",
+      "marketUpdated": 2358000
+     },
+     {
+      "timestamp": 2361600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "135500",
+      "marketUpdated": 2361600
+     },
+     {
+      "timestamp": 2365200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "136000",
+      "marketUpdated": 2365200
+     },
+     {
+      "timestamp": 2368800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "136500",
+      "marketUpdated": 2368800
+     },
+     {
+      "timestamp": 2372400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "137000",
+      "marketUpdated": 2372400
+     },
+     {
+      "timestamp": 2376000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "137500",
+      "marketUpdated": 2376000
+     },
+     {
+      "timestamp": 2379600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "138000",
+      "marketUpdated": 2379600
+     },
+     {
+      "timestamp": 2383200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "138500",
+      "marketUpdated": 2383200
+     },
+     {
+      "timestamp": 2386800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "139000",
+      "marketUpdated": 2386800
+     },
+     {
+      "timestamp": 2390400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "139500",
+      "marketUpdated": 2390400
+     },
+     {
+      "timestamp": 2394000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "140000",
+      "marketUpdated": 2394000
+     },
+     {
+      "timestamp": 2397600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "140500",
+      "marketUpdated": 2397600
+     },
+     {
+      "timestamp": 2401200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "141000",
+      "marketUpdated": 2401200
+     },
+     {
+      "timestamp": 2404800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "141500",
+      "marketUpdated": 2404800
+     },
+     {
+      "timestamp": 2408400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "142000",
+      "marketUpdated": 2408400
+     },
+     {
+      "timestamp": 2412000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "142500",
+      "marketUpdated": 2412000
+     },
+     {
+      "timestamp": 2415600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "143000",
+      "marketUpdated": 2415600
+     },
+     {
+      "timestamp": 2419200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "143500",
+      "marketUpdated": 2419200
+     },
+     {
+      "timestamp": 2422800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "144000",
+      "marketUpdated": 2422800
+     },
+     {
+      "timestamp": 2426400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "144500",
+      "marketUpdated": 2426400
+     },
+     {
+      "timestamp": 2430000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "145000",
+      "marketUpdated": 2430000
+     },
+     {
+      "timestamp": 2433600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "145500",
+      "marketUpdated": 2433600
+     },
+     {
+      "timestamp": 2437200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "146000",
+      "marketUpdated": 2437200
+     },
+     {
+      "timestamp": 2440800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "146500",
+      "marketUpdated": 2440800
+     },
+     {
+      "timestamp": 2444400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "147000",
+      "marketUpdated": 2444400
+     },
+     {
+      "timestamp": 2448000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "147500",
+      "marketUpdated": 2448000
+     },
+     {
+      "timestamp": 2451600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "148000",
+      "marketUpdated": 2451600
+     },
+     {
+      "timestamp": 2455200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "148500",
+      "marketUpdated": 2455200
+     },
+     {
+      "timestamp": 2458800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "149000",
+      "marketUpdated": 2458800
+     },
+     {
+      "timestamp": 2462400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "149500",
+      "marketUpdated": 2462400
+     },
+     {
+      "timestamp": 2466000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "150000",
+      "marketUpdated": 2466000
+     },
+     {
+      "timestamp": 2469600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "150500",
+      "marketUpdated": 2469600
+     },
+     {
+      "timestamp": 2473200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "151000",
+      "marketUpdated": 2473200
+     },
+     {
+      "timestamp": 2476800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "151500",
+      "marketUpdated": 2476800
+     },
+     {
+      "timestamp": 2480400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "152000",
+      "marketUpdated": 2480400
+     },
+     {
+      "timestamp": 2484000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "152500",
+      "marketUpdated": 2484000
+     },
+     {
+      "timestamp": 2487600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "153000",
+      "marketUpdated": 2487600
+     },
+     {
+      "timestamp": 2491200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "153500",
+      "marketUpdated": 2491200
+     },
+     {
+      "timestamp": 2494800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "154000",
+      "marketUpdated": 2494800
+     },
+     {
+      "timestamp": 2498400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "154500",
+      "marketUpdated": 2498400
+     },
+     {
+      "timestamp": 2502000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "155000",
+      "marketUpdated": 2502000
+     },
+     {
+      "timestamp": 2505600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "155500",
+      "marketUpdated": 2505600
+     },
+     {
+      "timestamp": 2509200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "156000",
+      "marketUpdated": 2509200
+     },
+     {
+      "timestamp": 2512800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "156500",
+      "marketUpdated": 2512800
+     },
+     {
+      "timestamp": 2516400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "157000",
+      "marketUpdated": 2516400
+     },
+     {
+      "timestamp": 2520000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "157500",
+      "marketUpdated": 2520000
+     },
+     {
+      "timestamp": 2523600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "158000",
+      "marketUpdated": 2523600
+     },
+     {
+      "timestamp": 2527200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "158500",
+      "marketUpdated": 2527200
+     },
+     {
+      "timestamp": 2530800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "159000",
+      "marketUpdated": 2530800
+     },
+     {
+      "timestamp": 2534400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "159500",
+      "marketUpdated": 2534400
+     },
+     {
+      "timestamp": 2538000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "160000",
+      "marketUpdated": 2538000
+     },
+     {
+      "timestamp": 2541600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "160500",
+      "marketUpdated": 2541600
+     },
+     {
+      "timestamp": 2545200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "161000",
+      "marketUpdated": 2545200
+     },
+     {
+      "timestamp": 2548800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "161500",
+      "marketUpdated": 2548800
+     },
+     {
+      "timestamp": 2552400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "162000",
+      "marketUpdated": 2552400
+     },
+     {
+      "timestamp": 2556000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "162500",
+      "marketUpdated": 2556000
+     },
+     {
+      "timestamp": 2559600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "163000",
+      "marketUpdated": 2559600
+     },
+     {
+      "timestamp": 2563200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "163500",
+      "marketUpdated": 2563200
+     },
+     {
+      "timestamp": 2566800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "164000",
+      "marketUpdated": 2566800
+     },
+     {
+      "timestamp": 2570400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "164500",
+      "marketUpdated": 2570400
+     },
+     {
+      "timestamp": 2574000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "165000",
+      "marketUpdated": 2574000
+     },
+     {
+      "timestamp": 2577600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "165500",
+      "marketUpdated": 2577600
+     },
+     {
+      "timestamp": 2581200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "166000",
+      "marketUpdated": 2581200
+     },
+     {
+      "timestamp": 2584800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "166500",
+      "marketUpdated": 2584800
+     },
+     {
+      "timestamp": 2588400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "167000",
+      "marketUpdated": 2588400
+     },
+     {
+      "timestamp": 2592000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "167500",
+      "marketUpdated": 2592000
+     },
+     {
+      "timestamp": 2595600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "168000",
+      "marketUpdated": 2595600
+     },
+     {
+      "timestamp": 2599200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "168500",
+      "marketUpdated": 2599200
+     },
+     {
+      "timestamp": 2602800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "169000",
+      "marketUpdated": 2602800
+     },
+     {
+      "timestamp": 2606400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "169500",
+      "marketUpdated": 2606400
+     },
+     {
+      "timestamp": 2610000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "170000",
+      "marketUpdated": 2610000
+     },
+     {
+      "timestamp": 2613600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "170500",
+      "marketUpdated": 2613600
+     },
+     {
+      "timestamp": 2617200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "171000",
+      "marketUpdated": 2617200
+     },
+     {
+      "timestamp": 2620800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "171500",
+      "marketUpdated": 2620800
+     },
+     {
+      "timestamp": 2624400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "172000",
+      "marketUpdated": 2624400
+     },
+     {
+      "timestamp": 2628000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "172500",
+      "marketUpdated": 2628000
+     },
+     {
+      "timestamp": 2631600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "173000",
+      "marketUpdated": 2631600
+     },
+     {
+      "timestamp": 2635200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "173500",
+      "marketUpdated": 2635200
+     },
+     {
+      "timestamp": 2638800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "174000",
+      "marketUpdated": 2638800
+     },
+     {
+      "timestamp": 2642400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "174500",
+      "marketUpdated": 2642400
+     },
+     {
+      "timestamp": 2646000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "175000",
+      "marketUpdated": 2646000
+     },
+     {
+      "timestamp": 2649600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "175500",
+      "marketUpdated": 2649600
+     },
+     {
+      "timestamp": 2653200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "176000",
+      "marketUpdated": 2653200
+     },
+     {
+      "timestamp": 2656800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "176500",
+      "marketUpdated": 2656800
+     },
+     {
+      "timestamp": 2660400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "177000",
+      "marketUpdated": 2660400
+     },
+     {
+      "timestamp": 2664000,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "177500",
+      "marketUpdated": 2664000
+     },
+     {
+      "timestamp": 2667600,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "178000",
+      "marketUpdated": 2667600
+     },
+     {
+      "timestamp": 2671200,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "178500",
+      "marketUpdated": 2671200
+     },
+     {
+      "timestamp": 2674800,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "179000",
+      "marketUpdated": 2674800
+     },
+     {
+      "timestamp": 2678400,
+      "baseLots": 0,
+      "quoteLots": "280314368",
+      "fundingAccumulated": "0",
+      "marketFunding": "179500",
+      "marketUpdated": 2678400
+     }
+    ],
+    "days": [
+     {
+      "day": 1,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 2,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 3,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 4,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 5,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 6,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 7,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 8,
+      "flags": 1,
+      "earned": "-100000",
+      "market": "10000"
+     },
+     {
+      "day": 9,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 10,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 11,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 12,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 13,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 14,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 15,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 16,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 17,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 18,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 19,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 20,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 21,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 22,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 23,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 24,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 25,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 26,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 27,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 28,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 29,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 30,
+      "flags": 1,
+      "earned": "0",
+      "market": "12000"
+     },
+     {
+      "day": 31,
+      "flags": 1,
+      "earned": "0",
+      "market": "500"
+     }
+    ]
+   }
+  },
+  {
+   "name": "off_after_seven_days_of_losses",
+   "vault": "Av8B/agAGAC3jmKgfxmkyvCRaWD6Axo2Pea3UgvoCly1DqcpWGGAbqbpcSGQCPkrcohwKg4n8kQZYJbo2TkqjLTqWg6xpcTxAJQ1dwAAAACgjtz+/////wAAAAAAAAAAAIwKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAkEgJADj///8AAAAAAAAAAACn//7/////4Lf+//////+QSAkAAAAAAKBWCQA4////AAAAAAAAAABgIP7+/////+y1/v//////oFYJAAAAAACwZAkAOP///wAAAAAAAAAAwJn8/v/////4s/7//////7BkCQAAAAAAwHIJADj///8AAAAAAAAAACAT+/7/////BLL+///////AcgkAAAAAANCACQA4////AAAAAAAAAACAjPn+/////xCw/v//////0IAJAAAAAADgjgkAOP///wAAAAAAAAAA4AX4/v////8crv7//////+COCQAAAAAA8JwJADj///8AAAAAAAAAAEB/9v7/////KKz+///////wnAkAAAAAAACrCQA4////AAAAAAAAAACg+PT+/////zSq/v//////AKsJAAAAAAAQuQkAOP///wAAAAAAAAAAAHLz/v////9AqP7//////xC5CQAAAAAAIMcJADj///8AAAAAAAAAAGDr8f7/////TKb+//////8gxwkAAAAAADDVCQA4////AAAAAAAAAADAZPD+/////1ik/v//////MNUJAAAAAABA4wkAOP///wAAAAAAAAAAIN7u/v////9kov7//////0DjCQAAAAAAUPEJADj///8AAAAAAAAAAIBX7f7/////cKD+//////9Q8QkAAAAAAGD/CQA4////AAAAAAAAAADg0Ov+/////3ye/v//////YP8JAAAAAABwDQoAOP///wAAAAAAAAAAQErq/v////+InP7//////3ANCgAAAAAAgBsKADj///8AAAAAAAAAAKDD6P7/////lJr+//////+AGwoAAAAAAJApCgA4////AAAAAAAAAAAAPef+/////6CY/v//////kCkKAAAAAACgNwoAOP///wAAAAAAAAAAYLbl/v////+slv7//////6A3CgAAAAAAsEUKADj///8AAAAAAAAAAMAv5P7/////uJT+//////+wRQoAAAAAAMBTCgA4////AAAAAAAAAAAgqeL+/////8SS/v//////wFMKAAAAAADQYQoAOP///wAAAAAAAAAAgCLh/v/////QkP7//////9BhCgAAAAAA4G8KADj///8AAAAAAAAAAOCb3/7/////3I7+///////gbwoAAAAAAPB9CgA4////AAAAAAAAAABAFd7+/////+iM/v//////8H0KAAAAAAAAjAoAOP///wAAAAAAAAAAoI7c/v/////0iv7//////wCMCgAAAAAAkF8BADj///8AAAAAAAAAAABh2///////INH///////+QXwEAAAAAAKBtAQA4////AAAAAAAAAABg2tn//////yzP////////oG0BAAAAAACwewEAOP///wAAAAAAAAAAwFPY//////84zf///////7B7AQAAAAAAwIkBADj///8AAAAAAAAAACDN1v//////RMv////////AiQEAAAAAANCXAQA4////AAAAAAAAAACARtX//////1DJ////////0JcBAAAAAADgpQEAOP///wAAAAAAAAAA4L/T//////9cx////////+ClAQAAAAAA8LMBADj///8AAAAAAAAAAEA50v//////aMX////////wswEAAAAAAADCAQA4////AAAAAAAAAACgstD//////3TD////////AMIBAAAAAAAQ0AEAOP///wAAAAAAAAAAACzP//////+Awf///////xDQAQAAAAAAIN4BADj///8AAAAAAAAAAGClzf//////jL////////8g3gEAAAAAADDsAQA4////AAAAAAAAAADAHsz//////5i9////////MOwBAAAAAABA+gEAOP///wAAAAAAAAAAIJjK//////+ku////////0D6AQAAAAAAUAgCADj///8AAAAAAAAAAIARyf//////sLn///////9QCAIAAAAAAGAWAgA4////AAAAAAAAAADgisf//////7y3////////YBYCAAAAAABwJAIAOP///wAAAAAAAAAAQATG///////Itf///////3AkAgAAAAAAgDICADj///8AAAAAAAAAAKB9xP//////1LP///////+AMgIAAAAAAJBAAgA4////AAAAAAAAAAAA98L//////+Cx////////kEACAAAAAACgTgIAOP///wAAAAAAAAAAYHDB///////sr////////6BOAgAAAAAAsFwCADj///8AAAAAAAAAAMDpv///////+K3///////+wXAIAAAAAAMBqAgA4////AAAAAAAAAAAgY77//////wSs////////wGoCAAAAAADQeAIAOP///wAAAAAAAAAAgNy8//////8Qqv///////9B4AgAAAAAA4IYCADj///8AAAAAAAAAAOBVu///////HKj////////ghgIAAAAAAPCUAgA4////AAAAAAAAAABAz7n//////yim////////8JQCAAAAAAAAowIAOP///wAAAAAAAAAAoEi4//////80pP///////wCjAgAAAAAAELECADj///8AAAAAAAAAAADCtv//////QKL///////8QsQIAAAAAACC/AgA4////AAAAAAAAAABgO7X//////0yg////////IL8CAAAAAAAwzQIAOP///wAAAAAAAAAAwLSz//////9Ynv///////zDNAgAAAAAAQNsCADj///8AAAAAAAAAACAusv//////ZJz///////9A2wIAAAAAAFDpAgA4////AAAAAAAAAACAp7D//////3Ca////////UOkCAAAAAABg9wIAOP///wAAAAAAAAAA4CCv//////98mP///////2D3AgAAAAAAcAUDADj///8AAAAAAAAAAECarf//////iJb///////9wBQMAAAAAAIATAwA4////AAAAAAAAAACgE6z//////5SU////////gBMDAAAAAACQIQMAOP///wAAAAAAAAAAAI2q//////+gkv///////5AhAwAAAAAAoC8DADj///8AAAAAAAAAAGAGqf//////rJD///////+gLwMAAAAAALA9AwA4////AAAAAAAAAADAf6f//////7iO////////sD0DAAAAAADASwMAOP///wAAAAAAAAAAIPml///////EjP///////8BLAwAAAAAA0FkDADj///8AAAAAAAAAAIBypP//////0Ir////////QWQMAAAAAAOBnAwA4////AAAAAAAAAADg66L//////9yI////////4GcDAAAAAADwdQMAOP///wAAAAAAAAAAQGWh///////ohv////////B1AwAAAAAAAIQDADj///8AAAAAAAAAAKDen///////9IT///////8AhAMAAAAAABCSAwA4////AAAAAAAAAAAAWJ7//////wCD////////EJIDAAAAAAAgoAMAOP///wAAAAAAAAAAYNGc//////8Mgf///////yCgAwAAAAAAMK4DADj///8AAAAAAAAAAMBKm///////GH////////8wrgMAAAAAAEC8AwA4////AAAAAAAAAAAgxJn//////yR9////////QLwDAAAAAABQygMAOP///wAAAAAAAAAAgD2Y//////8we////////1DKAwAAAAAAYNgDADj///8AAAAAAAAAAOC2lv//////PHn///////9g2AMAAAAAAHDmAwA4////AAAAAAAAAABAMJX//////0h3////////cOYDAAAAAACA9AMAOP///wAAAAAAAAAAoKmT//////9Udf///////4D0AwAAAAAAkAIEADj///8AAAAAAAAAAAAjkv//////YHP///////+QAgQAAAAAAKAQBAA4////AAAAAAAAAABgnJD//////2xx////////oBAEAAAAAACwHgQAOP///wAAAAAAAAAAwBWP//////94b////////7AeBAAAAAAAwCwEADj///8AAAAAAAAAACCPjf//////hG3////////ALAQAAAAAANA6BAA4////AAAAAAAAAACACIz//////5Br////////0DoEAAAAAADgSAQAOP///wAAAAAAAAAA4IGK//////+caf///////+BIBAAAAAAA8FYEADj///8AAAAAAAAAAED7iP//////qGf////////wVgQAAAAAAABlBAA4////AAAAAAAAAACgdIf//////7Rl////////AGUEAAAAAAAQcwQAOP///wAAAAAAAAAAAO6F///////AY////////xBzBAAAAAAAIIEEADj///8AAAAAAAAAAGBnhP//////zGH///////8ggQQAAAAAADCPBAA4////AAAAAAAAAADA4IL//////9hf////////MI8EAAAAAABAnQQAOP///wAAAAAAAAAAIFqB///////kXf///////0CdBAAAAAAAUKsEADj///8AAAAAAAAAAIDTf///////8Fv///////9QqwQAAAAAAGC5BAA4////AAAAAAAAAADgTH7///////xZ////////YLkEAAAAAABwxwQAOP///wAAAAAAAAAAQMZ8//////8IWP///////3DHBAAAAAAAgNUEADj///8AAAAAAAAAAKA/e///////FFb///////+A1QQAAAAAAJDjBAA4////AAAAAAAAAAAAuXn//////yBU////////kOMEAAAAAACg8QQAOP///wAAAAAAAAAAYDJ4//////8sUv///////6DxBAAAAAAAsP8EADj///8AAAAAAAAAAMCrdv//////OFD///////+w/wQAAAAAAMANBQA4////AAAAAAAAAAAgJXX//////0RO////////wA0FAAAAAADQGwUAOP///wAAAAAAAAAAgJ5z//////9QTP///////9AbBQAAAAAA4CkFADj///8AAAAAAAAAAOAXcv//////XEr////////gKQUAAAAAAPA3BQA4////AAAAAAAAAABAkXD//////2hI////////8DcFAAAAAAAARgUAOP///wAAAAAAAAAAoApv//////90Rv///////wBGBQAAAAAAEFQFADj///8AAAAAAAAAAACEbf//////gET///////8QVAUAAAAAACBiBQA4////AAAAAAAAAABg/Wv//////4xC////////IGIFAAAAAAAwcAUAOP///wAAAAAAAAAAwHZq//////+YQP///////zBwBQAAAAAAQH4FADj///8AAAAAAAAAACDwaP//////pD7///////9AfgUAAAAAAFCMBQA4////AAAAAAAAAACAaWf//////7A8////////UIwFAAAAAABgmgUAOP///wAAAAAAAAAA4OJl//////+8Ov///////2CaBQAAAAAAcKgFADj///8AAAAAAAAAAEBcZP//////yDj///////9wqAUAAAAAAIC2BQA4////AAAAAAAAAACg1WL//////9Q2////////gLYFAAAAAACQxAUAOP///wAAAAAAAAAAAE9h///////gNP///////5DEBQAAAAAAoNIFADj///8AAAAAAAAAAGDIX///////7DL///////+g0gUAAAAAALDgBQA4////AAAAAAAAAADAQV7///////gw////////sOAFAAAAAADA7gUAOP///wAAAAAAAAAAILtc//////8EL////////8DuBQAAAAAA0PwFADj///8AAAAAAAAAAIA0W///////EC3////////Q/AUAAAAAAOAKBgA4////AAAAAAAAAADgrVn//////xwr////////4AoGAAAAAADwGAYAOP///wAAAAAAAAAAQCdY//////8oKf////////AYBgAAAAAAACcGADj///8AAAAAAAAAAKCgVv//////NCf///////8AJwYAAAAAABA1BgA4////AAAAAAAAAAAAGlX//////0Al////////EDUGAAAAAAAgQwYAOP///wAAAAAAAAAAYJNT//////9MI////////yBDBgAAAAAAMFEGADj///8AAAAAAAAAAMAMUv//////WCH///////8wUQYAAAAAAEBfBgA4////AAAAAAAAAAAghlD//////2Qf////////QF8GAAAAAABQbQYAOP///wAAAAAAAAAAgP9O//////9wHf///////1BtBgAAAAAAYHsGADj///8AAAAAAAAAAOB4Tf//////fBv///////9gewYAAAAAAHCJBgA4////AAAAAAAAAABA8kv//////4gZ////////cIkGAAAAAACAlwYAOP///wAAAAAAAAAAoGtK//////+UF////////4CXBgAAAAAAkKUGADj///8AAAAAAAAAAADlSP//////oBX///////+QpQYAAAAAAKCzBgA4////AAAAAAAAAABgXkf//////6wT////////oLMGAAAAAACwwQYAOP///wAAAAAAAAAAwNdF//////+4Ef///////7DBBgAAAAAAwM8GADj///8AAAAAAAAAACBRRP//////xA/////////AzwYAAAAAANDdBgA4////AAAAAAAAAACAykL//////9AN////////0N0GAAAAAADg6wYAOP///wAAAAAAAAAA4ENB///////cC////////+DrBgAAAAAA8PkGADj///8AAAAAAAAAAEC9P///////6An////////w+QYAAAAAAAAIBwA4////AAAAAAAAAACgNj7///////QH////////AAgHAAAAAAAQFgcAOP///wAAAAAAAAAAALA8//////8ABv///////xAWBwAAAAAAICQHADj///8AAAAAAAAAAGApO///////DAT///////8gJAcAAAAAADAyBwA4////AAAAAAAAAADAojn//////xgC////////MDIHAAAAAABAQAcAOP///wAAAAAAAAAAIBw4//////8kAP///////0BABwAAAAAAUE4HADj///8AAAAAAAAAAICVNv//////MP7+//////9QTgcAAAAAAGBcBwA4////AAAAAAAAAADgDjX//////zz8/v//////YFwHAAAAAABwagcAOP///wAAAAAAAAAAQIgz//////9I+v7//////3BqBwAAAAAAgHgHADj///8AAAAAAAAAAKABMv//////VPj+//////+AeAcAAAAAAJCGBwA4////AAAAAAAAAAAAezD//////2D2/v//////kIYHAAAAAACglAcAOP///wAAAAAAAAAAYPQu//////9s9P7//////6CUBwAAAAAAsKIHADj///8AAAAAAAAAAMBtLf//////ePL+//////+wogcAAAAAAMCwBwA4////AAAAAAAAAAAg5yv//////4Tw/v//////wLAHAAAAAADQvgcAOP///wAAAAAAAAAAgGAq//////+Q7v7//////9C+BwAAAAAA4MwHADj///8AAAAAAAAAAODZKP//////nOz+///////gzAcAAAAAAPDaBwA4////AAAAAAAAAABAUyf//////6jq/v//////8NoHAAAAAAAA6QcAOP///wAAAAAAAAAAoMwl//////+06P7//////wDpBwAAAAAAEPcHADj///8AAAAAAAAAAABGJP//////wOb+//////8Q9wcAAAAAACAFCAA4////AAAAAAAAAABgvyL//////8zk/v//////IAUIAAAAAAAwEwgAOP///wAAAAAAAAAAwDgh///////Y4v7//////zATCAAAAAAAQCEIADj///8AAAAAAAAAACCyH///////5OD+//////9AIQgAAAAAAFAvCAA4////AAAAAAAAAACAKx7///////De/v//////UC8IAAAAAABgPQgAOP///wAAAAAAAAAA4KQc///////83P7//////2A9CAAAAAAAcEsIADj///8AAAAAAAAAAEAeG///////CNv+//////9wSwgAAAAAAIBZCAA4////AAAAAAAAAACglxn//////xTZ/v//////gFkIAAAAAACQZwgAOP///wAAAAAAAAAAABEY//////8g1/7//////5BnCAAAAAAAoHUIADj///8AAAAAAAAAAGCKFv//////LNX+//////+gdQgAAAAAALCDCAA4////AAAAAAAAAADAAxX//////zjT/v//////sIMIAAAAAADAkQgAOP///wAAAAAAAAAAIH0T//////9E0f7//////8CRCAAAAAAA0J8IADj///8AAAAAAAAAAID2Ef//////UM/+///////QnwgAAAAAAOCtCAA4////AAAAAAAAAADgbxD//////1zN/v//////4K0IAAAAAADwuwgAOP///wAAAAAAAAAAQOkO//////9oy/7///////C7CAAAAAAAAMoIADj///8AAAAAAAAAAKBiDf//////dMn+//////8AyggAAAAAABDYCAA4////AAAAAAAAAAAA3Av//////4DH/v//////ENgIAAAAAAAg5ggAOP///wAAAAAAAAAAYFUK//////+Mxf7//////yDmCAAAAAAAMPQIADj///8AAAAAAAAAAMDOCP//////mMP+//////8w9AgAAAAAAEACCQA4////AAAAAAAAAAAgSAf//////6TB/v//////QAIJAAAAAABQEAkAOP///wAAAAAAAAAAgMEF//////+wv/7//////1AQCQAAAAAAYB4JADj///8AAAAAAAAAAOA6BP//////vL3+//////9gHgkAAAAAAHAsCQA4////AAAAAAAAAABAtAL//////8i7/v//////cCwJAAAAAACAOgkAOP///wAAAAAAAAAAoC0B///////Uuf7//////4A6CQAAAAAAAAAAAAMAAABAbt7//////wjV////////AQAAAAEAAAAAYdv//////yDR////////AgAAAAEAAAAAYdv//////yDR////////AwAAAAEAAAAAYdv//////yDR////////BAAAAAEAAAAAYdv//////yDR////////BQAAAAEAAAAAYdv//////yDR////////BgAAAAEAAAAAYdv//////yDR////////BwAAAAEAAAAAYdv//////yDR////////CAAAAAEAAABgef7//////wz+////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "expected": {
+    "owner": "DMXY2Xhb1Lzr1vPerQWRDTLvec42nh2VJWg3QnNxnzYD",
+    "trader": "CEZ8qHnER5MwHJPEcGtJ8dU7avqqR6BDf2UiW3hQkahN",
+    "hedge": "on",
+    "solLamports": "2000000000",
+    "earned": "-19100000",
+    "advanceOutstanding": "0",
+    "lastObserved": 691200,
+    "stakeCount": 0,
+    "refillMark": "0",
+    "cashPending": "0",
+    "lastSwitch": 0,
+    "reserve": "0",
+    "readings": [
+     {
+      "timestamp": 90000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2400000",
+      "marketFunding": "-12000",
+      "marketUpdated": 90000
+     },
+     {
+      "timestamp": 93600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2500000",
+      "marketFunding": "-12500",
+      "marketUpdated": 93600
+     },
+     {
+      "timestamp": 97200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2600000",
+      "marketFunding": "-13000",
+      "marketUpdated": 97200
+     },
+     {
+      "timestamp": 100800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2700000",
+      "marketFunding": "-13500",
+      "marketUpdated": 100800
+     },
+     {
+      "timestamp": 104400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2800000",
+      "marketFunding": "-14000",
+      "marketUpdated": 104400
+     },
+     {
+      "timestamp": 108000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2900000",
+      "marketFunding": "-14500",
+      "marketUpdated": 108000
+     },
+     {
+      "timestamp": 111600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3000000",
+      "marketFunding": "-15000",
+      "marketUpdated": 111600
+     },
+     {
+      "timestamp": 115200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3100000",
+      "marketFunding": "-15500",
+      "marketUpdated": 115200
+     },
+     {
+      "timestamp": 118800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3200000",
+      "marketFunding": "-16000",
+      "marketUpdated": 118800
+     },
+     {
+      "timestamp": 122400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3300000",
+      "marketFunding": "-16500",
+      "marketUpdated": 122400
+     },
+     {
+      "timestamp": 126000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3400000",
+      "marketFunding": "-17000",
+      "marketUpdated": 126000
+     },
+     {
+      "timestamp": 129600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3500000",
+      "marketFunding": "-17500",
+      "marketUpdated": 129600
+     },
+     {
+      "timestamp": 133200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3600000",
+      "marketFunding": "-18000",
+      "marketUpdated": 133200
+     },
+     {
+      "timestamp": 136800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3700000",
+      "marketFunding": "-18500",
+      "marketUpdated": 136800
+     },
+     {
+      "timestamp": 140400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3800000",
+      "marketFunding": "-19000",
+      "marketUpdated": 140400
+     },
+     {
+      "timestamp": 144000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3900000",
+      "marketFunding": "-19500",
+      "marketUpdated": 144000
+     },
+     {
+      "timestamp": 147600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4000000",
+      "marketFunding": "-20000",
+      "marketUpdated": 147600
+     },
+     {
+      "timestamp": 151200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4100000",
+      "marketFunding": "-20500",
+      "marketUpdated": 151200
+     },
+     {
+      "timestamp": 154800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4200000",
+      "marketFunding": "-21000",
+      "marketUpdated": 154800
+     },
+     {
+      "timestamp": 158400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4300000",
+      "marketFunding": "-21500",
+      "marketUpdated": 158400
+     },
+     {
+      "timestamp": 162000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4400000",
+      "marketFunding": "-22000",
+      "marketUpdated": 162000
+     },
+     {
+      "timestamp": 165600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4500000",
+      "marketFunding": "-22500",
+      "marketUpdated": 165600
+     },
+     {
+      "timestamp": 169200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4600000",
+      "marketFunding": "-23000",
+      "marketUpdated": 169200
+     },
+     {
+      "timestamp": 172800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4700000",
+      "marketFunding": "-23500",
+      "marketUpdated": 172800
+     },
+     {
+      "timestamp": 176400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4800000",
+      "marketFunding": "-24000",
+      "marketUpdated": 176400
+     },
+     {
+      "timestamp": 180000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4900000",
+      "marketFunding": "-24500",
+      "marketUpdated": 180000
+     },
+     {
+      "timestamp": 183600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5000000",
+      "marketFunding": "-25000",
+      "marketUpdated": 183600
+     },
+     {
+      "timestamp": 187200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5100000",
+      "marketFunding": "-25500",
+      "marketUpdated": 187200
+     },
+     {
+      "timestamp": 190800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5200000",
+      "marketFunding": "-26000",
+      "marketUpdated": 190800
+     },
+     {
+      "timestamp": 194400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5300000",
+      "marketFunding": "-26500",
+      "marketUpdated": 194400
+     },
+     {
+      "timestamp": 198000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5400000",
+      "marketFunding": "-27000",
+      "marketUpdated": 198000
+     },
+     {
+      "timestamp": 201600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5500000",
+      "marketFunding": "-27500",
+      "marketUpdated": 201600
+     },
+     {
+      "timestamp": 205200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5600000",
+      "marketFunding": "-28000",
+      "marketUpdated": 205200
+     },
+     {
+      "timestamp": 208800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5700000",
+      "marketFunding": "-28500",
+      "marketUpdated": 208800
+     },
+     {
+      "timestamp": 212400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5800000",
+      "marketFunding": "-29000",
+      "marketUpdated": 212400
+     },
+     {
+      "timestamp": 216000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5900000",
+      "marketFunding": "-29500",
+      "marketUpdated": 216000
+     },
+     {
+      "timestamp": 219600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6000000",
+      "marketFunding": "-30000",
+      "marketUpdated": 219600
+     },
+     {
+      "timestamp": 223200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6100000",
+      "marketFunding": "-30500",
+      "marketUpdated": 223200
+     },
+     {
+      "timestamp": 226800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6200000",
+      "marketFunding": "-31000",
+      "marketUpdated": 226800
+     },
+     {
+      "timestamp": 230400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6300000",
+      "marketFunding": "-31500",
+      "marketUpdated": 230400
+     },
+     {
+      "timestamp": 234000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6400000",
+      "marketFunding": "-32000",
+      "marketUpdated": 234000
+     },
+     {
+      "timestamp": 237600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6500000",
+      "marketFunding": "-32500",
+      "marketUpdated": 237600
+     },
+     {
+      "timestamp": 241200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6600000",
+      "marketFunding": "-33000",
+      "marketUpdated": 241200
+     },
+     {
+      "timestamp": 244800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6700000",
+      "marketFunding": "-33500",
+      "marketUpdated": 244800
+     },
+     {
+      "timestamp": 248400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6800000",
+      "marketFunding": "-34000",
+      "marketUpdated": 248400
+     },
+     {
+      "timestamp": 252000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6900000",
+      "marketFunding": "-34500",
+      "marketUpdated": 252000
+     },
+     {
+      "timestamp": 255600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7000000",
+      "marketFunding": "-35000",
+      "marketUpdated": 255600
+     },
+     {
+      "timestamp": 259200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7100000",
+      "marketFunding": "-35500",
+      "marketUpdated": 259200
+     },
+     {
+      "timestamp": 262800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7200000",
+      "marketFunding": "-36000",
+      "marketUpdated": 262800
+     },
+     {
+      "timestamp": 266400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7300000",
+      "marketFunding": "-36500",
+      "marketUpdated": 266400
+     },
+     {
+      "timestamp": 270000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7400000",
+      "marketFunding": "-37000",
+      "marketUpdated": 270000
+     },
+     {
+      "timestamp": 273600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7500000",
+      "marketFunding": "-37500",
+      "marketUpdated": 273600
+     },
+     {
+      "timestamp": 277200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7600000",
+      "marketFunding": "-38000",
+      "marketUpdated": 277200
+     },
+     {
+      "timestamp": 280800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7700000",
+      "marketFunding": "-38500",
+      "marketUpdated": 280800
+     },
+     {
+      "timestamp": 284400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7800000",
+      "marketFunding": "-39000",
+      "marketUpdated": 284400
+     },
+     {
+      "timestamp": 288000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7900000",
+      "marketFunding": "-39500",
+      "marketUpdated": 288000
+     },
+     {
+      "timestamp": 291600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8000000",
+      "marketFunding": "-40000",
+      "marketUpdated": 291600
+     },
+     {
+      "timestamp": 295200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8100000",
+      "marketFunding": "-40500",
+      "marketUpdated": 295200
+     },
+     {
+      "timestamp": 298800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8200000",
+      "marketFunding": "-41000",
+      "marketUpdated": 298800
+     },
+     {
+      "timestamp": 302400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8300000",
+      "marketFunding": "-41500",
+      "marketUpdated": 302400
+     },
+     {
+      "timestamp": 306000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8400000",
+      "marketFunding": "-42000",
+      "marketUpdated": 306000
+     },
+     {
+      "timestamp": 309600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8500000",
+      "marketFunding": "-42500",
+      "marketUpdated": 309600
+     },
+     {
+      "timestamp": 313200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8600000",
+      "marketFunding": "-43000",
+      "marketUpdated": 313200
+     },
+     {
+      "timestamp": 316800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8700000",
+      "marketFunding": "-43500",
+      "marketUpdated": 316800
+     },
+     {
+      "timestamp": 320400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8800000",
+      "marketFunding": "-44000",
+      "marketUpdated": 320400
+     },
+     {
+      "timestamp": 324000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8900000",
+      "marketFunding": "-44500",
+      "marketUpdated": 324000
+     },
+     {
+      "timestamp": 327600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9000000",
+      "marketFunding": "-45000",
+      "marketUpdated": 327600
+     },
+     {
+      "timestamp": 331200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9100000",
+      "marketFunding": "-45500",
+      "marketUpdated": 331200
+     },
+     {
+      "timestamp": 334800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9200000",
+      "marketFunding": "-46000",
+      "marketUpdated": 334800
+     },
+     {
+      "timestamp": 338400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9300000",
+      "marketFunding": "-46500",
+      "marketUpdated": 338400
+     },
+     {
+      "timestamp": 342000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9400000",
+      "marketFunding": "-47000",
+      "marketUpdated": 342000
+     },
+     {
+      "timestamp": 345600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9500000",
+      "marketFunding": "-47500",
+      "marketUpdated": 345600
+     },
+     {
+      "timestamp": 349200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9600000",
+      "marketFunding": "-48000",
+      "marketUpdated": 349200
+     },
+     {
+      "timestamp": 352800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9700000",
+      "marketFunding": "-48500",
+      "marketUpdated": 352800
+     },
+     {
+      "timestamp": 356400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9800000",
+      "marketFunding": "-49000",
+      "marketUpdated": 356400
+     },
+     {
+      "timestamp": 360000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9900000",
+      "marketFunding": "-49500",
+      "marketUpdated": 360000
+     },
+     {
+      "timestamp": 363600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10000000",
+      "marketFunding": "-50000",
+      "marketUpdated": 363600
+     },
+     {
+      "timestamp": 367200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10100000",
+      "marketFunding": "-50500",
+      "marketUpdated": 367200
+     },
+     {
+      "timestamp": 370800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10200000",
+      "marketFunding": "-51000",
+      "marketUpdated": 370800
+     },
+     {
+      "timestamp": 374400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10300000",
+      "marketFunding": "-51500",
+      "marketUpdated": 374400
+     },
+     {
+      "timestamp": 378000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10400000",
+      "marketFunding": "-52000",
+      "marketUpdated": 378000
+     },
+     {
+      "timestamp": 381600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10500000",
+      "marketFunding": "-52500",
+      "marketUpdated": 381600
+     },
+     {
+      "timestamp": 385200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10600000",
+      "marketFunding": "-53000",
+      "marketUpdated": 385200
+     },
+     {
+      "timestamp": 388800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10700000",
+      "marketFunding": "-53500",
+      "marketUpdated": 388800
+     },
+     {
+      "timestamp": 392400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10800000",
+      "marketFunding": "-54000",
+      "marketUpdated": 392400
+     },
+     {
+      "timestamp": 396000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10900000",
+      "marketFunding": "-54500",
+      "marketUpdated": 396000
+     },
+     {
+      "timestamp": 399600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11000000",
+      "marketFunding": "-55000",
+      "marketUpdated": 399600
+     },
+     {
+      "timestamp": 403200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11100000",
+      "marketFunding": "-55500",
+      "marketUpdated": 403200
+     },
+     {
+      "timestamp": 406800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11200000",
+      "marketFunding": "-56000",
+      "marketUpdated": 406800
+     },
+     {
+      "timestamp": 410400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11300000",
+      "marketFunding": "-56500",
+      "marketUpdated": 410400
+     },
+     {
+      "timestamp": 414000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11400000",
+      "marketFunding": "-57000",
+      "marketUpdated": 414000
+     },
+     {
+      "timestamp": 417600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11500000",
+      "marketFunding": "-57500",
+      "marketUpdated": 417600
+     },
+     {
+      "timestamp": 421200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11600000",
+      "marketFunding": "-58000",
+      "marketUpdated": 421200
+     },
+     {
+      "timestamp": 424800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11700000",
+      "marketFunding": "-58500",
+      "marketUpdated": 424800
+     },
+     {
+      "timestamp": 428400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11800000",
+      "marketFunding": "-59000",
+      "marketUpdated": 428400
+     },
+     {
+      "timestamp": 432000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11900000",
+      "marketFunding": "-59500",
+      "marketUpdated": 432000
+     },
+     {
+      "timestamp": 435600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12000000",
+      "marketFunding": "-60000",
+      "marketUpdated": 435600
+     },
+     {
+      "timestamp": 439200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12100000",
+      "marketFunding": "-60500",
+      "marketUpdated": 439200
+     },
+     {
+      "timestamp": 442800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12200000",
+      "marketFunding": "-61000",
+      "marketUpdated": 442800
+     },
+     {
+      "timestamp": 446400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12300000",
+      "marketFunding": "-61500",
+      "marketUpdated": 446400
+     },
+     {
+      "timestamp": 450000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12400000",
+      "marketFunding": "-62000",
+      "marketUpdated": 450000
+     },
+     {
+      "timestamp": 453600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12500000",
+      "marketFunding": "-62500",
+      "marketUpdated": 453600
+     },
+     {
+      "timestamp": 457200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12600000",
+      "marketFunding": "-63000",
+      "marketUpdated": 457200
+     },
+     {
+      "timestamp": 460800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12700000",
+      "marketFunding": "-63500",
+      "marketUpdated": 460800
+     },
+     {
+      "timestamp": 464400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12800000",
+      "marketFunding": "-64000",
+      "marketUpdated": 464400
+     },
+     {
+      "timestamp": 468000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12900000",
+      "marketFunding": "-64500",
+      "marketUpdated": 468000
+     },
+     {
+      "timestamp": 471600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13000000",
+      "marketFunding": "-65000",
+      "marketUpdated": 471600
+     },
+     {
+      "timestamp": 475200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13100000",
+      "marketFunding": "-65500",
+      "marketUpdated": 475200
+     },
+     {
+      "timestamp": 478800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13200000",
+      "marketFunding": "-66000",
+      "marketUpdated": 478800
+     },
+     {
+      "timestamp": 482400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13300000",
+      "marketFunding": "-66500",
+      "marketUpdated": 482400
+     },
+     {
+      "timestamp": 486000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13400000",
+      "marketFunding": "-67000",
+      "marketUpdated": 486000
+     },
+     {
+      "timestamp": 489600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13500000",
+      "marketFunding": "-67500",
+      "marketUpdated": 489600
+     },
+     {
+      "timestamp": 493200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13600000",
+      "marketFunding": "-68000",
+      "marketUpdated": 493200
+     },
+     {
+      "timestamp": 496800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13700000",
+      "marketFunding": "-68500",
+      "marketUpdated": 496800
+     },
+     {
+      "timestamp": 500400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13800000",
+      "marketFunding": "-69000",
+      "marketUpdated": 500400
+     },
+     {
+      "timestamp": 504000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13900000",
+      "marketFunding": "-69500",
+      "marketUpdated": 504000
+     },
+     {
+      "timestamp": 507600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14000000",
+      "marketFunding": "-70000",
+      "marketUpdated": 507600
+     },
+     {
+      "timestamp": 511200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14100000",
+      "marketFunding": "-70500",
+      "marketUpdated": 511200
+     },
+     {
+      "timestamp": 514800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14200000",
+      "marketFunding": "-71000",
+      "marketUpdated": 514800
+     },
+     {
+      "timestamp": 518400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14300000",
+      "marketFunding": "-71500",
+      "marketUpdated": 518400
+     },
+     {
+      "timestamp": 522000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14400000",
+      "marketFunding": "-72000",
+      "marketUpdated": 522000
+     },
+     {
+      "timestamp": 525600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14500000",
+      "marketFunding": "-72500",
+      "marketUpdated": 525600
+     },
+     {
+      "timestamp": 529200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14600000",
+      "marketFunding": "-73000",
+      "marketUpdated": 529200
+     },
+     {
+      "timestamp": 532800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14700000",
+      "marketFunding": "-73500",
+      "marketUpdated": 532800
+     },
+     {
+      "timestamp": 536400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14800000",
+      "marketFunding": "-74000",
+      "marketUpdated": 536400
+     },
+     {
+      "timestamp": 540000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14900000",
+      "marketFunding": "-74500",
+      "marketUpdated": 540000
+     },
+     {
+      "timestamp": 543600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15000000",
+      "marketFunding": "-75000",
+      "marketUpdated": 543600
+     },
+     {
+      "timestamp": 547200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15100000",
+      "marketFunding": "-75500",
+      "marketUpdated": 547200
+     },
+     {
+      "timestamp": 550800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15200000",
+      "marketFunding": "-76000",
+      "marketUpdated": 550800
+     },
+     {
+      "timestamp": 554400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15300000",
+      "marketFunding": "-76500",
+      "marketUpdated": 554400
+     },
+     {
+      "timestamp": 558000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15400000",
+      "marketFunding": "-77000",
+      "marketUpdated": 558000
+     },
+     {
+      "timestamp": 561600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15500000",
+      "marketFunding": "-77500",
+      "marketUpdated": 561600
+     },
+     {
+      "timestamp": 565200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15600000",
+      "marketFunding": "-78000",
+      "marketUpdated": 565200
+     },
+     {
+      "timestamp": 568800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15700000",
+      "marketFunding": "-78500",
+      "marketUpdated": 568800
+     },
+     {
+      "timestamp": 572400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15800000",
+      "marketFunding": "-79000",
+      "marketUpdated": 572400
+     },
+     {
+      "timestamp": 576000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15900000",
+      "marketFunding": "-79500",
+      "marketUpdated": 576000
+     },
+     {
+      "timestamp": 579600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16000000",
+      "marketFunding": "-80000",
+      "marketUpdated": 579600
+     },
+     {
+      "timestamp": 583200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16100000",
+      "marketFunding": "-80500",
+      "marketUpdated": 583200
+     },
+     {
+      "timestamp": 586800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16200000",
+      "marketFunding": "-81000",
+      "marketUpdated": 586800
+     },
+     {
+      "timestamp": 590400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16300000",
+      "marketFunding": "-81500",
+      "marketUpdated": 590400
+     },
+     {
+      "timestamp": 594000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16400000",
+      "marketFunding": "-82000",
+      "marketUpdated": 594000
+     },
+     {
+      "timestamp": 597600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16500000",
+      "marketFunding": "-82500",
+      "marketUpdated": 597600
+     },
+     {
+      "timestamp": 601200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16600000",
+      "marketFunding": "-83000",
+      "marketUpdated": 601200
+     },
+     {
+      "timestamp": 604800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16700000",
+      "marketFunding": "-83500",
+      "marketUpdated": 604800
+     },
+     {
+      "timestamp": 608400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16800000",
+      "marketFunding": "-84000",
+      "marketUpdated": 608400
+     },
+     {
+      "timestamp": 612000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16900000",
+      "marketFunding": "-84500",
+      "marketUpdated": 612000
+     },
+     {
+      "timestamp": 615600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-17000000",
+      "marketFunding": "-85000",
+      "marketUpdated": 615600
+     },
+     {
+      "timestamp": 619200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-17100000",
+      "marketFunding": "-85500",
+      "marketUpdated": 619200
+     },
+     {
+      "timestamp": 622800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-17200000",
+      "marketFunding": "-86000",
+      "marketUpdated": 622800
+     },
+     {
+      "timestamp": 626400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-17300000",
+      "marketFunding": "-86500",
+      "marketUpdated": 626400
+     },
+     {
+      "timestamp": 630000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-17400000",
+      "marketFunding": "-87000",
+      "marketUpdated": 630000
+     },
+     {
+      "timestamp": 633600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-17500000",
+      "marketFunding": "-87500",
+      "marketUpdated": 633600
+     },
+     {
+      "timestamp": 637200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-17600000",
+      "marketFunding": "-88000",
+      "marketUpdated": 637200
+     },
+     {
+      "timestamp": 640800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-17700000",
+      "marketFunding": "-88500",
+      "marketUpdated": 640800
+     },
+     {
+      "timestamp": 644400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-17800000",
+      "marketFunding": "-89000",
+      "marketUpdated": 644400
+     },
+     {
+      "timestamp": 648000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-17900000",
+      "marketFunding": "-89500",
+      "marketUpdated": 648000
+     },
+     {
+      "timestamp": 651600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-18000000",
+      "marketFunding": "-90000",
+      "marketUpdated": 651600
+     },
+     {
+      "timestamp": 655200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-18100000",
+      "marketFunding": "-90500",
+      "marketUpdated": 655200
+     },
+     {
+      "timestamp": 658800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-18200000",
+      "marketFunding": "-91000",
+      "marketUpdated": 658800
+     },
+     {
+      "timestamp": 662400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-18300000",
+      "marketFunding": "-91500",
+      "marketUpdated": 662400
+     },
+     {
+      "timestamp": 666000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-18400000",
+      "marketFunding": "-92000",
+      "marketUpdated": 666000
+     },
+     {
+      "timestamp": 669600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-18500000",
+      "marketFunding": "-92500",
+      "marketUpdated": 669600
+     },
+     {
+      "timestamp": 673200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-18600000",
+      "marketFunding": "-93000",
+      "marketUpdated": 673200
+     },
+     {
+      "timestamp": 676800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-18700000",
+      "marketFunding": "-93500",
+      "marketUpdated": 676800
+     },
+     {
+      "timestamp": 680400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-18800000",
+      "marketFunding": "-94000",
+      "marketUpdated": 680400
+     },
+     {
+      "timestamp": 684000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-18900000",
+      "marketFunding": "-94500",
+      "marketUpdated": 684000
+     },
+     {
+      "timestamp": 687600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-19000000",
+      "marketFunding": "-95000",
+      "marketUpdated": 687600
+     },
+     {
+      "timestamp": 691200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-19100000",
+      "marketFunding": "-95500",
+      "marketUpdated": 691200
+     }
+    ],
+    "days": [
+     {
+      "day": 0,
+      "flags": 3,
+      "earned": "-2200000",
+      "market": "-11000"
+     },
+     {
+      "day": 1,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 2,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 3,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 4,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 5,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 6,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 7,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 8,
+      "flags": 1,
+      "earned": "-100000",
+      "market": "-500"
+     }
+    ]
+   }
+  },
+  {
+   "name": "few_readings",
+   "vault": "Av8B/QIAAgC3jmKgfxmkyvCRaWD6Axo2Pea3UgvoCly1DqcpWGGAbqbpcSGQCPkrcohwKg4n8kQZYJbo2TkqjLTqWg6xpcTxAJQ1dwAAAABgef7//////wAAAAAAAAAAIBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEA4AADj///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQDgAAAAAAACAcAAA4////AAAAAAAAAABgef7//////wz+////////IBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAABgef7//////wz+////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "expected": {
+    "owner": "DMXY2Xhb1Lzr1vPerQWRDTLvec42nh2VJWg3QnNxnzYD",
+    "trader": "CEZ8qHnER5MwHJPEcGtJ8dU7avqqR6BDf2UiW3hQkahN",
+    "hedge": "on",
+    "solLamports": "2000000000",
+    "earned": "-100000",
+    "advanceOutstanding": "0",
+    "lastObserved": 7200,
+    "stakeCount": 0,
+    "refillMark": "0",
+    "cashPending": "0",
+    "lastSwitch": 0,
+    "reserve": "0",
+    "readings": [
+     {
+      "timestamp": 3600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "0",
+      "marketFunding": "0",
+      "marketUpdated": 3600
+     },
+     {
+      "timestamp": 7200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-100000",
+      "marketFunding": "-500",
+      "marketUpdated": 7200
+     }
+    ],
+    "days": [
+     {
+      "day": 0,
+      "flags": 3,
+      "earned": "-100000",
+      "market": "-500"
+     }
+    ]
+   }
+  },
+  {
+   "name": "six_days",
+   "vault": "Av8B/agAAAC3jmKgfxmkyvCRaWD6Axo2Pea3UgvoCly1DqcpWGGAbqbpcSGQCPkrcohwKg4n8kQZYJbo2TkqjLTqWg6xpcTxAJQ1dwAAAACgLQH//////wAAAAAAAAAAgDoJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEA4AADj///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQDgAAAAAAACAcAAA4////AAAAAAAAAABgef7//////wz+////////IBwAAAAAAAAwKgAAOP///wAAAAAAAAAAwPL8//////8Y/P///////zAqAAAAAAAAQDgAADj///8AAAAAAAAAACBs+///////JPr///////9AOAAAAAAAAFBGAAA4////AAAAAAAAAACA5fn//////zD4////////UEYAAAAAAABgVAAAOP///wAAAAAAAAAA4F74//////889v///////2BUAAAAAAAAcGIAADj///8AAAAAAAAAAEDY9v//////SPT///////9wYgAAAAAAAIBwAAA4////AAAAAAAAAACgUfX//////1Ty////////gHAAAAAAAACQfgAAOP///wAAAAAAAAAAAMvz//////9g8P///////5B+AAAAAAAAoIwAADj///8AAAAAAAAAAGBE8v//////bO7///////+gjAAAAAAAALCaAAA4////AAAAAAAAAADAvfD//////3js////////sJoAAAAAAADAqAAAOP///wAAAAAAAAAAIDfv//////+E6v///////8CoAAAAAAAA0LYAADj///8AAAAAAAAAAICw7f//////kOj////////QtgAAAAAAAODEAAA4////AAAAAAAAAADgKez//////5zm////////4MQAAAAAAADw0gAAOP///wAAAAAAAAAAQKPq//////+o5P////////DSAAAAAAAAAOEAADj///8AAAAAAAAAAKAc6f//////tOL///////8A4QAAAAAAABDvAAA4////AAAAAAAAAAAAluf//////8Dg////////EO8AAAAAAAAg/QAAOP///wAAAAAAAAAAYA/m///////M3v///////yD9AAAAAAAAMAsBADj///8AAAAAAAAAAMCI5P//////2Nz///////8wCwEAAAAAAEAZAQA4////AAAAAAAAAAAgAuP//////+Ta////////QBkBAAAAAABQJwEAOP///wAAAAAAAAAAgHvh///////w2P///////1AnAQAAAAAAYDUBADj///8AAAAAAAAAAOD03////////Nb///////9gNQEAAAAAAHBDAQA4////AAAAAAAAAABAbt7//////wjV////////cEMBAAAAAACAUQEAOP///wAAAAAAAAAAoOfc//////8U0////////4BRAQAAAAAAkF8BADj///8AAAAAAAAAAABh2///////INH///////+QXwEAAAAAAKBtAQA4////AAAAAAAAAABg2tn//////yzP////////oG0BAAAAAACwewEAOP///wAAAAAAAAAAwFPY//////84zf///////7B7AQAAAAAAwIkBADj///8AAAAAAAAAACDN1v//////RMv////////AiQEAAAAAANCXAQA4////AAAAAAAAAACARtX//////1DJ////////0JcBAAAAAADgpQEAOP///wAAAAAAAAAA4L/T//////9cx////////+ClAQAAAAAA8LMBADj///8AAAAAAAAAAEA50v//////aMX////////wswEAAAAAAADCAQA4////AAAAAAAAAACgstD//////3TD////////AMIBAAAAAAAQ0AEAOP///wAAAAAAAAAAACzP//////+Awf///////xDQAQAAAAAAIN4BADj///8AAAAAAAAAAGClzf//////jL////////8g3gEAAAAAADDsAQA4////AAAAAAAAAADAHsz//////5i9////////MOwBAAAAAABA+gEAOP///wAAAAAAAAAAIJjK//////+ku////////0D6AQAAAAAAUAgCADj///8AAAAAAAAAAIARyf//////sLn///////9QCAIAAAAAAGAWAgA4////AAAAAAAAAADgisf//////7y3////////YBYCAAAAAABwJAIAOP///wAAAAAAAAAAQATG///////Itf///////3AkAgAAAAAAgDICADj///8AAAAAAAAAAKB9xP//////1LP///////+AMgIAAAAAAJBAAgA4////AAAAAAAAAAAA98L//////+Cx////////kEACAAAAAACgTgIAOP///wAAAAAAAAAAYHDB///////sr////////6BOAgAAAAAAsFwCADj///8AAAAAAAAAAMDpv///////+K3///////+wXAIAAAAAAMBqAgA4////AAAAAAAAAAAgY77//////wSs////////wGoCAAAAAADQeAIAOP///wAAAAAAAAAAgNy8//////8Qqv///////9B4AgAAAAAA4IYCADj///8AAAAAAAAAAOBVu///////HKj////////ghgIAAAAAAPCUAgA4////AAAAAAAAAABAz7n//////yim////////8JQCAAAAAAAAowIAOP///wAAAAAAAAAAoEi4//////80pP///////wCjAgAAAAAAELECADj///8AAAAAAAAAAADCtv//////QKL///////8QsQIAAAAAACC/AgA4////AAAAAAAAAABgO7X//////0yg////////IL8CAAAAAAAwzQIAOP///wAAAAAAAAAAwLSz//////9Ynv///////zDNAgAAAAAAQNsCADj///8AAAAAAAAAACAusv//////ZJz///////9A2wIAAAAAAFDpAgA4////AAAAAAAAAACAp7D//////3Ca////////UOkCAAAAAABg9wIAOP///wAAAAAAAAAA4CCv//////98mP///////2D3AgAAAAAAcAUDADj///8AAAAAAAAAAECarf//////iJb///////9wBQMAAAAAAIATAwA4////AAAAAAAAAACgE6z//////5SU////////gBMDAAAAAACQIQMAOP///wAAAAAAAAAAAI2q//////+gkv///////5AhAwAAAAAAoC8DADj///8AAAAAAAAAAGAGqf//////rJD///////+gLwMAAAAAALA9AwA4////AAAAAAAAAADAf6f//////7iO////////sD0DAAAAAADASwMAOP///wAAAAAAAAAAIPml///////EjP///////8BLAwAAAAAA0FkDADj///8AAAAAAAAAAIBypP//////0Ir////////QWQMAAAAAAOBnAwA4////AAAAAAAAAADg66L//////9yI////////4GcDAAAAAADwdQMAOP///wAAAAAAAAAAQGWh///////ohv////////B1AwAAAAAAAIQDADj///8AAAAAAAAAAKDen///////9IT///////8AhAMAAAAAABCSAwA4////AAAAAAAAAAAAWJ7//////wCD////////EJIDAAAAAAAgoAMAOP///wAAAAAAAAAAYNGc//////8Mgf///////yCgAwAAAAAAMK4DADj///8AAAAAAAAAAMBKm///////GH////////8wrgMAAAAAAEC8AwA4////AAAAAAAAAAAgxJn//////yR9////////QLwDAAAAAABQygMAOP///wAAAAAAAAAAgD2Y//////8we////////1DKAwAAAAAAYNgDADj///8AAAAAAAAAAOC2lv//////PHn///////9g2AMAAAAAAHDmAwA4////AAAAAAAAAABAMJX//////0h3////////cOYDAAAAAACA9AMAOP///wAAAAAAAAAAoKmT//////9Udf///////4D0AwAAAAAAkAIEADj///8AAAAAAAAAAAAjkv//////YHP///////+QAgQAAAAAAKAQBAA4////AAAAAAAAAABgnJD//////2xx////////oBAEAAAAAACwHgQAOP///wAAAAAAAAAAwBWP//////94b////////7AeBAAAAAAAwCwEADj///8AAAAAAAAAACCPjf//////hG3////////ALAQAAAAAANA6BAA4////AAAAAAAAAACACIz//////5Br////////0DoEAAAAAADgSAQAOP///wAAAAAAAAAA4IGK//////+caf///////+BIBAAAAAAA8FYEADj///8AAAAAAAAAAED7iP//////qGf////////wVgQAAAAAAABlBAA4////AAAAAAAAAACgdIf//////7Rl////////AGUEAAAAAAAQcwQAOP///wAAAAAAAAAAAO6F///////AY////////xBzBAAAAAAAIIEEADj///8AAAAAAAAAAGBnhP//////zGH///////8ggQQAAAAAADCPBAA4////AAAAAAAAAADA4IL//////9hf////////MI8EAAAAAABAnQQAOP///wAAAAAAAAAAIFqB///////kXf///////0CdBAAAAAAAUKsEADj///8AAAAAAAAAAIDTf///////8Fv///////9QqwQAAAAAAGC5BAA4////AAAAAAAAAADgTH7///////xZ////////YLkEAAAAAABwxwQAOP///wAAAAAAAAAAQMZ8//////8IWP///////3DHBAAAAAAAgNUEADj///8AAAAAAAAAAKA/e///////FFb///////+A1QQAAAAAAJDjBAA4////AAAAAAAAAAAAuXn//////yBU////////kOMEAAAAAACg8QQAOP///wAAAAAAAAAAYDJ4//////8sUv///////6DxBAAAAAAAsP8EADj///8AAAAAAAAAAMCrdv//////OFD///////+w/wQAAAAAAMANBQA4////AAAAAAAAAAAgJXX//////0RO////////wA0FAAAAAADQGwUAOP///wAAAAAAAAAAgJ5z//////9QTP///////9AbBQAAAAAA4CkFADj///8AAAAAAAAAAOAXcv//////XEr////////gKQUAAAAAAPA3BQA4////AAAAAAAAAABAkXD//////2hI////////8DcFAAAAAAAARgUAOP///wAAAAAAAAAAoApv//////90Rv///////wBGBQAAAAAAEFQFADj///8AAAAAAAAAAACEbf//////gET///////8QVAUAAAAAACBiBQA4////AAAAAAAAAABg/Wv//////4xC////////IGIFAAAAAAAwcAUAOP///wAAAAAAAAAAwHZq//////+YQP///////zBwBQAAAAAAQH4FADj///8AAAAAAAAAACDwaP//////pD7///////9AfgUAAAAAAFCMBQA4////AAAAAAAAAACAaWf//////7A8////////UIwFAAAAAABgmgUAOP///wAAAAAAAAAA4OJl//////+8Ov///////2CaBQAAAAAAcKgFADj///8AAAAAAAAAAEBcZP//////yDj///////9wqAUAAAAAAIC2BQA4////AAAAAAAAAACg1WL//////9Q2////////gLYFAAAAAACQxAUAOP///wAAAAAAAAAAAE9h///////gNP///////5DEBQAAAAAAoNIFADj///8AAAAAAAAAAGDIX///////7DL///////+g0gUAAAAAALDgBQA4////AAAAAAAAAADAQV7///////gw////////sOAFAAAAAADA7gUAOP///wAAAAAAAAAAILtc//////8EL////////8DuBQAAAAAA0PwFADj///8AAAAAAAAAAIA0W///////EC3////////Q/AUAAAAAAOAKBgA4////AAAAAAAAAADgrVn//////xwr////////4AoGAAAAAADwGAYAOP///wAAAAAAAAAAQCdY//////8oKf////////AYBgAAAAAAACcGADj///8AAAAAAAAAAKCgVv//////NCf///////8AJwYAAAAAABA1BgA4////AAAAAAAAAAAAGlX//////0Al////////EDUGAAAAAAAgQwYAOP///wAAAAAAAAAAYJNT//////9MI////////yBDBgAAAAAAMFEGADj///8AAAAAAAAAAMAMUv//////WCH///////8wUQYAAAAAAEBfBgA4////AAAAAAAAAAAghlD//////2Qf////////QF8GAAAAAABQbQYAOP///wAAAAAAAAAAgP9O//////9wHf///////1BtBgAAAAAAYHsGADj///8AAAAAAAAAAOB4Tf//////fBv///////9gewYAAAAAAHCJBgA4////AAAAAAAAAABA8kv//////4gZ////////cIkGAAAAAACAlwYAOP///wAAAAAAAAAAoGtK//////+UF////////4CXBgAAAAAAkKUGADj///8AAAAAAAAAAADlSP//////oBX///////+QpQYAAAAAAKCzBgA4////AAAAAAAAAABgXkf//////6wT////////oLMGAAAAAACwwQYAOP///wAAAAAAAAAAwNdF//////+4Ef///////7DBBgAAAAAAwM8GADj///8AAAAAAAAAACBRRP//////xA/////////AzwYAAAAAANDdBgA4////AAAAAAAAAACAykL//////9AN////////0N0GAAAAAADg6wYAOP///wAAAAAAAAAA4ENB///////cC////////+DrBgAAAAAA8PkGADj///8AAAAAAAAAAEC9P///////6An////////w+QYAAAAAAAAIBwA4////AAAAAAAAAACgNj7///////QH////////AAgHAAAAAAAQFgcAOP///wAAAAAAAAAAALA8//////8ABv///////xAWBwAAAAAAICQHADj///8AAAAAAAAAAGApO///////DAT///////8gJAcAAAAAADAyBwA4////AAAAAAAAAADAojn//////xgC////////MDIHAAAAAABAQAcAOP///wAAAAAAAAAAIBw4//////8kAP///////0BABwAAAAAAUE4HADj///8AAAAAAAAAAICVNv//////MP7+//////9QTgcAAAAAAGBcBwA4////AAAAAAAAAADgDjX//////zz8/v//////YFwHAAAAAABwagcAOP///wAAAAAAAAAAQIgz//////9I+v7//////3BqBwAAAAAAgHgHADj///8AAAAAAAAAAKABMv//////VPj+//////+AeAcAAAAAAJCGBwA4////AAAAAAAAAAAAezD//////2D2/v//////kIYHAAAAAACglAcAOP///wAAAAAAAAAAYPQu//////9s9P7//////6CUBwAAAAAAsKIHADj///8AAAAAAAAAAMBtLf//////ePL+//////+wogcAAAAAAMCwBwA4////AAAAAAAAAAAg5yv//////4Tw/v//////wLAHAAAAAADQvgcAOP///wAAAAAAAAAAgGAq//////+Q7v7//////9C+BwAAAAAA4MwHADj///8AAAAAAAAAAODZKP//////nOz+///////gzAcAAAAAAPDaBwA4////AAAAAAAAAABAUyf//////6jq/v//////8NoHAAAAAAAA6QcAOP///wAAAAAAAAAAoMwl//////+06P7//////wDpBwAAAAAAEPcHADj///8AAAAAAAAAAABGJP//////wOb+//////8Q9wcAAAAAACAFCAA4////AAAAAAAAAABgvyL//////8zk/v//////IAUIAAAAAAAwEwgAOP///wAAAAAAAAAAwDgh///////Y4v7//////zATCAAAAAAAQCEIADj///8AAAAAAAAAACCyH///////5OD+//////9AIQgAAAAAAFAvCAA4////AAAAAAAAAACAKx7///////De/v//////UC8IAAAAAABgPQgAOP///wAAAAAAAAAA4KQc///////83P7//////2A9CAAAAAAAcEsIADj///8AAAAAAAAAAEAeG///////CNv+//////9wSwgAAAAAAIBZCAA4////AAAAAAAAAACglxn//////xTZ/v//////gFkIAAAAAACQZwgAOP///wAAAAAAAAAAABEY//////8g1/7//////5BnCAAAAAAAoHUIADj///8AAAAAAAAAAGCKFv//////LNX+//////+gdQgAAAAAALCDCAA4////AAAAAAAAAADAAxX//////zjT/v//////sIMIAAAAAADAkQgAOP///wAAAAAAAAAAIH0T//////9E0f7//////8CRCAAAAAAA0J8IADj///8AAAAAAAAAAID2Ef//////UM/+///////QnwgAAAAAAOCtCAA4////AAAAAAAAAADgbxD//////1zN/v//////4K0IAAAAAADwuwgAOP///wAAAAAAAAAAQOkO//////9oy/7///////C7CAAAAAAAAMoIADj///8AAAAAAAAAAKBiDf//////dMn+//////8AyggAAAAAABDYCAA4////AAAAAAAAAAAA3Av//////4DH/v//////ENgIAAAAAAAg5ggAOP///wAAAAAAAAAAYFUK//////+Mxf7//////yDmCAAAAAAAMPQIADj///8AAAAAAAAAAMDOCP//////mMP+//////8w9AgAAAAAAEACCQA4////AAAAAAAAAAAgSAf//////6TB/v//////QAIJAAAAAABQEAkAOP///wAAAAAAAAAAgMEF//////+wv/7//////1AQCQAAAAAAYB4JADj///8AAAAAAAAAAOA6BP//////vL3+//////9gHgkAAAAAAHAsCQA4////AAAAAAAAAABAtAL//////8i7/v//////cCwJAAAAAACAOgkAOP///wAAAAAAAAAAoC0B///////Uuf7//////4A6CQAAAAAAAAAAAAMAAABAbt7//////wjV////////AQAAAAEAAAAAYdv//////yDR////////AgAAAAEAAAAAYdv//////yDR////////AwAAAAEAAAAAYdv//////yDR////////BAAAAAEAAAAAYdv//////yDR////////BQAAAAEAAAAAYdv//////yDR////////BgAAAAEAAAAAYdv//////yDR////////BwAAAAEAAABgef7//////wz+////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "expected": {
+    "owner": "DMXY2Xhb1Lzr1vPerQWRDTLvec42nh2VJWg3QnNxnzYD",
+    "trader": "CEZ8qHnER5MwHJPEcGtJ8dU7avqqR6BDf2UiW3hQkahN",
+    "hedge": "on",
+    "solLamports": "2000000000",
+    "earned": "-16700000",
+    "advanceOutstanding": "0",
+    "lastObserved": 604800,
+    "stakeCount": 0,
+    "refillMark": "0",
+    "cashPending": "0",
+    "lastSwitch": 0,
+    "reserve": "0",
+    "readings": [
+     {
+      "timestamp": 3600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "0",
+      "marketFunding": "0",
+      "marketUpdated": 3600
+     },
+     {
+      "timestamp": 7200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-100000",
+      "marketFunding": "-500",
+      "marketUpdated": 7200
+     },
+     {
+      "timestamp": 10800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-200000",
+      "marketFunding": "-1000",
+      "marketUpdated": 10800
+     },
+     {
+      "timestamp": 14400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-300000",
+      "marketFunding": "-1500",
+      "marketUpdated": 14400
+     },
+     {
+      "timestamp": 18000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-400000",
+      "marketFunding": "-2000",
+      "marketUpdated": 18000
+     },
+     {
+      "timestamp": 21600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-500000",
+      "marketFunding": "-2500",
+      "marketUpdated": 21600
+     },
+     {
+      "timestamp": 25200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-600000",
+      "marketFunding": "-3000",
+      "marketUpdated": 25200
+     },
+     {
+      "timestamp": 28800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-700000",
+      "marketFunding": "-3500",
+      "marketUpdated": 28800
+     },
+     {
+      "timestamp": 32400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-800000",
+      "marketFunding": "-4000",
+      "marketUpdated": 32400
+     },
+     {
+      "timestamp": 36000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-900000",
+      "marketFunding": "-4500",
+      "marketUpdated": 36000
+     },
+     {
+      "timestamp": 39600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-1000000",
+      "marketFunding": "-5000",
+      "marketUpdated": 39600
+     },
+     {
+      "timestamp": 43200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-1100000",
+      "marketFunding": "-5500",
+      "marketUpdated": 43200
+     },
+     {
+      "timestamp": 46800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-1200000",
+      "marketFunding": "-6000",
+      "marketUpdated": 46800
+     },
+     {
+      "timestamp": 50400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-1300000",
+      "marketFunding": "-6500",
+      "marketUpdated": 50400
+     },
+     {
+      "timestamp": 54000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-1400000",
+      "marketFunding": "-7000",
+      "marketUpdated": 54000
+     },
+     {
+      "timestamp": 57600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-1500000",
+      "marketFunding": "-7500",
+      "marketUpdated": 57600
+     },
+     {
+      "timestamp": 61200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-1600000",
+      "marketFunding": "-8000",
+      "marketUpdated": 61200
+     },
+     {
+      "timestamp": 64800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-1700000",
+      "marketFunding": "-8500",
+      "marketUpdated": 64800
+     },
+     {
+      "timestamp": 68400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-1800000",
+      "marketFunding": "-9000",
+      "marketUpdated": 68400
+     },
+     {
+      "timestamp": 72000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-1900000",
+      "marketFunding": "-9500",
+      "marketUpdated": 72000
+     },
+     {
+      "timestamp": 75600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2000000",
+      "marketFunding": "-10000",
+      "marketUpdated": 75600
+     },
+     {
+      "timestamp": 79200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2100000",
+      "marketFunding": "-10500",
+      "marketUpdated": 79200
+     },
+     {
+      "timestamp": 82800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2200000",
+      "marketFunding": "-11000",
+      "marketUpdated": 82800
+     },
+     {
+      "timestamp": 86400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2300000",
+      "marketFunding": "-11500",
+      "marketUpdated": 86400
+     },
+     {
+      "timestamp": 90000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2400000",
+      "marketFunding": "-12000",
+      "marketUpdated": 90000
+     },
+     {
+      "timestamp": 93600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2500000",
+      "marketFunding": "-12500",
+      "marketUpdated": 93600
+     },
+     {
+      "timestamp": 97200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2600000",
+      "marketFunding": "-13000",
+      "marketUpdated": 97200
+     },
+     {
+      "timestamp": 100800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2700000",
+      "marketFunding": "-13500",
+      "marketUpdated": 100800
+     },
+     {
+      "timestamp": 104400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2800000",
+      "marketFunding": "-14000",
+      "marketUpdated": 104400
+     },
+     {
+      "timestamp": 108000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-2900000",
+      "marketFunding": "-14500",
+      "marketUpdated": 108000
+     },
+     {
+      "timestamp": 111600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3000000",
+      "marketFunding": "-15000",
+      "marketUpdated": 111600
+     },
+     {
+      "timestamp": 115200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3100000",
+      "marketFunding": "-15500",
+      "marketUpdated": 115200
+     },
+     {
+      "timestamp": 118800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3200000",
+      "marketFunding": "-16000",
+      "marketUpdated": 118800
+     },
+     {
+      "timestamp": 122400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3300000",
+      "marketFunding": "-16500",
+      "marketUpdated": 122400
+     },
+     {
+      "timestamp": 126000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3400000",
+      "marketFunding": "-17000",
+      "marketUpdated": 126000
+     },
+     {
+      "timestamp": 129600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3500000",
+      "marketFunding": "-17500",
+      "marketUpdated": 129600
+     },
+     {
+      "timestamp": 133200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3600000",
+      "marketFunding": "-18000",
+      "marketUpdated": 133200
+     },
+     {
+      "timestamp": 136800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3700000",
+      "marketFunding": "-18500",
+      "marketUpdated": 136800
+     },
+     {
+      "timestamp": 140400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3800000",
+      "marketFunding": "-19000",
+      "marketUpdated": 140400
+     },
+     {
+      "timestamp": 144000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-3900000",
+      "marketFunding": "-19500",
+      "marketUpdated": 144000
+     },
+     {
+      "timestamp": 147600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4000000",
+      "marketFunding": "-20000",
+      "marketUpdated": 147600
+     },
+     {
+      "timestamp": 151200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4100000",
+      "marketFunding": "-20500",
+      "marketUpdated": 151200
+     },
+     {
+      "timestamp": 154800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4200000",
+      "marketFunding": "-21000",
+      "marketUpdated": 154800
+     },
+     {
+      "timestamp": 158400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4300000",
+      "marketFunding": "-21500",
+      "marketUpdated": 158400
+     },
+     {
+      "timestamp": 162000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4400000",
+      "marketFunding": "-22000",
+      "marketUpdated": 162000
+     },
+     {
+      "timestamp": 165600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4500000",
+      "marketFunding": "-22500",
+      "marketUpdated": 165600
+     },
+     {
+      "timestamp": 169200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4600000",
+      "marketFunding": "-23000",
+      "marketUpdated": 169200
+     },
+     {
+      "timestamp": 172800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4700000",
+      "marketFunding": "-23500",
+      "marketUpdated": 172800
+     },
+     {
+      "timestamp": 176400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4800000",
+      "marketFunding": "-24000",
+      "marketUpdated": 176400
+     },
+     {
+      "timestamp": 180000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-4900000",
+      "marketFunding": "-24500",
+      "marketUpdated": 180000
+     },
+     {
+      "timestamp": 183600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5000000",
+      "marketFunding": "-25000",
+      "marketUpdated": 183600
+     },
+     {
+      "timestamp": 187200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5100000",
+      "marketFunding": "-25500",
+      "marketUpdated": 187200
+     },
+     {
+      "timestamp": 190800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5200000",
+      "marketFunding": "-26000",
+      "marketUpdated": 190800
+     },
+     {
+      "timestamp": 194400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5300000",
+      "marketFunding": "-26500",
+      "marketUpdated": 194400
+     },
+     {
+      "timestamp": 198000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5400000",
+      "marketFunding": "-27000",
+      "marketUpdated": 198000
+     },
+     {
+      "timestamp": 201600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5500000",
+      "marketFunding": "-27500",
+      "marketUpdated": 201600
+     },
+     {
+      "timestamp": 205200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5600000",
+      "marketFunding": "-28000",
+      "marketUpdated": 205200
+     },
+     {
+      "timestamp": 208800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5700000",
+      "marketFunding": "-28500",
+      "marketUpdated": 208800
+     },
+     {
+      "timestamp": 212400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5800000",
+      "marketFunding": "-29000",
+      "marketUpdated": 212400
+     },
+     {
+      "timestamp": 216000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-5900000",
+      "marketFunding": "-29500",
+      "marketUpdated": 216000
+     },
+     {
+      "timestamp": 219600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6000000",
+      "marketFunding": "-30000",
+      "marketUpdated": 219600
+     },
+     {
+      "timestamp": 223200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6100000",
+      "marketFunding": "-30500",
+      "marketUpdated": 223200
+     },
+     {
+      "timestamp": 226800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6200000",
+      "marketFunding": "-31000",
+      "marketUpdated": 226800
+     },
+     {
+      "timestamp": 230400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6300000",
+      "marketFunding": "-31500",
+      "marketUpdated": 230400
+     },
+     {
+      "timestamp": 234000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6400000",
+      "marketFunding": "-32000",
+      "marketUpdated": 234000
+     },
+     {
+      "timestamp": 237600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6500000",
+      "marketFunding": "-32500",
+      "marketUpdated": 237600
+     },
+     {
+      "timestamp": 241200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6600000",
+      "marketFunding": "-33000",
+      "marketUpdated": 241200
+     },
+     {
+      "timestamp": 244800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6700000",
+      "marketFunding": "-33500",
+      "marketUpdated": 244800
+     },
+     {
+      "timestamp": 248400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6800000",
+      "marketFunding": "-34000",
+      "marketUpdated": 248400
+     },
+     {
+      "timestamp": 252000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-6900000",
+      "marketFunding": "-34500",
+      "marketUpdated": 252000
+     },
+     {
+      "timestamp": 255600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7000000",
+      "marketFunding": "-35000",
+      "marketUpdated": 255600
+     },
+     {
+      "timestamp": 259200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7100000",
+      "marketFunding": "-35500",
+      "marketUpdated": 259200
+     },
+     {
+      "timestamp": 262800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7200000",
+      "marketFunding": "-36000",
+      "marketUpdated": 262800
+     },
+     {
+      "timestamp": 266400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7300000",
+      "marketFunding": "-36500",
+      "marketUpdated": 266400
+     },
+     {
+      "timestamp": 270000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7400000",
+      "marketFunding": "-37000",
+      "marketUpdated": 270000
+     },
+     {
+      "timestamp": 273600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7500000",
+      "marketFunding": "-37500",
+      "marketUpdated": 273600
+     },
+     {
+      "timestamp": 277200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7600000",
+      "marketFunding": "-38000",
+      "marketUpdated": 277200
+     },
+     {
+      "timestamp": 280800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7700000",
+      "marketFunding": "-38500",
+      "marketUpdated": 280800
+     },
+     {
+      "timestamp": 284400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7800000",
+      "marketFunding": "-39000",
+      "marketUpdated": 284400
+     },
+     {
+      "timestamp": 288000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-7900000",
+      "marketFunding": "-39500",
+      "marketUpdated": 288000
+     },
+     {
+      "timestamp": 291600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8000000",
+      "marketFunding": "-40000",
+      "marketUpdated": 291600
+     },
+     {
+      "timestamp": 295200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8100000",
+      "marketFunding": "-40500",
+      "marketUpdated": 295200
+     },
+     {
+      "timestamp": 298800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8200000",
+      "marketFunding": "-41000",
+      "marketUpdated": 298800
+     },
+     {
+      "timestamp": 302400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8300000",
+      "marketFunding": "-41500",
+      "marketUpdated": 302400
+     },
+     {
+      "timestamp": 306000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8400000",
+      "marketFunding": "-42000",
+      "marketUpdated": 306000
+     },
+     {
+      "timestamp": 309600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8500000",
+      "marketFunding": "-42500",
+      "marketUpdated": 309600
+     },
+     {
+      "timestamp": 313200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8600000",
+      "marketFunding": "-43000",
+      "marketUpdated": 313200
+     },
+     {
+      "timestamp": 316800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8700000",
+      "marketFunding": "-43500",
+      "marketUpdated": 316800
+     },
+     {
+      "timestamp": 320400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8800000",
+      "marketFunding": "-44000",
+      "marketUpdated": 320400
+     },
+     {
+      "timestamp": 324000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-8900000",
+      "marketFunding": "-44500",
+      "marketUpdated": 324000
+     },
+     {
+      "timestamp": 327600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9000000",
+      "marketFunding": "-45000",
+      "marketUpdated": 327600
+     },
+     {
+      "timestamp": 331200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9100000",
+      "marketFunding": "-45500",
+      "marketUpdated": 331200
+     },
+     {
+      "timestamp": 334800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9200000",
+      "marketFunding": "-46000",
+      "marketUpdated": 334800
+     },
+     {
+      "timestamp": 338400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9300000",
+      "marketFunding": "-46500",
+      "marketUpdated": 338400
+     },
+     {
+      "timestamp": 342000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9400000",
+      "marketFunding": "-47000",
+      "marketUpdated": 342000
+     },
+     {
+      "timestamp": 345600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9500000",
+      "marketFunding": "-47500",
+      "marketUpdated": 345600
+     },
+     {
+      "timestamp": 349200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9600000",
+      "marketFunding": "-48000",
+      "marketUpdated": 349200
+     },
+     {
+      "timestamp": 352800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9700000",
+      "marketFunding": "-48500",
+      "marketUpdated": 352800
+     },
+     {
+      "timestamp": 356400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9800000",
+      "marketFunding": "-49000",
+      "marketUpdated": 356400
+     },
+     {
+      "timestamp": 360000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-9900000",
+      "marketFunding": "-49500",
+      "marketUpdated": 360000
+     },
+     {
+      "timestamp": 363600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10000000",
+      "marketFunding": "-50000",
+      "marketUpdated": 363600
+     },
+     {
+      "timestamp": 367200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10100000",
+      "marketFunding": "-50500",
+      "marketUpdated": 367200
+     },
+     {
+      "timestamp": 370800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10200000",
+      "marketFunding": "-51000",
+      "marketUpdated": 370800
+     },
+     {
+      "timestamp": 374400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10300000",
+      "marketFunding": "-51500",
+      "marketUpdated": 374400
+     },
+     {
+      "timestamp": 378000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10400000",
+      "marketFunding": "-52000",
+      "marketUpdated": 378000
+     },
+     {
+      "timestamp": 381600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10500000",
+      "marketFunding": "-52500",
+      "marketUpdated": 381600
+     },
+     {
+      "timestamp": 385200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10600000",
+      "marketFunding": "-53000",
+      "marketUpdated": 385200
+     },
+     {
+      "timestamp": 388800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10700000",
+      "marketFunding": "-53500",
+      "marketUpdated": 388800
+     },
+     {
+      "timestamp": 392400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10800000",
+      "marketFunding": "-54000",
+      "marketUpdated": 392400
+     },
+     {
+      "timestamp": 396000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-10900000",
+      "marketFunding": "-54500",
+      "marketUpdated": 396000
+     },
+     {
+      "timestamp": 399600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11000000",
+      "marketFunding": "-55000",
+      "marketUpdated": 399600
+     },
+     {
+      "timestamp": 403200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11100000",
+      "marketFunding": "-55500",
+      "marketUpdated": 403200
+     },
+     {
+      "timestamp": 406800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11200000",
+      "marketFunding": "-56000",
+      "marketUpdated": 406800
+     },
+     {
+      "timestamp": 410400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11300000",
+      "marketFunding": "-56500",
+      "marketUpdated": 410400
+     },
+     {
+      "timestamp": 414000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11400000",
+      "marketFunding": "-57000",
+      "marketUpdated": 414000
+     },
+     {
+      "timestamp": 417600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11500000",
+      "marketFunding": "-57500",
+      "marketUpdated": 417600
+     },
+     {
+      "timestamp": 421200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11600000",
+      "marketFunding": "-58000",
+      "marketUpdated": 421200
+     },
+     {
+      "timestamp": 424800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11700000",
+      "marketFunding": "-58500",
+      "marketUpdated": 424800
+     },
+     {
+      "timestamp": 428400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11800000",
+      "marketFunding": "-59000",
+      "marketUpdated": 428400
+     },
+     {
+      "timestamp": 432000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-11900000",
+      "marketFunding": "-59500",
+      "marketUpdated": 432000
+     },
+     {
+      "timestamp": 435600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12000000",
+      "marketFunding": "-60000",
+      "marketUpdated": 435600
+     },
+     {
+      "timestamp": 439200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12100000",
+      "marketFunding": "-60500",
+      "marketUpdated": 439200
+     },
+     {
+      "timestamp": 442800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12200000",
+      "marketFunding": "-61000",
+      "marketUpdated": 442800
+     },
+     {
+      "timestamp": 446400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12300000",
+      "marketFunding": "-61500",
+      "marketUpdated": 446400
+     },
+     {
+      "timestamp": 450000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12400000",
+      "marketFunding": "-62000",
+      "marketUpdated": 450000
+     },
+     {
+      "timestamp": 453600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12500000",
+      "marketFunding": "-62500",
+      "marketUpdated": 453600
+     },
+     {
+      "timestamp": 457200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12600000",
+      "marketFunding": "-63000",
+      "marketUpdated": 457200
+     },
+     {
+      "timestamp": 460800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12700000",
+      "marketFunding": "-63500",
+      "marketUpdated": 460800
+     },
+     {
+      "timestamp": 464400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12800000",
+      "marketFunding": "-64000",
+      "marketUpdated": 464400
+     },
+     {
+      "timestamp": 468000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-12900000",
+      "marketFunding": "-64500",
+      "marketUpdated": 468000
+     },
+     {
+      "timestamp": 471600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13000000",
+      "marketFunding": "-65000",
+      "marketUpdated": 471600
+     },
+     {
+      "timestamp": 475200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13100000",
+      "marketFunding": "-65500",
+      "marketUpdated": 475200
+     },
+     {
+      "timestamp": 478800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13200000",
+      "marketFunding": "-66000",
+      "marketUpdated": 478800
+     },
+     {
+      "timestamp": 482400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13300000",
+      "marketFunding": "-66500",
+      "marketUpdated": 482400
+     },
+     {
+      "timestamp": 486000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13400000",
+      "marketFunding": "-67000",
+      "marketUpdated": 486000
+     },
+     {
+      "timestamp": 489600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13500000",
+      "marketFunding": "-67500",
+      "marketUpdated": 489600
+     },
+     {
+      "timestamp": 493200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13600000",
+      "marketFunding": "-68000",
+      "marketUpdated": 493200
+     },
+     {
+      "timestamp": 496800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13700000",
+      "marketFunding": "-68500",
+      "marketUpdated": 496800
+     },
+     {
+      "timestamp": 500400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13800000",
+      "marketFunding": "-69000",
+      "marketUpdated": 500400
+     },
+     {
+      "timestamp": 504000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-13900000",
+      "marketFunding": "-69500",
+      "marketUpdated": 504000
+     },
+     {
+      "timestamp": 507600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14000000",
+      "marketFunding": "-70000",
+      "marketUpdated": 507600
+     },
+     {
+      "timestamp": 511200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14100000",
+      "marketFunding": "-70500",
+      "marketUpdated": 511200
+     },
+     {
+      "timestamp": 514800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14200000",
+      "marketFunding": "-71000",
+      "marketUpdated": 514800
+     },
+     {
+      "timestamp": 518400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14300000",
+      "marketFunding": "-71500",
+      "marketUpdated": 518400
+     },
+     {
+      "timestamp": 522000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14400000",
+      "marketFunding": "-72000",
+      "marketUpdated": 522000
+     },
+     {
+      "timestamp": 525600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14500000",
+      "marketFunding": "-72500",
+      "marketUpdated": 525600
+     },
+     {
+      "timestamp": 529200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14600000",
+      "marketFunding": "-73000",
+      "marketUpdated": 529200
+     },
+     {
+      "timestamp": 532800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14700000",
+      "marketFunding": "-73500",
+      "marketUpdated": 532800
+     },
+     {
+      "timestamp": 536400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14800000",
+      "marketFunding": "-74000",
+      "marketUpdated": 536400
+     },
+     {
+      "timestamp": 540000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-14900000",
+      "marketFunding": "-74500",
+      "marketUpdated": 540000
+     },
+     {
+      "timestamp": 543600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15000000",
+      "marketFunding": "-75000",
+      "marketUpdated": 543600
+     },
+     {
+      "timestamp": 547200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15100000",
+      "marketFunding": "-75500",
+      "marketUpdated": 547200
+     },
+     {
+      "timestamp": 550800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15200000",
+      "marketFunding": "-76000",
+      "marketUpdated": 550800
+     },
+     {
+      "timestamp": 554400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15300000",
+      "marketFunding": "-76500",
+      "marketUpdated": 554400
+     },
+     {
+      "timestamp": 558000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15400000",
+      "marketFunding": "-77000",
+      "marketUpdated": 558000
+     },
+     {
+      "timestamp": 561600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15500000",
+      "marketFunding": "-77500",
+      "marketUpdated": 561600
+     },
+     {
+      "timestamp": 565200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15600000",
+      "marketFunding": "-78000",
+      "marketUpdated": 565200
+     },
+     {
+      "timestamp": 568800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15700000",
+      "marketFunding": "-78500",
+      "marketUpdated": 568800
+     },
+     {
+      "timestamp": 572400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15800000",
+      "marketFunding": "-79000",
+      "marketUpdated": 572400
+     },
+     {
+      "timestamp": 576000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-15900000",
+      "marketFunding": "-79500",
+      "marketUpdated": 576000
+     },
+     {
+      "timestamp": 579600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16000000",
+      "marketFunding": "-80000",
+      "marketUpdated": 579600
+     },
+     {
+      "timestamp": 583200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16100000",
+      "marketFunding": "-80500",
+      "marketUpdated": 583200
+     },
+     {
+      "timestamp": 586800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16200000",
+      "marketFunding": "-81000",
+      "marketUpdated": 586800
+     },
+     {
+      "timestamp": 590400,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16300000",
+      "marketFunding": "-81500",
+      "marketUpdated": 590400
+     },
+     {
+      "timestamp": 594000,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16400000",
+      "marketFunding": "-82000",
+      "marketUpdated": 594000
+     },
+     {
+      "timestamp": 597600,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16500000",
+      "marketFunding": "-82500",
+      "marketUpdated": 597600
+     },
+     {
+      "timestamp": 601200,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16600000",
+      "marketFunding": "-83000",
+      "marketUpdated": 601200
+     },
+     {
+      "timestamp": 604800,
+      "baseLots": -200,
+      "quoteLots": "0",
+      "fundingAccumulated": "-16700000",
+      "marketFunding": "-83500",
+      "marketUpdated": 604800
+     }
+    ],
+    "days": [
+     {
+      "day": 0,
+      "flags": 3,
+      "earned": "-2200000",
+      "market": "-11000"
+     },
+     {
+      "day": 1,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 2,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 3,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 4,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 5,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 6,
+      "flags": 1,
+      "earned": "-2400000",
+      "market": "-12000"
+     },
+     {
+      "day": 7,
+      "flags": 1,
+      "earned": "-100000",
+      "market": "-500"
+     }
+    ]
+   }
+  }
+ ],
+ "config": "Af8BAQEAZADIAAAAAAAAAIDw+gIAAAAACgAAAAAAAACAlpgAAAAAALeOYqB/GaTK8JFpYPoDGjY95rdSC+gKXLUOpylYYYBuiEhOJFYhDNAhlwy4axnhA15oia1/bhS5+GlmNyC3UhDaUrzIvnVEVXuwDBrezwqDYDKMSVSX3g6794kJ8KQ+N++E4Z0cmZYJenpgjwnFC/+ZDXMkv3lkbQo8LD+fHGBIJ3u1CrDUtrMtOuUcPR0b9qNI3Eo/FFW5zlbHbJ14qRlHG7rUPv+u8uxbYgwLypklnYlQ0OyhJo6vzZd+RCsYih2vL1wz0mybVf+Y+Td63C/GEgKfySMNWSWo4aRaTkfK6FcmwLK1vPr2Zot8G4Np+wHJmF/MFn8LQpm/HX0ewqVhGjyZKchmX/O9fno24aLsEJWG+vpix+zAKQ4Q7Cnj0fDbBQrN2nBxFOpyrlfQcYBSuz+20wqLDOCJVXZAEkR/fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn5+fn4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPDEOSjoIa38jp5GFJoec1voPjH2H8hpD4XW7k4ivrRaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFciqkj3jYQ+ZYS8797hkTDcMkPG77YkIZhf+pS5QjhMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIgT9AEBAB4ABgAAAHgAxAmYOgAAbjDIQh4k6DBgb/Ruht5I8Zqr5W92w7N97kQFjlXK+0I=",
+ "expectedConfig": {
+  "toleranceBps": 100,
+  "bandBps": 200,
+  "minDeposit": "50000000",
+  "tickSize": "10",
+  "lotsLamports": "10000000",
+  "quoteMint": "AAzPrUeiupAkEtTyxKjuPXDH12cuMgYqE7nt49DFntm5",
+  "perpAssetMap": "FhF3zKVUoeghpk5azZeHvWL7wHmv6uo17VMoHio5jW6r",
+  "orderbook": "H7yxify929LB8QhvedmB7JtaP4Nov4BoMGrXw2TiE2Js",
+  "spline": "3f8JqNXetnagy5M1huGxXk82iNypUnzs9CjNmcLd3xF2",
+  "withdrawQueue": "5naUKAhccdsBMn6QSJYs5HwGSJ1zcsunCw2FVeesKxx9",
+  "globalConfig": "2zskx2iyCvb6Stg7RBZkt1f6MrF4dpYtMG3yMvKwqtUZ",
+  "logAuthority": "GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS",
+  "globalVault": "7Y3kXu3eo79dP9wcmHt4H7QtyquMkVWeDrHAdbaL4tkY",
+  "nativeSolAuthority": "HDCYsq3HdhhRUuxiVBTQD1Bvp3EwdFHAeiyXgjSMtbJ6",
+  "venues": [
+   "9WnF2wgHWaRYaQWwxe6mfJF7m1WMs1WKQQygLteV8ye5"
+  ],
+  "index": [
+   "HCrPXLByGqRh2szQi3gj7oRdRVBNi1gccAyn4CQCT3HK"
+  ],
+  "buffer": [
+   "2U32rSzzrQS3eVmGHsnbw5kcqKF3wQXpHGd3hMq5YJok"
+  ],
+  "assetId": 0,
+  "haircutBps": 5000,
+  "maxStakeBps": 500,
+  "minDays": 1,
+  "maxDays": 30,
+  "minReadings": 6,
+  "paused": false,
+  "fundingAgeMinutes": 120,
+  "stopBps": 2500,
+  "minHealthBps": 15000,
+  "reserveBps": 0,
+  "pauseKey": "8R8zRTtQSzdT2CSo23XZAWMgMiHXf7YcUXT8XxbjPAJM"
+ }
+}

@@ -122,3 +122,12 @@ export const weekRate = (vault: Vault): bigint | null => {
 
 /** Funding the vault still has to earn before staking opens, quote lots. */
 export const reserveGap = (vault: Vault): bigint => (vault.earned >= vault.reserve ? 0n : vault.reserve - vault.earned)
+
+/** Average funding earned a day over the complete days among the last 30, from the vault's daily records. Null with no complete day. */
+export function lookbackRate(vault: Vault, now: number, lookbackDays: number): { perDay: bigint; days: number } | null {
+  const today = Math.floor(now / DAY)
+  const done = vault.days.filter((d) => d.flags & 1 && !(d.flags & 2) && d.day < today && d.day >= today - lookbackDays)
+  if (done.length === 0) return null
+  const sum = done.reduce((a, d) => a + d.earned, 0n)
+  return { perDay: sum / BigInt(done.length), days: done.length }
+}

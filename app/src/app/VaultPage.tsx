@@ -9,7 +9,7 @@ import { VAULT_AT } from '../tidemark/state/vault'
 import { LineChart } from './charts'
 import { useApp } from './context'
 import { date, sol, usd, usdNumber } from './format'
-import { depositValue, reserveGap, weekRate } from './model'
+import { depositValue, lookbackRate, reserveGap, weekRate } from './model'
 import { compile, planSwitch, planWithDebtRoute, redeemInstructions, simulate, type Plan } from './routes'
 import { PlainError } from './errors'
 import { SWITCH_LOOKBACK_DAYS } from '../rules'
@@ -152,6 +152,7 @@ export default function VaultPage() {
   const limit = value !== null ? (value * BigInt(config.maxStakeBps)) / 10_000n : null
   const stale = now - vault.lastObserved > 3600
   const rate = weekRate(vault)
+  const month = lookbackRate(vault, now, SWITCH_LOOKBACK_DAYS)
   const off = vault.hedge === 'off'
   const gap = reserveGap(vault)
   const lastQuote = vault.readings[vault.readings.length - 1]?.quoteLots ?? 0n
@@ -216,7 +217,7 @@ export default function VaultPage() {
         <div className="card kpi">
           <small>Earned so far</small>
           <b>{usd(vault.earned)}</b>
-          <span>{rate !== null ? `${usd(rate)} a day recently` : 'The daily rate needs more readings'}</span>
+          <span>{month ? `${usd(month.perDay)} a day over the last ${SWITCH_LOOKBACK_DAYS} days${month.days < SWITCH_LOOKBACK_DAYS ? ` (${month.days} complete days so far)` : ''}` : rate !== null ? `${usd(rate)} a day recently` : 'The daily rate needs more readings'}</span>
         </div>
         <div className="card kpi">
           <small>Earnings</small>

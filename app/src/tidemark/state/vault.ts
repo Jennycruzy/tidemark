@@ -1,9 +1,30 @@
 import { PublicKey } from '@solana/web3.js'
-import { RING_CAPACITY, READING_SIZE } from './vaultLayout'
+import { DAY_PRESENT, DAY_SIZE, DAY_SLOTS, RING_CAPACITY, READING_SIZE } from './vaultLayout'
 import { readI32, readI64, readU16, readU32, readU64 } from '../bytes'
 
 export { VAULT_TAG, HEDGE_NEVER, HEDGE_ON, HEDGE_OFF, VAULT_AT } from './vaultLayout'
 import { VAULT_AT, VAULT_TAG, HEDGE_NEVER, HEDGE_ON, HEDGE_OFF } from './vaultLayout'
+
+/** One day's totals as `observe` recorded them. Money is in quote lots. */
+export interface DayRecord {
+  /** Unix time divided by 86,400. */
+  day: number
+  flags: number
+  /** Funding the vault earned during the day. */
+  earned: bigint
+  /** What the market's cumulative funding index moved during the day. */
+  market: bigint
+}
+
+export function decodeDays(data: Uint8Array): DayRecord[] {
+  const out: DayRecord[] = []
+  for (let slot = 0; slot < DAY_SLOTS; slot++) {
+    const at = VAULT_AT.days + slot * DAY_SIZE
+    const flags = data[at + 4]
+    if (flags & DAY_PRESENT) out.push({ day: readU32(data, at), flags, earned: readI64(data, at + 8), market: readI64(data, at + 16) })
+  }
+  return out.sort((a, b) => a.day - b.day)
+}
 
 /** One hourly reading the vault recorded. Money is in quote lots (millionths of a dollar). */
 export interface Reading {
@@ -37,6 +58,8 @@ export interface Vault {
   reserve: bigint
   /** Readings, oldest first. */
   readings: Reading[]
+  /** Daily records, oldest first: the last 30 days and the day in progress. */
+  days: DayRecord[]
 }
 
 export function decodeReading(data: Uint8Array, at: number): Reading {
@@ -76,5 +99,6 @@ export function decodeVault(data: Uint8Array): Vault {
     lastSwitch: Number(readI64(data, VAULT_AT.lastSwitch)),
     reserve: readU64(data, VAULT_AT.reserve),
     readings,
+    days: decodeDays(data),
   }
 }

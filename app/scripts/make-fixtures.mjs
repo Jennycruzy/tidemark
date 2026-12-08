@@ -32,7 +32,8 @@ const kept = cumulative.slice(-168)
 const owner = new PublicKey(createHash('sha256').update('local preview owner').digest())
 const trader = new PublicKey(createHash('sha256').update('local preview trader').digest())
 
-const state = new Uint8Array(144 + 168 * 40)
+const DAYS_AT = 144 + 168 * 40
+const state = new Uint8Array(DAYS_AT + 31 * 24)
 const dv = new DataView(state.buffer)
 state[0] = 2
 state[2] = 1 // hedge on
@@ -51,6 +52,23 @@ kept.forEach(([t, f], i) => {
   dv.setBigInt64(at + 24, f, true)
   dv.setUint32(at + 32, t, true)
 })
+// Daily records: the last 31 days of the series, each day's funding as the change in the running total.
+{
+  const lastDay = Math.floor(kept[kept.length - 1][0] / 86400)
+  const endOfDay = (d) => {
+    let v = 0n
+    for (const [t, f] of cumulative) if (Math.floor(t / 86400) <= d) v = f
+    return v
+  }
+  for (let d = lastDay - 30; d <= lastDay; d++) {
+    const at = DAYS_AT + (d % 31) * 24
+    const gain = endOfDay(d) - endOfDay(d - 1)
+    dv.setUint32(at, d, true)
+    state[at + 4] = 1
+    dv.setBigInt64(at + 8, gain, true)
+    dv.setBigInt64(at + 16, gain, true)
+  }
+}
 const earned = kept[kept.length - 1][1]
 dv.setBigInt64(80, earned, true)
 dv.setBigInt64(96, BigInt(kept[kept.length - 1][0]), true)
