@@ -180,4 +180,76 @@ if (step === "config") {
     const r = v.readings[v.readings.length - 1];
     console.log(`   vault: ${v.solLamports} lamports, hedge ${v.hedge ? "on" : "off"}, ${v.readings.length} readings, last position ${r ? r.baseLots : "-"} lots, funding so far ${r ? r.funding : "-"}`);
   }
+} else if (step === "stake") {
+  // The app's own planner: run the stake plain, read the sale the program asks for, build the route, run it again.
+  const { planWithDebtRoute } = await import("../../app/src/app/routes");
+  const { stake } = await import("../../app/src/tidemark/ix/stake");
+  const { decodeVault: appVault } = await import("../../app/src/tidemark/state/vault");
+  const { app } = await loadConfig();
+  const days = Number(process.env.DAYS ?? 30);
+  const vault = appVault((await conn.getAccountInfo(stateKey, "confirmed"))!.data);
+  const n = vault.stakeCount;
+  const q = (await (await fetch("https://lite-api.jup.ag/swap/v1/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&slippageBps=50")).json()) as { outAmount: string };
+  const spot = Number(q.outAmount) / 1e6;
+  console.log(`   stake ${n}: ${days} days; SOL at $${spot}; ${vault.readings.length} readings`);
+  const ctx = { connection: conn, wallet: owner, owner, config: app, table: process.env.TIDEMARK_LOOKUP_TABLE ?? null };
+  const plan = await planWithDebtRoute(ctx as never, vault as never, spot, ((route?: unknown) => [stake(owner, app, n, days, route as never)]) as never);
+  if (!plan.ok) throw new Error(`the planner refused: ${plan.reason}`);
+  console.log(`   plan: ${plan.instructions.length} instructions, ${plan.tables.length} lookup tables, wallet change ${plan.walletDelta === undefined ? "?" : sol(plan.walletDelta)} SOL`);
+  await run(`stake ${days} days`, plan.instructions, plan.tables);
+} else if (step === "buy") {
+  // Buys a World position with SOL straight into the vault's own outcome-token account.
+  const { createToken2022Account } = await import("../../app/src/tidemark/ata");
+  const { token2022Ata } = await import("../../app/src/tidemark/pda");
+  const { requestOrder, sendSigned, confirmSignature } = await import("../../app/src/tidemark/worldTrade");
+  const api = need("TIDEMARK_API_BASE");
+  const mint = new PublicKey(need("MINT"));
+  const lamports = BigInt(need("LAMPORTS"));
+  const destination = token2022Ata(authority, mint);
+  console.log(`   buy with ${sol(lamports)} SOL of ${mint.toBase58()} into the vault's account ${destination.toBase58()}`);
+  if (!(await conn.getAccountInfo(destination))) {
+    await run("create the vault's outcome-token account", [createToken2022Account(owner, authority, mint)]);
+    if (!SEND) throw new Error("the order can only be simulated once that account exists");
+  }
+  const order = await requestOrder(api, { outputMint: mint, lamports, user: owner, destination });
+  const tx = VersionedTransaction.deserialize(Buffer.from(order.transaction, "base64"));
+  const keys = tx.message.staticAccountKeys;
+  const signers = keys.slice(0, tx.message.header.numRequiredSignatures).map((k) => k.toBase58());
+  console.log(`   World order: in ${order.inAmount}, out ${order.outAmount}, least ${order.minOutAmount}; signers ${signers.join(", ")}; ${tx.serialize().length} bytes`);
+  if (!signers.includes(owner.toBase58())) throw new Error("the order does not ask for this wallet's signature");
+  const before = await balance();
+  const sim = await conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed", accounts: { encoding: "base64", addresses: [owner.toBase58(), destination.toBase58()] } });
+  console.log(`   simulation: ${sim.value.err ? "FAILED " + JSON.stringify(sim.value.err) : "ok"}, ${sim.value.unitsConsumed} compute units`);
+  if (sim.value.err) {
+    for (const l of (sim.value.logs ?? []).slice(-12)) console.log(`     ${l}`);
+    throw new Error("the order simulation failed, nothing was sent");
+  }
+  const walletAfter = sim.value.accounts?.[0]?.lamports;
+  const destData = sim.value.accounts?.[1]?.data?.[0];
+  const got = destData ? Buffer.from(destData, "base64").readBigUInt64LE(64) : null;
+  console.log(`   simulated: wallet ${sol(before)} -> ${walletAfter === undefined ? "?" : sol(walletAfter)} SOL; the vault's account would hold ${got} tokens`);
+  if (walletAfter !== undefined && BigInt(before) - BigInt(walletAfter) > lamports + 10_000_000n) throw new Error("the order would take more SOL than asked");
+  if (SEND) {
+    tx.sign([wallet]);
+    const signature = await sendSigned(api, Buffer.from(tx.serialize()).toString("base64"));
+    console.log(`   sent through World: ${signature}`);
+    await confirmSignature(conn as never, signature, order.lastValidBlockHeight);
+    const held = (await conn.getTokenAccountBalance(destination, "confirmed")).value.amount;
+    console.log(`   confirmed. https://solscan.io/tx/${signature}`);
+    console.log(`   wallet ${sol(before)} -> ${sol(await balance())} SOL; the vault's account holds ${held} tokens`);
+  } else console.log("   not sent (SEND is not 1)");
+} else if (step === "attach") {
+  const { attach } = await import("../../app/src/tidemark/ix/attach");
+  const n = Number(need("STAKE"));
+  await run(`attach stake ${n}`, [attach(owner, n, new PublicKey(need("MARKET")), new PublicKey(need("MINT")))]);
+} else if (step === "credit") {
+  const { creditIx, stakeAddress } = await import("../src/instructions.ts");
+  const { keeper } = await loadConfig();
+  const n = Number(need("STAKE"));
+  await run(`credit stake ${n}`, [creditIx({ programId: PROGRAM, owner, cfg: keeper, trader }, stakeAddress(PROGRAM, stateKey, n), new PublicKey(need("MARKET")), new PublicKey(need("MINT")))], await loadTable());
+} else if (step === "winnings") {
+  const { withdrawWinnings } = await import("../../app/src/tidemark/ix/withdrawWinnings");
+  const { createToken2022Account } = await import("../../app/src/tidemark/ata");
+  const cash = new PublicKey("CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH");
+  await run("withdraw_winnings", [createToken2022Account(owner, owner, cash), withdrawWinnings(owner)]);
 } else throw new Error(`unknown step ${step}`);
