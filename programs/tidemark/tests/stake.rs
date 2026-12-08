@@ -44,7 +44,13 @@ fn a_stake_pays_sol_to_the_owner_and_shrinks_the_short_with_it() {
     assert_eq!(env.lamports_of(&env.owner), before + advance_sol - stake_rent - sent.metadata.fee, "the owner receives the advance in SOL");
     let left = 10 * SOL - advance_sol;
     assert_eq!(env.phoenix_sol(), left);
-    assert_eq!(env.position_lots().unsigned_abs(), lots(left), "the short shrank by the SOL that left");
+    // The stake closes a few lots more than the SOL it sells strictly needs (rounding up, one lot of slack), so the
+    // short ends at or below the SOL, never above it, and by at most three lots; `hedge` then restores equality.
+    let short = env.position_lots().unsigned_abs();
+    assert!(short <= lots(left) && lots(left) - short <= 3, "short {short} against SOL {} lots", lots(left));
+    let ix = env.hedge_ix();
+    env.send(vec![ix]).expect("hedge succeeds");
+    assert_eq!(env.position_lots().unsigned_abs(), lots(left), "hedge brings the short back to the SOL");
     assert_eq!(env.stake_count(), 1);
     assert_eq!(env.outstanding(), advance_quote);
 }

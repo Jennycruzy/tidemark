@@ -81,7 +81,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let earned_now = hawkeye::view_funding(&phx)?.earned_quote_lots();
     // No stake until the vault's first funding has filled its cost reserve;
     // after that only funding above the reserve refills advances.
-    let reserve = reserve_for(&phx, &cfg, &margin, &hawkeye::view_asset(&phx)?)?.max(reserve_stored);
+    let reserve = reserve_for(&phx, &cfg, &margin, &hawkeye::view_asset(&phx)?, index)?.max(reserve_stored);
     require(earned_now >= 0 && earned_now as u64 >= reserve, TidemarkError::ReserveNotFull)?;
     let (outstanding, mark) = apply_refill(outstanding, mark, funding_above_reserve(earned_now, reserve));
 

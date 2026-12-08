@@ -10,3 +10,4 @@ app/dist/
 !app/.env.example
 keeper/node_modules/
 !keeper/.env.example
+keeper/scratch/

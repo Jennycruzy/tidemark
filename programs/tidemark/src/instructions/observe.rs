@@ -31,9 +31,9 @@ pub fn reserve_for(
     cfg: &Config,
     margin: &hawkeye::Margin,
     asset: &hawkeye::Asset,
+    index: u64,
 ) -> Result<u64, ProgramError> {
     let sol = phx.collateral_lamports()?;
-    let index = phx.index_price()?;
     require(index > 0, TidemarkError::PriceUnavailable)?;
     let sol_value = quote_lots_for(sol, index, cfg.tick_size(), cfg.lots_lamports()).ok_or(TidemarkError::MathOverflow)?;
     let value = sol_value as i128 + margin.collateral_quote_lots as i128 + asset.unrealized_pnl_quote_lots as i128;
@@ -71,7 +71,9 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
         market_funding,
         market_updated: u32::try_from(market_updated).unwrap_or(0),
     };
-    let reserve = reserve_for(&phx, &cfg, &margin, &asset)?;
+    // The reserve is a cost estimate in basis points of the deposit, so Phoenix's mark price (already in `asset`) is
+    // close enough; reading the index price instead walks the whole order book, up to 465,000 compute units.
+    let reserve = reserve_for(&phx, &cfg, &margin, &asset, asset.mark_price_ticks)?;
     let mut data = state.try_borrow_mut_data()?;
     let mut vault = Vault(&mut data[..]);
     let previous = vault.ring_len().checked_sub(1).and_then(|i| vault.reading(i));

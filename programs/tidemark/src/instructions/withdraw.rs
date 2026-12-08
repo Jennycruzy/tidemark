@@ -73,36 +73,31 @@ pub fn settle_for_staying<'a>(
     route: &[u8],
 ) -> Result<u64, ProgramError> {
     let lot = cfg.lots_lamports();
-    // Shrink the short in proportion to the SOL that stays.
-    close_short_to(phx, authority, cfg, signers, lots_for(staying, lot))?;
-
-    // A short that lost money leaves a negative quote balance: sell just
-    // enough SOL, at a price the program reads, to clear it.
-    let mut margin = hawkeye::view_margin(phx)?;
-    let mut sold = 0u64;
-    if margin.collateral_quote_lots < 0 {
+    // One close, sized from what is known before it. Closing realises a share of the short's unrealised loss, which
+    // (with any debt already there) is paid by selling SOL; selling SOL lowers what the short may be sized to, so the
+    // lots that sale will free are closed now, in the same order, while the loss per lot is known. Doing it in two
+    // orders cost a second Phoenix market order, about 280,000 compute units.
+    let target = lots_for(staying, lot);
+    let asset = hawkeye::view_asset(phx)?;
+    let margin0 = hawkeye::view_margin(phx)?;
+    let short = if asset.base_lots < 0 { asset.base_lots.unsigned_abs() } else { 0 };
+    let closing = short.saturating_sub(target);
+    let kept = short - closing;
+    let loss_all = asset.unrealized_pnl_quote_lots.min(0).unsigned_abs();
+    let realised = if short == 0 { 0 } else { (loss_all as u128 * closing as u128).div_ceil(short as u128) as u64 };
+    let debt_before = (realised as i128 - margin0.collateral_quote_lots as i128).max(0).min(u64::MAX as i128) as u64;
+    let mut close_to = kept;
+    if debt_before > 0 && kept > 0 {
         let index = phx.index_price()?;
         require(index > 0, TidemarkError::PriceUnavailable)?;
-        // Paying for the close with SOL lowers what the short may be sized
-        // to, so close the lots that sale will free up now, while the loss
-        // per lot is still known, rather than leave a second debt behind.
-        let asset = hawkeye::view_asset(phx)?;
-        if asset.base_lots < 0 {
-            let per_lot = index.saturating_mul(cfg.tick_size());
-            let loss = asset.unrealized_pnl_quote_lots.min(0).unsigned_abs();
-            if let Some(extra) = extra_lots_to_close(
-                margin.collateral_quote_lots.unsigned_abs(),
-                asset.base_lots.unsigned_abs(),
-                loss,
-                per_lot,
-                cfg.tolerance_bps(),
-            ) {
-                let target = asset.base_lots.unsigned_abs() - extra;
-                close_short_to(phx, authority, cfg, signers, target)?;
-                margin = hawkeye::view_margin(phx)?;
-            }
+        let per_lot = index.saturating_mul(cfg.tick_size());
+        if let Some(extra) = extra_lots_to_close(debt_before, kept, loss_all.saturating_sub(realised), per_lot, cfg.tolerance_bps()) {
+            close_to = kept - extra;
         }
     }
+    close_short_to(phx, authority, cfg, signers, close_to)?;
+    let margin = hawkeye::view_margin(phx)?;
+    let mut sold = 0u64;
     if margin.collateral_quote_lots < 0 {
         let debt = margin.collateral_quote_lots.unsigned_abs();
         let index = phx.index_price()?;
