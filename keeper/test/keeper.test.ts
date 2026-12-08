@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { AddressLookupTableAccount, Keypair, PublicKey, type VersionedTransaction } from "@solana/web3.js";
 import { Backoff, Keeper, type Chain, type Simulation } from "../src/keeper.ts";
-import { addresses } from "../src/instructions.ts";
+import { addresses, stakeAddress } from "../src/instructions.ts";
 import { decodeVault } from "../src/layout.ts";
 import { assembleRoute, DEPOSIT_ALL_PROGRAM, EMBER_PROGRAM, JUPITER_PROGRAM, SYSTEM_PROGRAM, TOKEN_PROGRAM } from "../src/route.ts";
 
@@ -12,6 +12,7 @@ const PROGRAM = new PublicKey("4ujWGJb3KvEy4hr1Sp3QtqKRtf5ZJN3dEUPmcmcCN3S2");
 const sell = fixture("jupiter-sell.json");
 const buy = fixture("jupiter-buy.json");
 const HEDGE_TAG = 3;
+const CREDIT_TAG = 10;
 const PINNED = [SYSTEM_PROGRAM, TOKEN_PROGRAM, JUPITER_PROGRAM, DEPOSIT_ALL_PROGRAM, EMBER_PROGRAM];
 
 const tagOf = (tx: VersionedTransaction) => {
@@ -19,8 +20,24 @@ const tagOf = (tx: VersionedTransaction) => {
   return ixs[ixs.length - 1].data[0];
 };
 
-function setup(name: string, opts: { dryRun?: boolean; ahead?: number; sim?: (tag: number) => Simulation; moreSol?: bigint } = {}) {
+const MARKET = new PublicKey("HfvWgfnVRbr9hPitS8HwFsGNQmqbioEQ59ZUeqVsoJ2L");
+const MINT = new PublicKey("5UhEn8SRBpTcDTbtwXA5ojBoHeLVJd34Gj4Rf9qaWbjK");
+/** A World market's bytes as far as the keeper reads them: the slot it was decided at, zero while open. */
+const marketBytes = (decidedAt: bigint) => {
+  const b = new Uint8Array(320);
+  new DataView(b.buffer).setBigUint64(176, decidedAt, true);
+  return b;
+};
+
+function setup(name: string, opts: { dryRun?: boolean; ahead?: number; sim?: (tag: number) => Simulation; moreSol?: bigint; linkedStake?: boolean } = {}) {
   const fx = fixture(`vaults/${name}.json`);
+  if (opts.linkedStake) {
+    const bytes = hex(fx.vault);
+    new DataView(bytes.buffer).setUint32(104, 1, true);
+    fx.vault = Buffer.from(bytes).toString("hex");
+  }
+  // The market account as the chain holds it: open, decided, or closed (null).
+  const world: { market: Uint8Array | null } = { market: marketBytes(0n) };
   if (opts.moreSol) {
     // The vault holds more SOL than its newest reading shows short, as after a stake that cleared a debt.
     const bytes = hex(fx.vault);
@@ -36,7 +53,19 @@ function setup(name: string, opts: { dryRun?: boolean; ahead?: number; sim?: (ta
   let now = fx.now + (opts.ahead ?? 0);
   const chain: Chain = {
     async accounts() { return [{ pubkey: state, data: hex(fx.vault) }]; },
-    async account(k) { return k.equals(config) ? hex(fx.config) : null; },
+    async account(k) {
+      if (k.equals(config)) return hex(fx.config);
+      if (opts.linkedStake && k.equals(stakeAddress(PROGRAM, state, 0))) {
+        const b = new Uint8Array(168);
+        b[0] = 3;
+        b[2] = 1;
+        b.set(MINT.toBytes(), 88);
+        b.set(MARKET.toBytes(), 120);
+        return b;
+      }
+      if (opts.linkedStake && k.equals(MARKET)) return world.market;
+      return null;
+    },
     async clock() { return { unixTime: now, slot: 1000n }; },
     async blockhash() { return "11111111111111111111111111111111"; },
     async simulate(tx) { const t = tagOf(tx); simulated.push(t); return opts.sim?.(t) ?? (t === 12 ? { err: { InstructionError: [1, { Custom: 6042 }] } } : { err: null, unitsConsumed: 100_000 }); },
@@ -56,7 +85,7 @@ function setup(name: string, opts: { dryRun?: boolean; ahead?: number; sim?: (ta
     programId: PROGRAM, payer, chain, dryRun: opts.dryRun ?? false, routeFor,
     log: { info: (m) => lines.push(m), warn: (m) => lines.push(`WARN ${m}`) },
   });
-  return { keeper, sent, simulated, lines, payer, advance: (s: number) => (now += s), state };
+  return { keeper, sent, simulated, lines, payer, advance: (s: number) => (now += s), state, world };
 }
 
 describe("keeper decisions on vaults captured from the program's tests", () => {
@@ -65,6 +94,32 @@ describe("keeper decisions on vaults captured from the program's tests", () => {
     const r = await t.keeper.runOnce();
     expect(t.sent).toEqual([7]);
     expect(Object.values(r)[0]).toEqual(["sent"]);
+  });
+
+  it("credits a stake between passes as soon as its market is decided, and only once", async () => {
+    const t = setup("positive_funding", { linkedStake: true });
+    await t.keeper.runOnce();
+    expect(t.keeper.waiting).toBe(1);
+    expect(await t.keeper.creditDecided()).toEqual([]);
+    expect(t.sent).not.toContain(CREDIT_TAG);
+
+    t.world.market = marketBytes(900n);
+    expect(await t.keeper.creditDecided()).toEqual(["sent"]);
+    // Sent a moment ago: the next check does not send a second one.
+    expect(await t.keeper.creditDecided()).toEqual([]);
+    expect(t.sent.filter((x) => x === CREDIT_TAG)).toHaveLength(1);
+  });
+
+  it("stops waiting on a stake whose market account was closed before it was credited, and says so", async () => {
+    const t = setup("positive_funding", { linkedStake: true });
+    await t.keeper.runOnce();
+    t.world.market = null;
+    expect(await t.keeper.creditDecided()).toEqual([]);
+    expect(t.keeper.waiting).toBe(0);
+    expect(t.lines.some((l) => l.startsWith("WARN") && l.includes("market account is closed"))).toBe(true);
+    await t.keeper.runOnce();
+    expect(t.keeper.waiting).toBe(0);
+    expect(t.sent).not.toContain(CREDIT_TAG);
   });
 
   it("hedges a short that is smaller than the SOL once per reading, not on every pass", async () => {

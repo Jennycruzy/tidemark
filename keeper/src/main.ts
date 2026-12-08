@@ -1,5 +1,6 @@
 // Command line entry: reads its settings from the environment, never prints
-// the key, and runs a pass every minute (or once with --once).
+// the key, runs a pass every minute (or once with --once), and between
+// passes credits stakes as soon as their market is decided.
 //
 //   TIDEMARK_RPC_URL, TIDEMARK_KEYPAIR_PATH, TIDEMARK_PROGRAM_ID, TIDEMARK_SWAP_API_URL,
 //   TIDEMARK_LOOKUP_TABLE, TIDEMARK_DRY_RUN, KEEPER_MIN_DEBT_USD (see .env.example)
@@ -68,7 +69,11 @@ async function main() {
       log.warn(`pass failed: ${String(e).slice(0, 300)}`);
     }
     if (process.argv.includes("--once")) return;
-    await new Promise((r) => setTimeout(r, 60_000));
+    // Between passes, watch the markets that stakes are waiting on, every two seconds.
+    for (const until = Date.now() + 60_000; Date.now() < until; ) {
+      if (keeper.waiting > 0) await keeper.creditDecided();
+      await new Promise((r) => setTimeout(r, 2_000));
+    }
   } while (true);
 }
 

@@ -83,6 +83,8 @@ export class Backoff {
   }
 }
 
+const RESEND_AFTER_MS = 6_000;
+
 export class Keeper {
   readonly backoff = new Backoff();
   private cfg?: Config;
@@ -209,6 +211,54 @@ export class Keeper {
     return results;
   }
 
+  /** Stakes holding a position in a market that is still open, by stake address. */
+  private linked = new Map<string, { label: string; ix: TransactionInstruction; market: PublicKey; sentAt?: number }>();
+  /** Stakes whose market account was closed before they were credited. */
+  private missed = new Set<string>();
+
+  /** How many stakes are waiting on a market's decision. */
+  get waiting(): number {
+    return this.linked.size;
+  }
+
+  private async creditIfDecided(key: string, slot?: bigint): Promise<Outcome | undefined> {
+    const s = this.linked.get(key);
+    if (!s) return undefined;
+    const market = await this.o.chain.account(s.market);
+    if (!market) {
+      this.linked.delete(key);
+      this.missed.add(key);
+      this.o.log.warn(`${s.label}: the market account is closed, so the stake can no longer be credited`);
+      return undefined;
+    }
+    const at = marketDeterminedAt(market);
+    if (at === 0n || (slot !== undefined && at > slot)) return undefined;
+    // A credit that was just sent is given a few seconds to land before it is tried again.
+    const now = (this.o.now ?? Date.now)();
+    if (s.sentAt !== undefined && now - s.sentAt < RESEND_AFTER_MS) return undefined;
+    const sent = await this.submit(s.label, [s.ix]);
+    if (sent === "sent") s.sentAt = now;
+    if (sent === "done already") this.linked.delete(key);
+    return sent;
+  }
+
+  /**
+   * Credit every waiting stake whose market has been decided. World closes a short market's account seconds
+   * after the decision, so this runs between the minute passes. A future decision slot is refused by the program.
+   */
+  async creditDecided(): Promise<Outcome[]> {
+    const out: Outcome[] = [];
+    for (const key of [...this.linked.keys()]) {
+      try {
+        const sent = await this.creditIfDecided(key);
+        if (sent) out.push(sent);
+      } catch (e) {
+        this.o.log.warn(`credit check failed: ${String(e).slice(0, 200)}`);
+      }
+    }
+    return out;
+  }
+
   /** The reading each vault was last hedged on, so a hedge is not repeated until a newer reading is recorded. */
   private hedgedAt = new Map<string, number>();
 
@@ -252,12 +302,15 @@ export class Keeper {
       const sd = await this.o.chain.account(sk);
       if (!sd || sd.length !== stakeLayout.SIZE) continue;
       const s = decodeStake(sd);
-      if (s.status !== stakeLayout.LINKED) continue;
-      const market = await this.o.chain.account(s.market);
-      if (!market) continue;
-      const at = marketDeterminedAt(market);
-      if (at === 0n || at > clock.slot) continue;
-      out.push(await this.submit(`${id} credit stake ${n}`, [creditIx(ctx, sk, s.market, s.mint)]));
+      const key = sk.toBase58();
+      if (s.status !== stakeLayout.LINKED) {
+        this.linked.delete(key);
+        continue;
+      }
+      if (this.missed.has(key)) continue;
+      this.linked.set(key, { label: `${id} credit stake ${n}`, ix: creditIx(ctx, sk, s.market, s.mint), market: s.market });
+      const sent = await this.creditIfDecided(key, clock.slot);
+      if (sent) out.push(sent);
     }
 
     // A vault that is healthy answers "not needed"; one with a debt needs a route sized by Phoenix's own numbers.
