@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { isEligible, RESTRICTED } from './_lib/countries.ts'
-import { eligibility, events, order, send, type ApiRequest } from './_lib/world.ts'
+import { isEligible, RESTRICTED } from './countries.ts'
+import { eligibility, events, order, send, type ApiRequest } from './world.ts'
 
 const KEY = 'secret-key-value-123'
 let calls: { url: string; init: RequestInit }[] = []

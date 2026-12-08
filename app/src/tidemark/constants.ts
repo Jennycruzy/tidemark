@@ -1,6 +1,7 @@
 import { PublicKey } from '@solana/web3.js'
 
-export const PROGRAM_ID = new PublicKey('xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57')
+/** The Tidemark program. VITE_PROGRAM_ID points a build at a different deployment; the default is the one in the repository. */
+export const PROGRAM_ID = new PublicKey(import.meta.env?.VITE_PROGRAM_ID || 'xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57')
 export const PHOENIX_PROGRAM = new PublicKey('EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih')
 export const HAWKEYE_PROGRAM = new PublicKey('RiSeVw3ZjNfsaXPRb4mgaqYaEEt41pNNJoDvVh7pgQj')
 export const SYSTEM_PROGRAM = new PublicKey('11111111111111111111111111111111')
