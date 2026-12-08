@@ -71,7 +71,9 @@ No wallet, no install, no sign-up. Every link below opens something real.
 A $1,000 hedged SOL deposit on Phoenix earned **$38.18** in funding from 1 September to 7 December
 2026 ([replay](evidence/funding/results.md)). That is the money a time-stake spends, and the only money it
 ever spends. You can leave whenever you like: the most a stake can cost you is the advance you already
-spent.
+spent. Holding the deposit has small costs of its own, measured on Phoenix's real code: about 0.2% of
+the deposit in a sharp price move, and under 1% on a day when funding turns hard against the hedge
+([the table](#measured-not-guessed)).
 
 Keeping your money and playing only with what it earns is not a new habit. In the UK,
 [over 22 million people](https://www.nsandi.com/about-us/press-releases/2026/nsi-reduces-prize-fund-rate-lengthens-odds-premium-bonds)
