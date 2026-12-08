@@ -30,6 +30,9 @@ describe('the ticket', () => {
     const m = { title: 'Arsenal vs Chelsea', yesLabel: 'Arsenal', noLabel: 'Chelsea' }
     expect(outcomeName(m, 'yes')).toBe('Arsenal')
     expect(outcomeName(m, 'no')).toBe('Chelsea')
+    const price = { title: 'SOL price up in next 60 mins?', yesLabel: 'Price to beat: $59.89', noLabel: 'Price to beat: $59.89' }
+    expect(outcomeName(price, 'yes')).toBe('Yes on “SOL price up in next 60 mins?”')
+    expect(outcomeName(price, 'no')).toBe('No on “SOL price up in next 60 mins?”')
     expect(outcomeName({ title: 'SOL above $200?', yesLabel: 'Yes', noLabel: 'No' }, 'no')).toBe('No on “SOL above $200?”')
   })
 })

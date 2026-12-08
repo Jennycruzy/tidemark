@@ -64,7 +64,7 @@ export default function Story({ stake }: { stake: { days: number; advance: numbe
     const earned = EARNED.slice(0, st.dots).reduce((a, b) => a + b, 0)
     if (read.current) {
       read.current.style.transform = `translateY(${-(st.level * H).toFixed(1)}px)`
-      read.current.textContent = st.phase === 0 ? `$${Math.round(1000 * (st.level / STORY.markFrac)).toLocaleString('en-US')}` : `$${(1000 + earned - (st.mark !== null ? stakeRef.current.advance * st.draw : 0)).toFixed(2)}`
+      read.current.textContent = st.phase === 0 ? `$${Math.round(1000 * (st.level / STORY.markFrac)).toLocaleString('en-US')}` : `$${(1000 + earned - (st.mark !== null ? stakeRef.current.advance * st.draw : 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
     }
     if (mark.current) {
       mark.current.style.opacity = st.mark === null ? '0' : '1'

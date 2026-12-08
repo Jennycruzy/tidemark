@@ -37,5 +37,7 @@ export function ticketLine(advanceUsd: number | null, price: number | null, outc
 /** How a market's side reads inside the ticket line: the side's own name, or "Yes" / "No" with the question. */
 export function outcomeName(market: { title: string; yesLabel: string; noLabel: string }, side: 'yes' | 'no'): string {
   const label = side === 'yes' ? market.yesLabel : market.noLabel
+  // A price market labels its sides with the price to beat, which is not a side's name.
+  if (/^price to beat/i.test(label)) return `${side === 'yes' ? 'Yes' : 'No'} on “${market.title}”`
   return /^(yes|no)$/i.test(label) ? `${label} on “${market.title}”` : label
 }

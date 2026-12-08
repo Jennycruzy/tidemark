@@ -74,7 +74,7 @@ export function DepositUsdc({ config, readOnly, refresh }: { config: Config; rea
 
   return (
     <div className="stack">
-      <h3 style={{ fontSize: 22 }}>Deposit USDC</h3>
+      <h3 className="h4">Deposit USDC</h3>
       <label className="field">
         <span>Amount</span>
         <span className="suffix"><input className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => { setAmount(e.target.value); setQuote(null) }} /><em>USDC</em></span>
@@ -152,11 +152,11 @@ export function ReceiveUsdc({ config, vault, solUsd, readOnly, refresh }: { conf
 
   return (
     <div className="stack">
-      <h3 style={{ fontSize: 22 }}>Receive USDC</h3>
+      <h3 className="h4">Receive USDC</h3>
       <p className="source">Withdraw SOL and swap it to USDC through Jupiter in one go. Enter how much SOL to withdraw.</p>
       <label className="field">
         <span>Amount</span>
-        <span className="suffix"><input className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => { setAmount(e.target.value); setQuote(null) }} /><em>SOL</em></span>
+        <span className="suffix has-max"><input className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => { setAmount(e.target.value); setQuote(null) }} /><span className="suffix-end"><button type="button" className="max" disabled={vault.solLamports <= 0n} onClick={() => { setAmount((Math.floor(Number(vault.solLamports) / 1e5) / 1e4).toFixed(4)); setQuote(null) }}>Max</button><em>SOL</em></span></span>
       </label>
       <Slippage value={slippage} onChange={(b) => { setSlippage(b); setQuote(null) }} />
       {!quote && <button className="btn ghost" disabled={readOnly || quoting || lamports === 0n} onClick={getQuote}>{quoting ? 'Checking…' : 'Get a price'}</button>}
@@ -167,7 +167,7 @@ export function ReceiveUsdc({ config, vault, solUsd, readOnly, refresh }: { conf
             <li><span>SOL withdrawn</span><b>{sol(lamports, 4)}</b></li>
             <li><span>Closing the hedge costs about</span><b>{cost > 0n ? `${sol(cost, 4)}${solUsd !== null ? ` (${usdNumber((Number(cost) / 1e9) * solUsd)})` : ''}` : 'nothing'}</b></li>
             <li><span>SOL swapped</span><b>{sol((quote.received * 99n) / 100n, 4)}</b></li>
-            <li><span>USDC you receive, at least</span><b>{(Number(quote.q.otherAmountThreshold) / 1e6).toFixed(2)} USDC</b></li>
+            <li><span>USDC you receive, at least</span><b>{(Number(quote.q.otherAmountThreshold) / 1e6).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC</b></li>
           </ul>
           <p className="source">The cost covers selling a little SOL to clear any loss on the hedge, network fees, and the rent for a token account that you own.</p>
           <button className="btn" disabled={readOnly || act.busy} onClick={go}>{act.busy ? 'Waiting for your wallet…' : 'Withdraw and swap'}</button>

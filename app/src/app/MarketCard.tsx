@@ -47,7 +47,7 @@ export default function MarketCard({ market: m, selected, disabled, onPick }: Pr
           return (
             <button key={side} className={`mc-side ${side}`} disabled={disabled || closed} aria-pressed={selected === side} onClick={() => onPick(side)}>
               <span className="mc-label">{label}</span>
-              <b className="num">{price !== null ? usdNumber(price) : 'no price'}</b>
+              <b className={price !== null ? 'num' : 'none'}>{price !== null ? usdNumber(price) : 'no price'}</b>
             </button>
           )
         })}

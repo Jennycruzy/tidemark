@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { ThemeToggle } from '../app/Theme'
 import { LineChart } from '../app/charts'
 import { DEMO_VIDEO_URL, MAINNET_TRANSACTIONS, PHOENIX_URL, REPO_URL, SOLFLARE_URL, WORLD_URL, solflareBrowseLink } from '../links'
 import { BETTORS, FUNDING, PROTECTIONS, TIME_STAKES } from './data'
@@ -18,6 +20,7 @@ export default function Landing() {
   const market = useExampleMarket()
   const { stakes, live } = stakesAtRate(TIME_STAKES, rates, 1000)
   const inSolflare = solflareBrowseLink(`${location.origin}/app`, location.origin)
+  useEffect(() => { document.title = 'Tidemark: stake days, not dollars' }, [])
   return (
     <div>
       <header className="wrap nav">
@@ -26,6 +29,7 @@ export default function Landing() {
           <a className="hide-sm" href="#how">How it works</a>
           <a className="hide-sm" href="#safe">Safety</a>
           <a className="hide-sm" href={REPO_URL}>GitHub</a>
+          <ThemeToggle />
           <Link className="btn small" to="/app">Open the app</Link>
         </nav>
       </header>
@@ -58,8 +62,8 @@ export default function Landing() {
             </p>
             <BettorMarks total={BETTORS.settled} lost={BETTORS.lost}>
               <div className="stats">
-                <div className="stat"><b><CountUp value={BETTORS.lostPercent} format={(n) => `${Math.round(n)}%`} /></b><span>of those with settled bets ({BETTORS.lost} of {BETTORS.settled}) lost money overall</span></div>
-                <div className="stat"><b><CountUp value={BETTORS.totalLostUsd} format={usd0} /></b><span>was their combined loss</span></div>
+                <div className="stat"><b><CountUp value={BETTORS.lostPercent} delay={350} format={(n) => `${Math.round(n)}%`} /></b><span>of those with settled bets ({BETTORS.lost} of {BETTORS.settled}) lost money overall</span></div>
+                <div className="stat"><b><CountUp value={BETTORS.totalLostUsd} delay={500} format={usd0} /></b><span>was their combined loss</span></div>
                 <div className="stat"><b>$0</b><span>of your deposit goes on the table with Tidemark</span></div>
               </div>
             </BettorMarks>
@@ -75,7 +79,7 @@ export default function Landing() {
             </p>
             <div className="example">
               <div>
-                <div className="big"><CountUp value={Number(FUNDING.earnedOn1000)} format={(n) => `$${n.toFixed(2)}`} /></div>
+                <div className="big"><CountUp value={Number(FUNDING.earnedOn1000)} format={(n) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} /></div>
                 <p className="sub" style={{ marginTop: 12 }}>
                   earned by a $1,000 deposit from {FUNDING.from} to {FUNDING.to}, with its dollar value held. Funding was paid on {FUNDING.daysPositivePercent}% of days, {FUNDING.perYearPercent}% a year.
                 </p>
@@ -140,9 +144,9 @@ export default function Landing() {
           <div className="wrap">
             <h2>Built on</h2>
             <div className="partners">
-              <a href={PHOENIX_URL} style={{ textDecoration: 'none' }}>Phoenix</a>
-              <a href={WORLD_URL} style={{ textDecoration: 'none' }}>World</a>
-              <a href={SOLFLARE_URL} style={{ textDecoration: 'none' }}>Solflare</a>
+              <a href={PHOENIX_URL}>Phoenix</a>
+              <a href={WORLD_URL}>World</a>
+              <a href={SOLFLARE_URL}>Solflare</a>
             </div>
             <p className="sub">Phoenix holds the deposit and pays the earnings. World is where the bets are placed and who pays the winnings. Solflare is the wallet we build for first.</p>
             <div className="row" style={{ marginTop: 32 }}>

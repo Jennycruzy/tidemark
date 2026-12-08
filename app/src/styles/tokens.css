@@ -5,8 +5,8 @@
  *   Coral  one hot accent, used only for the stake moment (the draw-down and its ticket)
  * Body text is at least 4.5:1 against its ground and large text at least 3:1.
  */
-@font-face { font-family: 'Bricolage Grotesque'; src: url('/fonts/bricolage-latin.woff2') format('woff2'); font-weight: 600 800; font-style: normal; font-display: swap; }
-@font-face { font-family: 'DM Sans'; src: url('/fonts/dmsans-latin.woff2') format('woff2'); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Fraunces'; src: url('/fonts/fraunces-latin.woff2') format('woff2'); font-weight: 400 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Figtree'; src: url('/fonts/figtree-latin.woff2') format('woff2'); font-weight: 400 800; font-style: normal; font-display: swap; }
 
 :root {
   color-scheme: light;
@@ -40,16 +40,24 @@
   --sheet: #f6f3ea;
 
   /* Type */
-  --head: 'Bricolage Grotesque', 'Arial Black', system-ui, sans-serif;
-  --body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Type: Fraunces for headlines and the landing's big figures, Figtree for everything read or counted */
+  --head: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --body: 'Figtree', 'Helvetica Neue', Helvetica, sans-serif;
+  --num: var(--body);
+  --w-head: 640;
+  --w-num: 800;
   --fs-display: clamp(44px, 6.2vw, 92px);
   --fs-title: clamp(32px, 4.2vw, 56px);
+  --fs-page: clamp(36px, 4.4vw, 56px);
   --fs-h3: 24px;
+  --fs-h4: 19px;
   --fs-body: 17px;
   --fs-lead: 20px;
+  --fs-small: 15px;
   --fs-caption: 13px;
-  --track-display: -0.035em;
-  --track-title: -0.025em;
+  --track-display: -0.03em;
+  --track-title: -0.022em;
+  --track-num: -0.03em;
 
   --radius: 28px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);

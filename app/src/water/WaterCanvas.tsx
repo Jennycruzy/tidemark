@@ -143,7 +143,7 @@ export default function WaterCanvas({ scene, tick, label }: { scene: { current: 
         ctx.fillRect(x - 3, 0, 6, Math.max(0, surface))
       }
       if (s.ruler) {
-        ctx.font = '12px "DM Sans", system-ui, sans-serif'
+        ctx.font = '500 12px Figtree, sans-serif'
         ctx.textBaseline = 'middle'
         ctx.fillStyle = 'rgba(6,43,42,0.7)'
         ctx.fillRect(0, 0, 56, h)
@@ -158,7 +158,7 @@ export default function WaterCanvas({ scene, tick, label }: { scene: { current: 
           ctx.fillText(r.label, 10, y)
           ctx.strokeStyle = 'rgba(233,255,244,0.5)'
           ctx.beginPath()
-          ctx.moveTo(48, y)
+          ctx.moveTo(51, y)
           ctx.lineTo(56, y)
           ctx.stroke()
         }
@@ -169,10 +169,11 @@ export default function WaterCanvas({ scene, tick, label }: { scene: { current: 
         ctx.arc(d.x * w, d.y * h, 3.2, 0, Math.PI * 2)
         ctx.fill()
       }
+      const dotsFrom = s.ruler ? 56 : 0
       for (const d of s.dots) {
         ctx.fillStyle = `rgba(159,232,112,${d.a.toFixed(3)})`
         ctx.beginPath()
-        ctx.arc(d.x * w, surface - 9, 3, 0, Math.PI * 2)
+        ctx.arc(dotsFrom + d.x * (w - dotsFrom), surface - 9, 3, 0, Math.PI * 2)
         ctx.fill()
       }
     }

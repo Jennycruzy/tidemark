@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { REPO_URL } from '../links'
 import { isFixtureMode } from '../data'
 import { useApp } from './context'
 import { explain } from './errors'
@@ -9,7 +11,12 @@ import { keepOwner, watchLinks } from './watch'
 export default function Layout() {
   const { configError, snapshotError, watching, owner } = useApp()
   // a link that names an owner keeps naming it from tab to tab
-  const q = keepOwner(useLocation().search)
+  const { pathname, search } = useLocation()
+  const q = keepOwner(search)
+  useEffect(() => {
+    const page = pathname.endsWith('/stakes') ? (watching ? 'Stakes' : 'My stakes') : pathname.endsWith('/stake') ? 'Stake days' : 'Vault'
+    document.title = `${page} – Tidemark`
+  }, [pathname, watching])
   const links = watchLinks(owner)
   return (
     <div className="app">
@@ -29,14 +36,24 @@ export default function Layout() {
         {watching && (
           <p className="watchline">
             You are watching a live vault on Solana mainnet. Connect a wallet to open your own.{' '}
-            <a className="link" href={links.vault} target="_blank" rel="noreferrer">Vault account on Solscan</a>{' · '}
-            <a className="link" href={links.program} target="_blank" rel="noreferrer">Program on Solscan</a>
+            <span className="watchline-links">
+              <a className="link" href={links.vault} target="_blank" rel="noreferrer">Vault account on Solscan</a>
+              <a className="link" href={links.program} target="_blank" rel="noreferrer">Program on Solscan</a>
+            </span>
           </p>
         )}
         {configError && <Notice title="Tidemark is not reachable">{explain(configError).message}<details className="details"><summary>Details</summary><pre>{configError}</pre></details></Notice>}
         {snapshotError && <Notice title={watching ? 'Could not read the vault' : 'Could not read your vault'}>{explain(snapshotError).message}<details className="details"><summary>Details</summary><pre>{snapshotError}</pre></details></Notice>}
         <Outlet />
       </main>
+      <footer className="wrap appfoot">
+        <span>Tidemark runs on Solana mainnet. Your deposit is never bet.</span>
+        <nav aria-label="More">
+          <a href="/#how">How it works</a>
+          <a href={links.program} target="_blank" rel="noreferrer">Program on Solscan</a>
+          <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
+        </nav>
+      </footer>
     </div>
   )
 }

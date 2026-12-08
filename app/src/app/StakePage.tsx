@@ -16,8 +16,12 @@ import { useSend } from './send'
 import { planWithDebtRoute } from './routes'
 import { PlainError } from './errors'
 import { explain, type ErrorInfo } from './errors'
-import { ConnectPrompt, ErrorText, Notice } from './ui'
+import { ConnectPrompt, ErrorText, Notice, Skeleton } from './ui'
 import { outcomeName, ticketLine } from './ticket'
+import { Tween } from '../landing/motion'
+
+/** Markets shown at first, and added by each press of the button under the list. */
+const PAGE = 12
 
 const BLOCKS: Record<StakeBlock, string> = {
   paused: 'New stakes are paused right now.',
@@ -52,6 +56,8 @@ export default function StakePage() {
   const [step, setStep] = useState<number | null>(null)
   const [error, setError] = useState<ErrorInfo | null>(null)
   const [doneSig, setDoneSig] = useState<string | null>(null)
+  const [shown, setShown] = useState(PAGE)
+  useEffect(() => setShown(PAGE), [q, league])
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -71,7 +77,7 @@ export default function StakePage() {
   const maxDays = useMemo(() => (vault && config ? maxDaysAllowed(vault, config, solUsd, now) : 1), [vault, config, solUsd, now])
   useEffect(() => { if (vault && config && days > maxDays) setDays(maxDays) }, [maxDays, days, vault, config])
 
-  if (!config || !snapshot) return (<><h1>Stake days</h1><p className="lead">Loading…</p></>)
+  if (!config || !snapshot) return (<><h1>Stake days</h1><Skeleton kind="stake" /></>)
   if (!vault && watching) return (<><h1>Stake days</h1><Notice title="No vault here yet" tone="info">The address being watched has not opened a vault, so there is nothing to price a stake from.</Notice><div style={{ marginTop: 20 }}><ConnectPrompt>Connect a wallet to open a vault of your own.</ConnectPrompt></div></>)
   if (!vault) return (<><h1>Stake days</h1><Notice title="You need a vault first" tone="info"><Link className="link" to="/app">Open your vault</Link> and make a deposit, then come back.</Notice></>)
 
@@ -139,10 +145,10 @@ export default function StakePage() {
             : 'Pick a number of days. You get that many days of your deposit’s earnings now, to bet with. Later earnings pay it back.'}
       </p>
       <EligibilityNotice />
-      <div className="grid2" style={{ marginTop: 20, alignItems: 'start' }}>
-        <div className="stack">
+      <div className="grid2 stake-grid" style={{ marginTop: 20, alignItems: 'start' }}>
+        <div className="stack stake-side">
           <div className="card stack">
-            <h3 style={{ fontSize: 26 }}>How many days</h3>
+            <h3>How many days</h3>
             <div className="stepper">
               <button aria-label="One day fewer" disabled={!!existing || days <= config.minDays} onClick={() => setDays(days - 1)}>−</button>
               <div className="num" aria-live="polite">{effDays}</div>
@@ -151,7 +157,7 @@ export default function StakePage() {
             <input className="range" type="range" min={config.minDays} max={Math.max(maxDays, config.minDays)} value={effDays} disabled={!!existing} onChange={(e) => setDays(Number(e.target.value))} aria-label="Days to stake" />
             {!existing && quote.blocked && <Notice>{BLOCKS[quote.blocked]}</Notice>}
             <ul className="facts">
-              <li><span>{watching ? 'This vault would get now' : 'You get now'}</span><b>{advanceUsd !== null ? usdNumber(advanceUsd) : 'Not available yet'}</b></li>
+              <li><span>{watching ? 'This vault would get now' : 'You get now'}</span><b>{advanceUsd !== null ? <Tween value={advanceUsd} format={usdNumber} /> : 'Not available yet'}</b></li>
               <li><span>In SOL, at today’s price</span><b>{existing ? sol(existing.stake.advanceLamports, 4) : quote.advanceLamports !== null ? `about ${sol(quote.advanceLamports, 4)}` : solUsd === null ? 'Price not available yet' : '—'}</b></li>
               <li><span>Earnings refill it by about</span><b>{!existing && quote.refillAt ? `${date(quote.refillAt)} (${quote.refillDays} ${quote.refillDays === 1 ? 'day' : 'days'})` : existing ? 'See My stakes' : '—'}</b></li>
               <li><span>{watching ? 'The deposit' : 'Your deposit'}</span><b>untouched</b></li>
@@ -161,7 +167,7 @@ export default function StakePage() {
 
           {chosen && pick && (
             <div className="card stack">
-              <h3 style={{ fontSize: 26 }}>{watching ? 'The ticket' : 'Confirm'}</h3>
+              <h3>{watching ? 'The ticket' : 'Confirm'}</h3>
               {ticket && <p className="ticket-line">{ticket}</p>}
               <ul className="facts">
                 <li><span>Stake</span><b>{effDays} days</b></li>
@@ -190,7 +196,7 @@ export default function StakePage() {
         </div>
 
         <div className="card">
-          <h3 style={{ fontSize: 26 }}>Pick a market</h3>
+          <h3>Pick a market</h3>
           <label className="field" style={{ marginTop: 14 }}>
             <input className="input" type="search" placeholder="Search markets" aria-label="Search markets" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
@@ -211,12 +217,18 @@ export default function StakePage() {
           )}
           {marketsError && <div style={{ marginTop: 14 }}><Notice>{marketsError}</Notice></div>}
           <div className="markets">
-            {markets === null && <p className="source">Loading markets…</p>}
+            {markets === null && <Skeleton kind="markets" />}
             {markets?.length === 0 && !marketsError && <p className="source">No live markets match.</p>}
-            {markets?.map((m) => (
+            {markets?.slice(0, shown).map((m) => (
               <MarketCard key={m.ticker} market={m} disabled={eligible !== true} selected={pick?.ticker === m.ticker ? pick.side : null} onPick={(side) => setPick({ ticker: m.ticker, side })} />
             ))}
           </div>
+          {markets && markets.length > shown && (
+            <div className="markets-more">
+              <button className="btn ghost small" onClick={() => setShown(shown + PAGE)}>Show more markets</button>
+              <span className="source num">Showing {shown} of {markets.length}</span>
+            </div>
+          )}
         </div>
       </div>
     </>

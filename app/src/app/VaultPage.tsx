@@ -16,7 +16,7 @@ import { PlainError } from './errors'
 import { readMargin, repairVisible } from './health'
 import { SWITCH_LOOKBACK_DAYS } from '../rules'
 import { useSend } from './send'
-import { ConnectPrompt, Notice, Result, useAction } from './ui'
+import { ConnectPrompt, Notice, Result, Skeleton, useAction } from './ui'
 import { DepositUsdc, ReceiveUsdc } from './UsdcPanels'
 
 function SetUp({ config }: { config: Config }) {
@@ -73,13 +73,13 @@ function SetUp({ config }: { config: Config }) {
   return (
     <div className="stack">
       <div className="card stack">
-        <h3 style={{ fontSize: 30 }}>1. Set up your savings account on Phoenix</h3>
+        <h3>1. Set up your savings account on Phoenix</h3>
         <p>Phoenix holds your deposit and pays the hourly earnings. This creates your account there. It costs a one-off rent{rent?.setup != null ? <> of about <b>{sol(rent.setup, 4)}</b></> : ''}, paid from your wallet and shown in your wallet before you sign.</p>
         {registered ? <span className="pill on">Done</span> : <button className="btn" disabled={readOnly || reg.busy} onClick={doRegister}>{reg.busy ? 'Waiting for your wallet…' : 'Set up my account'}</button>}
         <Result {...reg} />
       </div>
       <div className="card stack">
-        <h3 style={{ fontSize: 30 }}>2. Open your vault</h3>
+        <h3>2. Open your vault</h3>
         <p>Your vault records your deposit, your hourly earnings and your stakes. Opening it costs rent of about <b>{rent ? sol(rent.vault, 3) : '…'}</b>, which stays locked while the vault exists.</p>
         <button className="btn" disabled={readOnly || !registered || open.busy} onClick={doOpen}>{open.busy ? 'Waiting for your wallet…' : 'Open my vault'}</button>
         {!registered && <p className="source">Set up your Phoenix account first.</p>}
@@ -160,7 +160,7 @@ export default function VaultPage() {
   }, [publicKey, config, owner, vault0?.lastObserved, vault0?.hedge, connection]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const title = watching ? 'A live vault' : 'Your vault'
-  if (!config || !snapshot) return (<><h1>{title}</h1><p className="lead">Loading…</p></>)
+  if (!config || !snapshot) return (<><h1>{title}</h1><Skeleton kind="vault" /></>)
   const { vault } = snapshot
   if (!vault && watching) {
     return (
@@ -191,6 +191,8 @@ export default function VaultPage() {
     return Number.isFinite(n) && n > 0 ? BigInt(Math.round(n * LAMPORTS_PER_SOL)) : 0n
   })()
   const belowMin = lamports > 0n && lamports < config.minDeposit
+  // Max leaves a little SOL in the wallet for network fees.
+  const maxDeposit = snapshot.walletLamports > 10_000_000n ? snapshot.walletLamports - 10_000_000n : 0n
   const wdEmpty = wdAmount.trim() === ''
   // Hedge on: the amount is SOL (lamports). Hedge off: the deposit is dollars and the amount is in quote lots.
   const unit = off ? 1_000_000 : LAMPORTS_PER_SOL
@@ -280,12 +282,12 @@ export default function VaultPage() {
 
       <div className="grid2" style={{ marginTop: 20 }}>
         <div className="card">
-          <h3 style={{ fontSize: 28, marginBottom: 14 }}>Earnings by the hour</h3>
-          <LineChart points={points} label={`Funding earned so far by ${watching ? 'this' : 'your'} vault, in dollars`} />
+          <h3 style={{ marginBottom: 14 }}>Earnings by the hour</h3>
+          <LineChart points={points} height={350} label={`Funding earned so far by ${watching ? 'this' : 'your'} vault, in dollars`} />
           <p className="source">{count(vault.readings.length, 'hourly reading')} recorded by {watching ? 'this' : 'your'} vault, from {date(vault.readings[0]?.timestamp ?? now)}.</p>
         </div>
         <div className="card">
-          <h3 style={{ fontSize: 28, marginBottom: 6 }}>{hasReserve ? 'Reserve' : 'Advance limit'}</h3>
+          <h3 style={{ marginBottom: 6 }}>{hasReserve ? 'Reserve' : 'Advance limit'}</h3>
           {hasReserve && (
             <>
               <p>
@@ -334,7 +336,7 @@ export default function VaultPage() {
 
       <div className="grid2" style={{ marginTop: 20 }}>
         <div className="card stack">
-          <h3 style={{ fontSize: 28 }}>Deposit</h3>
+          <h3>Deposit</h3>
           {watching ? (
             <ConnectPrompt>Connect a wallet to deposit into a vault of your own. The smallest deposit is {sol(config.minDeposit, 2)}.</ConnectPrompt>
           ) : off ? (
@@ -343,7 +345,7 @@ export default function VaultPage() {
             <>
               <label className="field">
                 <span>Amount</span>
-                <span className="suffix"><input className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /><em>SOL</em></span>
+                <span className="suffix has-max"><input className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /><span className="suffix-end"><button type="button" className="max" disabled={maxDeposit <= 0n} onClick={() => setAmount((Math.floor(Number(maxDeposit) / 1e5) / 1e4).toFixed(4))}>Max</button><em>SOL</em></span></span>
               </label>
               <p className="source">Smallest deposit: {sol(config.minDeposit, 2)}. {solUsd !== null && lamports > 0n ? `About ${usdNumber((Number(lamports) / 1e9) * solUsd)}.` : ''} Your wallet holds {sol(snapshot.walletLamports, 3)}.</p>
               {belowMin && <p className="err">That is below the smallest deposit.</p>}
@@ -355,7 +357,7 @@ export default function VaultPage() {
           <Result {...dep} />
         </div>
         <div className="card stack">
-          <h3 style={{ fontSize: 28 }}>Withdraw</h3>
+          <h3>Withdraw</h3>
           {watching ? (
             <ConnectPrompt>Only the owner’s wallet can take this deposit out, and only to the owner. Connect a wallet to open a vault of your own.</ConnectPrompt>
           ) : (

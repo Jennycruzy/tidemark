@@ -6,6 +6,7 @@ import type { WorldMarket } from '../data/types'
 import { outcomeName, ticketLine } from '../app/ticket'
 import { FUNDING, TIME_STAKES } from './data'
 import { percent, type LiveRates } from './live'
+import { Tween } from './motion'
 import type { TimeStakeRow } from './results'
 
 const DEPOSIT = 1000
@@ -124,7 +125,7 @@ export default function TideGauge({ stakes, live, rates, market }: { stakes: Tim
         </div>
         <div className="tide-chip" ref={chip}>
           <small>You get now, to bet with</small>
-          <b className="num">{usd2(s.advance)}</b>
+          <b><Tween value={s.advance} format={usd2} /></b>
         </div>
       </div>
 

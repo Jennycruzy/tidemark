@@ -1,5 +1,5 @@
 import { useWallet } from '@solana/wallet-adapter-react'
-import { ReactNode, useCallback, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useState } from 'react'
 import { explain, type ErrorInfo } from './errors'
 import { solflareBrowseLink } from '../links'
 import { shortKey, solscanTx } from './format'
@@ -78,6 +78,24 @@ export function Notice({ title, children, tone = 'warn' }: { title?: string; chi
   )
 }
 
+/** A quiet placeholder with the shape of what is loading, so the page does not jump when it arrives. */
+export function Skeleton({ kind }: { kind: 'vault' | 'stake' | 'stakes' | 'markets' }) {
+  const bar = (w: string, h = 16) => <span className="sk" style={{ width: w, height: h }} />
+  const card = (key: number, lines: string[], big = false) => (
+    <div className="card sk-card" key={key}>{bar('38%', 13)}{big && bar('62%', 38)}{lines.map((w, i) => <span key={i} className="sk" style={{ width: w, height: 16 }} />)}</div>
+  )
+  if (kind === 'markets') return <div className="sk-wrap" role="status" aria-label="Loading markets">{[0, 1, 2].map((k) => <div className="mc sk-card" key={k}>{bar('30%', 12)}{bar('70%', 24)}<span className="sk" style={{ width: '100%', height: 76 }} /></div>)}</div>
+  return (
+    <div className="sk-wrap" role="status" aria-label="Loading">
+      {bar('46%', 20)}
+      {kind === 'vault' && <span className="sk sk-panel" />}
+      {kind === 'vault' && <div className="grid3">{[0, 1, 2].map((k) => card(k, ['54%'], true))}</div>}
+      {kind === 'stake' && <div className="grid2">{card(0, ['100%', '100%', '100%', '72%'], true)}{card(1, ['100%', '100%', '100%', '100%'])}</div>}
+      {kind === 'stakes' && <div className="card sk-card">{['100%', '100%', '100%', '100%', '64%'].map((w, i) => <span key={i} className="sk" style={{ width: w, height: 22 }} />)}</div>}
+    </div>
+  )
+}
+
 /** Opens this page inside Solflare's own browser, where the wallet is already there to connect. */
 export function OpenInSolflare() {
   return <a className="link" href={solflareBrowseLink(location.href, location.origin)}>Open in Solflare</a>
@@ -97,6 +115,12 @@ export function ConnectPrompt({ children, small = false }: { children?: ReactNod
 export function ConnectButton({ label = 'Connect wallet', small = true }: { label?: string; small?: boolean } = {}) {
   const { publicKey, disconnect, wallets, select, connecting } = useWallet()
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
   if (publicKey) {
     return (
       <button className="btn ghost small" onClick={() => disconnect()} title="Disconnect">
@@ -112,7 +136,7 @@ export function ConnectButton({ label = 'Connect wallet', small = true }: { labe
       </button>
       {open && (
         <div className="modal-bg" onClick={() => setOpen(false)}>
-          <div className="modal" role="dialog" aria-label="Connect a wallet" onClick={(e) => e.stopPropagation()}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label="Connect a wallet" onClick={(e) => e.stopPropagation()}>
             <h3>Connect a wallet</h3>
             {sorted.map((w) => (
               <button key={w.adapter.name} className="walletrow" onClick={() => { select(w.adapter.name); setOpen(false) }}>

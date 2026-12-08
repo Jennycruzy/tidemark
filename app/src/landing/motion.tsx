@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { prefersReducedMotion } from '../water/clock'
 
 /**
@@ -43,7 +43,7 @@ const easeOut = (x: number) => 1 - Math.pow(1 - x, 3)
  * A figure that shows its real value, and counts up to it when it scrolls into view. The final text is always
  * in the layout (invisible), so the width never changes and screen readers read the real number.
  */
-export function CountUp({ value, format, ms = 1100 }: { value: number; format: (n: number) => string; ms?: number }) {
+export function CountUp({ value, format, ms = 1400, delay = 0 }: { value: number; format: (n: number) => string; ms?: number; delay?: number }) {
   const [ref, phase] = useEntrance<HTMLSpanElement>(0.4)
   const live = useRef<HTMLSpanElement>(null)
   useEffect(() => {
@@ -56,7 +56,7 @@ export function CountUp({ value, format, ms = 1100 }: { value: number; format: (
     let raf = 0
     const t0 = performance.now()
     const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / ms)
+      const k = Math.min(1, Math.max(0, (now - t0 - delay) / ms))
       el.textContent = format(value * easeOut(k))
       if (k < 1) raf = requestAnimationFrame(step)
       else el.textContent = format(value)
@@ -74,6 +74,41 @@ export function CountUp({ value, format, ms = 1100 }: { value: number; format: (
       <span className="count-live" ref={live} aria-hidden="true">{format(value)}</span>
     </span>
   )
+}
+
+/**
+ * A figure that glides from the value it showed to the new one when the value changes, with a small pop, so a
+ * choice visibly moves its number. It shows the true value at once on first sight and with reduced motion.
+ */
+export function Tween({ value, format, ms = 520 }: { value: number; format: (n: number) => string; ms?: number }) {
+  const el = useRef<HTMLSpanElement>(null)
+  const shown = useRef<number | null>(null)
+  const fmt = useRef(format)
+  fmt.current = format
+  useLayoutEffect(() => {
+    const node = el.current
+    if (!node) return
+    const from = shown.current
+    if (from === null || from === value || prefersReducedMotion() || !Number.isFinite(from) || !Number.isFinite(value)) {
+      shown.current = value
+      node.textContent = fmt.current(value)
+      return
+    }
+    node.textContent = fmt.current(from)
+    let raf = 0
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms)
+      const v = k < 1 ? from + (value - from) * easeOut(k) : value
+      shown.current = v
+      node.textContent = fmt.current(v)
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    node.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.09)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: ms, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+    return () => cancelAnimationFrame(raf)
+  }, [value, ms])
+  return <span className="tween num" ref={el} />
 }
 
 /** The edge between two scenes: a wave that drifts sideways, filled with the colour of the scene it leads into. */
