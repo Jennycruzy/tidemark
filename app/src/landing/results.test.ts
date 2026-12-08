@@ -11,7 +11,7 @@ describe('results.md', () => {
     expect(r.earnedOn1000).toBeGreaterThan(0)
     expect(r.from).toMatch(/^\d+ \w+ \d{4}$/)
     expect(r.timeStakes.length).toBeGreaterThanOrEqual(3)
-    expect(r.timeStakes[0].days).toBe(14)
+    expect(r.timeStakes[0].days).toBe(7)
     expect(r.hyperliquidDeepestDipPercent).toBeGreaterThanOrEqual(0)
   })
   it('reads a small sample the same way', () => {

@@ -13,7 +13,7 @@ the deposit holds its dollar value, while Phoenix funding pays the short every h
 against the short, the program moves the deposit into dollars on Phoenix and waits for it to turn back.
 When you want a
 stake in a match, you don't stake money. You stake **time**: "30 days on Argentina". The program pays you
-about 30 days of your deposit's future earnings now, in SOL. You buy the World position with it and attach
+an advance on those 30 days of your deposit's earnings now, in SOL. You buy the World position with it and attach
 it to your stake. If it wins, World pays the winnings straight into your Tidemark vault. If it loses,
 nothing is taken from your deposit: the earnings that come in over the next weeks pay the advance back.
 
@@ -98,7 +98,7 @@ python3 scripts/bettor_sample.py --cached    # the random bettor sample
    Phoenix through Hawkeye, and keeps a total for each day. Anyone can call it, once an hour. Staking
    opens after six readings.
 4. **Stake days.** `stake` takes one number from you, the days, and works out the advance itself: the
-   lower of the vault's trailing 7-day and 3-day funding rate, times a haircut, times the days. It pays the
+   lower of the vault's trailing 7-day and 3-day funding rate, times one half, times the days. It pays the
    advance to you in SOL and shrinks the short by the same SOL, so the short never exceeds what is held.
    The total advanced is capped at a share of the deposit.
 5. **Bet on World.** Buy a YES or NO position on world.xyz and move the tokens into the vault's account.
@@ -174,8 +174,8 @@ the same time.**
 - **Stepping aside keeps the dollar value.** On Phoenix's real code, a full off-and-on round trip with SOL
   moving 30% while the hedge was off cost 0.16% to 0.30% of the deposit
   ([`tests/hedge_off.rs`](programs/tidemark/tests/hedge_off.rs)).
-- **Time-stakes.** On Phoenix SOL, a 30-day stake priced at the period's average rate was $11.81 per
-  $1,000 deposited; funding typically earned it back in 22 days (90th percentile 38, longest 51). ([table](evidence/funding/results.md#time-stakes-on-phoenix-sol))
+- **Time-stakes.** On Phoenix SOL, a 30-day stake priced the way the program prices it typically paid
+  $5.20 per $1,000 deposited; funding typically earned it back in 16 days (90th percentile 27, longest 35). ([table](evidence/funding/results.md#time-stakes-on-phoenix-sol))
 - **Price shocks, on Phoenix's real code.** A hedged 10 SOL deposit (1,500 USD) was pushed through each
   shock below and then fully withdrawn ([`tests/spikes.rs`](programs/tidemark/tests/spikes.rs)):
 

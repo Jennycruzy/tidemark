@@ -44,12 +44,12 @@ Binance has the longest SOL perpetual history, so it shows how the switch rule b
 
 ## Time-stakes on Phoenix SOL
 
-Per $1,000 deposited. *Advance at the average rate*: what the stake pays out now if priced at the period's average funding. *Refill*: for each start day, how many days funding took to earn it back. *Safe advance*: the largest advance that at least 95% of start days refilled within the stake's days.
+Per $1,000 deposited, priced the way the program prices a stake: the lower of the trailing 7-day and 3-day funding rate, times 50%, times the days. One stake is started on every day that has seven days of funding behind it. *Advance*: what the stake pays out now, typical and range. *Refill*: how many days funding took to earn it back.
 
-| Stake | Advance at the average rate | Refill: typical | 90th percentile | Longest | Start days refilled | Safe advance |
-|---|---|---|---|---|---|---|
-| 14 days | $5.51 | 11 days | 20 days | 31 days | 66 of 97 | $1.47 |
-| 30 days | $11.81 | 22 days | 38 days | 51 days | 47 of 97 | $5.19 |
-| 45 days | $17.71 | 35 days | 59 days | 60 days | 37 of 97 | $9.71 |
+| Stake | Advance: typical | Refill: typical | 90th percentile | Longest | Advance: range | Refilled within the stake's days | Days funding was not positive (no stake) |
+|---|---|---|---|---|---|---|---|
+| 7 days | $1.21 | 3 days | 6 days | 11 days | $0.00 to $2.70 | 82 of 86 | 4 |
+| 14 days | $2.43 | 7 days | 12 days | 18 days | $0.00 to $5.41 | 77 of 86 | 4 |
+| 30 days | $5.20 | 16 days | 27 days | 35 days | $0.01 to $11.59 | 70 of 86 | 4 |
 
-Start days near the end of the period had too little data left to refill; they are counted as not refilled rather than dropped. The program itself prices a stake from funding it recorded on chain: the lower of the trailing 7-day and 3-day rate, times a haircut (see docs/program.md).
+A stake whose advance had not been earned back by the end of the data is counted as not refilled in time rather than dropped. The program pays half of what the recorded rate would earn over the stake's days, so funding can halve and still repay the advance; what the deposit earns beyond the advance stays in the vault (see docs/program.md).

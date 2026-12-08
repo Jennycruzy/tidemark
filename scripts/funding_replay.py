@@ -34,7 +34,8 @@ BINANCE_START = "2020-09-14"  # first full day of SOL perpetual funding on Binan
 END = "2026-12-07"
 
 HOURS_PER_YEAR = 8760
-STAKE_DAYS = (14, 30, 45)
+STAKE_DAYS = (7, 14, 30)
+HAIRCUT = 0.5  # the program advances half of what the recorded rate would earn
 # A switch closes or reopens the short and sells or buys back the whole deposit.
 # The program's tests measure 0.16% to 0.30% for a full off-and-on round trip
 # (tests/hedge_off.rs), so each switch is charged half of the upper figure.
@@ -194,31 +195,39 @@ def by_year(rows):
 
 
 def refill(r, days):
-    """For a stake priced at the average rate, how long each start day takes to
-    earn it back, and the advance 95% of start days would have refilled in time."""
-    mean = sum(r) / len(r)
-    advance = mean * 24 * days
-    starts = range(0, len(r), 24)
-    took = []
+    """A stake priced the way the program prices it: on each start day, the lower of
+    the trailing 7-day and 3-day funding rate, times the haircut, times the days.
+    Returns the advances and how long funding took to earn each one back."""
+    advances, took, in_time, refused = [], [], 0, 0
+    starts = [s for s in range(168, len(r), 24)]
     for s in starts:
+        rate = min(sum(r[s - 168:s]) / 168, sum(r[s - 72:s]) / 72)
+        if rate <= 0:
+            refused += 1
+            continue
+        advance = rate * 24 * days * HAIRCUT
+        advances.append(advance)
         c = 0.0
         for i in range(s, len(r)):
             c += r[i]
             if c >= advance:
-                took.append((i - s + 1) / 24)
+                d = (i - s + 1) / 24
+                took.append(d)
+                in_time += d <= days
                 break
     took.sort()
-    windows = sorted(sum(r[s:s + 24 * days]) for s in starts if s + 24 * days <= len(r))
-    safe = windows[int(0.05 * len(windows))] if windows else None
     pct = lambda p: took[min(len(took) - 1, int(p * len(took)))]
     return {
-        "advance": advance,
+        "advance": statistics.median(advances) if advances else None,
+        "low": min(advances) if advances else None,
+        "high": max(advances) if advances else None,
+        "staked": len(advances),
+        "refused": refused,
         "refilled": len(took),
-        "starts": len(starts),
+        "in_time": in_time,
         "median": statistics.median(took) if took else None,
         "p90": pct(0.9) if took else None,
         "worst": took[-1] if took else None,
-        "safe": safe,
     }
 
 
@@ -296,19 +305,21 @@ def main():
         w(f"| {y} | {pct(o['raw'])} | {pct(o['earned'])} | {pct(o['on'] / o['hours'], 0)} | {o['switches']} |")
 
     w("\n## Time-stakes on Phoenix SOL\n")
-    w(f"Per ${DEPOSIT_USD:,.0f} deposited. *Advance at the average rate*: what the stake pays out now if priced "
-      "at the period's average funding. *Refill*: for each start day, how many days funding took to earn it "
-      "back. *Safe advance*: the largest advance that at least 95% of start days refilled within the stake's "
-      "days.\n")
-    w("| Stake | Advance at the average rate | Refill: typical | 90th percentile | Longest | Start days refilled | Safe advance |")
-    w("|---|---|---|---|---|---|---|")
+    w(f"Per ${DEPOSIT_USD:,.0f} deposited, priced the way the program prices a stake: the lower of the trailing "
+      f"7-day and 3-day funding rate, times {HAIRCUT:.0%}, times the days. One stake is started on every day "
+      "that has seven days of funding behind it. *Advance*: what the stake pays out now, typical and range. "
+      "*Refill*: how many days funding took to earn it back.\n")
+    w("| Stake | Advance: typical | Refill: typical | 90th percentile | Longest | Advance: range | Refilled within the stake's days | Days funding was not positive (no stake) |")
+    w("|---|---|---|---|---|---|---|---|")
     for days in STAKE_DAYS:
         f = refill(sol, days)
         w(f"| {days} days | ${DEPOSIT_USD * f['advance']:.2f} | {f['median']:.0f} days | {f['p90']:.0f} days | "
-          f"{f['worst']:.0f} days | {f['refilled']} of {f['starts']} | ${DEPOSIT_USD * f['safe']:.2f} |")
-    w("\nStart days near the end of the period had too little data left to refill; they are counted as not "
-      "refilled rather than dropped. The program itself prices a stake from funding it recorded on chain: "
-      "the lower of the trailing 7-day and 3-day rate, times a haircut (see docs/program.md).\n")
+          f"{f['worst']:.0f} days | ${DEPOSIT_USD * f['low']:.2f} to ${DEPOSIT_USD * f['high']:.2f} | "
+          f"{f['in_time']} of {f['staked']} | {f['refused']} |")
+    w("\nA stake whose advance had not been earned back by the end of the data is counted as not refilled "
+      "in time rather than dropped. The program pays half of what the recorded rate would earn over the "
+      "stake's days, so funding can halve and still repay the advance; what the deposit earns beyond the "
+      "advance stays in the vault (see docs/program.md).\n")
 
     text = "\n".join(out)
     with open(os.path.join(OUT, "results.md"), "w") as f:
