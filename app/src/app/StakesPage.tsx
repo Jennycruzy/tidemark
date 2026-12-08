@@ -4,8 +4,9 @@ import { Link, useLocation } from 'react-router-dom'
 import type { WorldMarket } from '../data'
 import { credit, withdrawWinnings, createToken2022Account, CASH_MINT } from '../tidemark'
 import { useApp } from './context'
-import { cash, date, shortKey, sol, solscanTx, usd } from './format'
+import { cash, date, sol, solscanTx, usd } from './format'
 import { refillProgress, stakeState } from './model'
+import { resultText, stakeMarketText } from './stakeMarket'
 import { useSend } from './send'
 import { ConnectButton, ConnectPrompt, Notice, Result, useAction } from './ui'
 import { keepOwner } from './watch'
@@ -23,6 +24,21 @@ export default function StakesPage() {
     source.getSlot().then(setSlot).catch(() => {})
     source.getMarkets({}).then(setMarkets).catch(() => {})
   }, [source])
+
+  // A stake's market is usually no longer in the list of open markets, so each is looked up by the outcome mint the stake holds.
+  const [byMint, setByMint] = useState<Record<string, WorldMarket | null>>({})
+  useEffect(() => {
+    let live = true
+    for (const { stake } of snapshot?.stakes ?? []) {
+      const mint = stake.mint.toBase58()
+      if (stake.status === 'open' || mint in byMint) continue
+      source.getMarketByMint(mint).then((m) => {
+        // Only a market that is the one the stake is attached to may name it.
+        if (live) setByMint((prev) => ({ ...prev, [mint]: m && m.address === stake.market.toBase58() ? m : null }))
+      })
+    }
+    return () => { live = false }
+  }, [snapshot, source]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const title = watching ? 'Stakes' : 'My stakes'
   if (!snapshot) return (<><h1>{title}</h1><p className="lead">Loading…</p></>)
@@ -58,15 +74,16 @@ export default function StakesPage() {
       <div className="stack">
         {rows.map(({ stake, address, market, signatures }) => {
           const state = stakeState(stake, market, slot)
-          const info = markets.find((m) => m.address === stake.market.toBase58())
-          const side = info ? (info.yesMint === stake.mint.toBase58() ? info.yesLabel : info.noLabel) : null
+          const info = byMint[stake.mint.toBase58()] ?? markets.find((m) => m.address === stake.market.toBase58()) ?? null
+          const text = stakeMarketText(info, market ? { yesMint: market.yesMint.toBase58(), noMint: market.noMint.toBase58() } : null, stake.mint.toBase58(), stake.market.toBase58())
+          const decided = state.kind === 'won' || state.kind === 'ready-to-credit' ? true : state.kind === 'lost' ? false : null
           const progress = state.kind === 'waiting' ? null : refillProgress(stake, vault.readings, vault.earned)
           return (
             <div key={address.toBase58()} className="card stake">
               <header>
                 <div>
-                  <h3>{state.kind === 'waiting' ? 'Not bet yet' : info ? info.title : `Market ${shortKey(stake.market.toBase58())}`}</h3>
-                  <small className="source">{stake.days} days · made {date(stake.created)}{side ? ` · ${watching ? 'picked' : 'you picked'} ${side}` : ''}</small>
+                  <h3>{state.kind === 'waiting' ? 'Not bet yet' : text.title}</h3>
+                  <small className="source">{stake.days} days · made {date(stake.created)}{state.kind !== 'waiting' && text.priceToBeat ? ` · price to beat ${text.priceToBeat}` : ''}</small>
                 </div>
                 <span className={`pill ${state.kind === 'won' || state.kind === 'ready-to-credit' ? 'on' : state.kind === 'lost' ? 'lost' : ''}`}>
                   {state.kind === 'waiting' ? 'Waiting for a position' : state.kind === 'open' ? 'Open' : state.kind === 'ready-to-credit' ? 'Won' : state.kind === 'won' ? 'Won' : 'Lost'}
@@ -74,6 +91,7 @@ export default function StakesPage() {
               </header>
               <ul className="facts">
                 <li><span>Advance</span><b>{usd(stake.advanceQuoteLots)} ({sol(stake.advanceLamports, 4)})</b></li>
+                {state.kind !== 'waiting' && decided !== null && <li><span>Result</span><b>{resultText(text.side, decided)}</b></li>}
                 {state.kind === 'won' && <li><span>Winnings</span><b>{cash(state.winnings)}</b></li>}
                 {state.kind !== 'waiting' && <li><span>Position</span><b>{(Number(stake.amount) / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })} shares</b></li>}
               </ul>

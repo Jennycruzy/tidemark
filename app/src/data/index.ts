@@ -2,7 +2,7 @@ import { createLiveSource } from './live'
 import type { DataSource } from './types'
 
 export * from './types'
-export { payoutIfWins, parseEvents } from './world'
+export { payoutIfWins, parseEvents, parseMarket } from './world'
 
 /** Empty when not configured. The public Solana endpoint refuses browsers, so there is no default in a production build. */
 export const RPC_URL: string = import.meta.env.VITE_RPC_URL || (import.meta.env.DEV ? 'https://api.mainnet-beta.solana.com' : '')

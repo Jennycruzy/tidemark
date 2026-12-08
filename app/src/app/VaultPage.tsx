@@ -242,6 +242,7 @@ export default function VaultPage() {
         limit={limit !== null ? Number(limit) / 1e6 : null}
         hourly={points.map((p) => p.v)}
         held={off}
+        watching={watching}
         empty={value === null ? `The dollar value of ${watching ? 'the' : 'your'} deposit is not available right now, so the gauge waits.` : watching ? 'Nothing is deposited yet.' : 'Nothing is deposited yet. Your first deposit will fill this.'}
       />
       <div className="grid3">

@@ -11,10 +11,10 @@ register(
       "export async function resolve(s, c, next) { try { return await next(s, c) } catch (e) { if (s.startsWith('.') && s.endsWith('.js')) return next(s.slice(0, -3) + '.ts', c); throw e } }",
     ),
 )
-const { events, order, send, eligibility } = await import('../api/_lib/world.ts')
+const { events, market, order, send, eligibility } = await import('../api/_lib/world.ts')
 const { funding } = await import('../api/_lib/funding.ts')
 
-const routes = { '/api/world/events': events, '/api/world/order': order, '/api/world/send': send, '/api/world/eligibility': eligibility, '/api/phoenix/funding': funding }
+const routes = { '/api/world/events': events, '/api/world/market': market, '/api/world/order': order, '/api/world/send': send, '/api/world/eligibility': eligibility, '/api/phoenix/funding': funding }
 const port = Number(process.env.PORT ?? 8787)
 
 createServer(async (req, res) => {

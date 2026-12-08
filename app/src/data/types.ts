@@ -58,5 +58,7 @@ export interface DataSource {
   /** Null when it cannot be told. */
   getEligibility(): Promise<boolean | null>
   getMarkets(query: MarketQuery): Promise<WorldMarket[]>
+  /** The market an outcome mint belongs to, whatever state it is in. Null when it cannot be found. */
+  getMarketByMint(mint: string): Promise<WorldMarket | null>
   getSlot(): Promise<bigint>
 }

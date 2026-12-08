@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isEligible, RESTRICTED } from './countries.ts'
-import { eligibility, events, order, send, type ApiRequest } from './world.ts'
+import { eligibility, events, market, order, send, type ApiRequest } from './world.ts'
 
 const KEY = 'secret-key-value-123'
 let calls: { url: string; init: RequestInit }[] = []
@@ -89,5 +89,23 @@ describe('the key', () => {
     expect(await order(req({}))).toEqual({ status: 404, json: { error: 'route_not_found' } })
     vi.stubGlobal('fetch', async () => { throw new Error('timeout') })
     expect((await events(req({}))).status).toBe(504)
+  })
+})
+
+describe('market by mint', () => {
+  const MINT = '3qAyUJoiZgZYPxLLAXYU4ZKUGcfvBK3DQBgYgDaNqNVF'
+  it('asks World for the market of an outcome mint, with the key, for a visitor anywhere', async () => {
+    const out = await market(req({ url: `/api/world/market?mint=${MINT}&other=1`, headers: { 'x-vercel-ip-country': 'US' } }))
+    expect(out.status).toBe(200)
+    expect(calls).toHaveLength(1)
+    expect(calls[0].url).toBe(`https://api.world.xyz/api/v1/market/by-mint/${MINT}`)
+    expect((calls[0].init.headers as Record<string, string>)['x-api-key']).toBe(KEY)
+  })
+  it('refuses anything that is not an address, and other methods', async () => {
+    for (const bad of ['', 'abc', '../events', `${MINT}/x`, '0OIl'.repeat(10)]) {
+      expect((await market(req({ url: `/api/world/market?mint=${encodeURIComponent(bad)}` }))).status).toBe(400)
+    }
+    expect((await market(req({ method: 'POST', url: `/api/world/market?mint=${MINT}` }))).status).toBe(405)
+    expect(calls).toHaveLength(0)
   })
 })

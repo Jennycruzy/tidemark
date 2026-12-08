@@ -4,7 +4,7 @@ import {
   type Config, type WorldMarketAccount,
 } from '../tidemark'
 import type { DataSource, MarketQuery, StakeRow, VaultSnapshot, WorldMarket } from './types'
-import { listMarkets } from './world'
+import { listMarkets, parseMarket } from './world'
 
 const PHOENIX_API = 'https://perp-api.phoenix.trade'
 
@@ -81,6 +81,14 @@ export function createLiveSource(rpcUrl: string, apiBase: string, connection = n
         if (!res.ok) throw new Error(`The market list is not available (${res.status})`)
         return res.json()
       }, query)
+    },
+    async getMarketByMint(mint: string): Promise<WorldMarket | null> {
+      try {
+        const res = await fetch(`${apiBase}/world/market?mint=${encodeURIComponent(mint)}`)
+        return res.ok ? parseMarket(await res.json()) : null
+      } catch {
+        return null
+      }
     },
     async getSlot() {
       return BigInt(await connection.getSlot())

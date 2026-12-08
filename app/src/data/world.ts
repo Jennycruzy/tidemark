@@ -41,6 +41,17 @@ export function parseEvents(body: unknown): WorldMarket[] {
   return out
 }
 
+/**
+ * Reads World's reply for a single market (looked up by outcome mint). The reply has no series of its own, so the
+ * series is taken from the event ticker, whose first part it is.
+ */
+export function parseMarket(body: unknown): WorldMarket | null {
+  const m = body as Record<string, unknown> | null
+  if (!m || typeof m !== 'object' || !str(m.ticker)) return null
+  const event = str(m.eventTicker)
+  return parseEvents({ events: [{ ticker: event, title: m.title, seriesTicker: event?.split('-')[0], markets: [m] }] })[0] ?? null
+}
+
 /** What a position pays if it wins, in dollars, for `spendUsd` bought at `price` per share that pays one dollar. */
 export function payoutIfWins(spendUsd: number, price: number | null): number | null {
   if (price === null || price <= 0 || price >= 1.0000001) return null

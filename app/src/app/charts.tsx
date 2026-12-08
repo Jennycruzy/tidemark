@@ -1,4 +1,4 @@
-import { date } from './format'
+import { axisTime, usdNumber } from './format'
 import { useEntrance } from '../landing/motion'
 
 export interface ChartPoint {
@@ -30,10 +30,10 @@ export function LineChart({ points, label, height = 220 }: { points: ChartPoint[
       <path className="line" pathLength={1} d={line} fill="none" stroke="var(--heading)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
       <line x1={pad.l} x2={W - pad.r} y1={y(minV)} y2={y(minV)} stroke="var(--line)" />
       <circle className="endpoint" cx={x(last.t)} cy={y(last.v)} r="5" fill="var(--heading)" />
-      <text x={pad.l} y={H - 8}>{date(minT)}</text>
-      <text x={W - pad.r} y={H - 8} textAnchor="end">{date(maxT)}</text>
+      <text x={pad.l} y={H - 8}>{axisTime(minT, maxT - minT)}</text>
+      <text x={W - pad.r} y={H - 8} textAnchor="end">{axisTime(maxT, maxT - minT)}</text>
       <text className="endpoint" x={W - pad.r - 10} y={Math.max(y(last.v) - 12, 12)} textAnchor="end" style={{ fill: 'var(--heading)', fontWeight: 600 }}>
-        ${last.v.toFixed(2)}
+        {usdNumber(last.v)}
       </text>
     </svg>
   )

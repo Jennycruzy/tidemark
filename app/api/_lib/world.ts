@@ -69,6 +69,18 @@ export async function events(req: ApiRequest): Promise<ApiResponse> {
   return relay(`${META_BASE}/api/v1/events?${params}`, { headers: { 'x-api-key': k } })
 }
 
+const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
+
+/** One market, found by either of its outcome mints. Unlike the events list this answers for a market in any state, open, closed or settled. */
+export async function market(req: ApiRequest): Promise<ApiResponse> {
+  if (req.method !== 'GET') return { status: 405, json: { error: 'Use GET.' } }
+  const k = key()
+  if (!k) return noKey
+  const mint = new URL(req.url, 'http://local').searchParams.get('mint') ?? ''
+  if (!MINT.test(mint)) return { status: 400, json: { error: 'Send ?mint=<outcome mint address>.' } }
+  return relay(`${META_BASE}/api/v1/market/by-mint/${mint}`, { headers: { 'x-api-key': k } })
+}
+
 export async function order(req: ApiRequest): Promise<ApiResponse> {
   if (req.method !== 'GET') return { status: 405, json: { error: 'Use GET.' } }
   if (!isEligible(country(req))) return notEligible

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CASH_MINT } from '../tidemark'
 import { createFixtureSource, fixtureConfig } from './fixture'
-import { parseEvents } from './world'
+import { parseEvents, parseMarket } from './world'
 import { payoutIfWins } from './world'
 import { PublicKey } from '@solana/web3.js'
 
@@ -24,6 +24,13 @@ describe('World events', () => {
     expect(out[0].title).toBe('E')
     expect(parseEvents(null)).toEqual([])
     expect(parseEvents({ events: 'x' })).toEqual([])
+  })
+  it('reads a single market looked up by mint, open or settled, and takes its series from the event ticker', () => {
+    const out = parseMarket(market({ ticker: 'WXSOL60M-26DEC081000-60', eventTicker: 'WXSOL60M-26DEC081000', status: 'finalized', result: 'yes', yesAsk: null, noAsk: null }))
+    expect(out).toMatchObject({ ticker: 'WXSOL60M-26DEC081000-60', title: 'Will Arsenal win?', league: 'WXSOL60M', address: 'L', yesMint: 'Y', noMint: 'N', yesPrice: null })
+    expect(parseMarket({ msg: 'Not found', code: 'not_found' })).toBeNull()
+    expect(parseMarket(null)).toBeNull()
+    expect(parseMarket(market({ accounts: {} }))).toBeNull()
   })
   it('works out what a win pays', () => {
     expect(payoutIfWins(1.5, 0.5)).toBe(3)

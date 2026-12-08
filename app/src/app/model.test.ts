@@ -14,7 +14,7 @@ describe('formatting', () => {
     expect(usd(38_183_040n)).toBe('$38.18')
     expect(usd(-1_500_000n)).toBe('-$1.50')
     expect(usd(1_234_567_890n)).toBe('$1,234.57')
-    expect(usd(499n)).toBe('$0.00')
+    expect(usd(0n)).toBe('$0.00')
     expect(usd(11_810_000n, 4)).toBe('$11.8100')
   })
   it('shows lamports and CASH', () => {

@@ -89,6 +89,7 @@ export function createFixtureSource(): DataSource {
     getSolUsd: async () => vaultFile.solUsd,
     getEligibility: async () => !(typeof location !== 'undefined' && location.search.includes('country=blocked')),
     getMarkets: async (q) => (q.q && !market.title.toLowerCase().includes(q.q.toLowerCase()) ? [] : [market]),
+    getMarketByMint: async (mint) => (mint === market.yesMint || mint === market.noMint ? market : null),
     getSlot: async () => 0n,
   }
 }
