@@ -133,3 +133,9 @@ cumulative.forEach(([t, v], i) => {
   if (i % 24 === 23 || i === cumulative.length - 1) daily.push([t, Number(v) / 1e6])
 })
 writeFileSync(new URL('../src/landing/fundingSeries.json', import.meta.url), JSON.stringify({ depositUsd: DEPOSIT_USD, points: daily }) + '\n')
+
+// The last 24 hourly funding payments to a $1,000 deposit, in dollars, for the landing page's hourly dots.
+writeFileSync(
+  new URL('../src/landing/hourly.json', import.meta.url),
+  JSON.stringify({ depositUsd: DEPOSIT_USD, hours: series.slice(-24).map(([t, rate]) => [t, Math.round(rate * DEPOSIT_USD * 1e6) / 1e6]) }) + '\n',
+)
