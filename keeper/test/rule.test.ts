@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { decodeConfig, decodeVault, type DayRecord } from "../src/layout.ts";
-import { lookback, switchDecision } from "../src/rule.ts";
+import { lookback, shortfallLots, switchDecision } from "../src/rule.ts";
 
 const dir = (p: string) => new URL(`./fixtures/${p}`, import.meta.url);
 const hex = (s: string) => Uint8Array.from(Buffer.from(s, "hex"));
@@ -33,4 +33,15 @@ describe("switch decisions on vault accounts captured from the program's tests",
       expect({ action: d.action, reason: d.reason }).toEqual(fx.expect);
     });
   }
+});
+
+describe("the short being smaller than the SOL", () => {
+  const base = { hedge: 1, solLamports: 998_000_000n, readings: [{ timestamp: 1, baseLots: -97, quoteLots: 0n, funding: 0n, marketFunding: 0n, marketUpdated: 1 }] } as never;
+  it("counts whole lots from the newest reading", () => expect(shortfallLots(base, 10_000_000n)).toBe(2));
+  it("is zero when the short is as large as the SOL", () => expect(shortfallLots({ ...(base as object), solLamports: 970_000_000n } as never, 10_000_000n)).toBe(0));
+  it("is zero when the short is larger", () => expect(shortfallLots({ ...(base as object), solLamports: 500_000_000n } as never, 10_000_000n)).toBe(0));
+  it("is zero with the hedge off or no reading", () => {
+    expect(shortfallLots({ ...(base as object), hedge: 2 } as never, 10_000_000n)).toBe(0);
+    expect(shortfallLots({ ...(base as object), readings: [] } as never, 10_000_000n)).toBe(0);
+  });
 });

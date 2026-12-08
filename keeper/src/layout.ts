@@ -117,6 +117,8 @@ export interface Config {
   paused: boolean;
   venues: PublicKey[];
   quoteMint: PublicKey;
+  /** Lamports in one hedge lot. */
+  lotsLamports: bigint;
   /** Phoenix accounts in the order every Phoenix-facing instruction takes them after its own. */
   phoenix: { logAuthority: PublicKey; globalConfig: PublicKey; perpAssetMap: PublicKey; orderbook: PublicKey; spline: PublicKey; withdrawQueue: PublicKey; globalVault: PublicKey; nativeSolAuthority: PublicKey; index: PublicKey[]; buffer: PublicKey[] };
 }
@@ -135,6 +137,7 @@ export function decodeConfig(b: Uint8Array): Config {
     paused: b[config.PAUSED] !== 0,
     venues: list(config.VENUES, nVenues),
     quoteMint: key(b, config.QUOTE_MINT),
+    lotsLamports: v.getBigUint64(config.LOTS_LAMPORTS, true),
     phoenix: {
       logAuthority: key(b, config.LOG_AUTHORITY), globalConfig: key(b, config.GLOBAL_CONFIG), perpAssetMap: key(b, config.PERP_ASSET_MAP),
       orderbook: key(b, config.ORDERBOOK), spline: key(b, config.SPLINE), withdrawQueue: key(b, config.WITHDRAW_QUEUE),

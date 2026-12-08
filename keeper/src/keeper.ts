@@ -6,13 +6,13 @@ import {
   ComputeBudgetProgram, Keypair, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction, type AddressLookupTableAccount,
 } from "@solana/web3.js";
 import { BENIGN, NOT_YET, customCode } from "./errors.ts";
-import { creditIx, observeIx, rebalanceIx, stakeAddress, switchIx, addresses } from "./instructions.ts";
+import { creditIx, observeIx, hedgeIx, rebalanceIx, stakeAddress, switchIx, addresses } from "./instructions.ts";
 import {
   HEDGE_OFF, HEDGE_ON, OBSERVE_INTERVAL, decodeConfig, decodeStake, decodeVault, marketDeterminedAt, stake as stakeLayout, vault as vaultLayout,
   type Config, type VaultState,
 } from "./layout.ts";
 import { buildRoute, type BuiltRoute } from "./route.ts";
-import { switchDecision } from "./rule.ts";
+import { shortfallLots, switchDecision } from "./rule.ts";
 
 export interface Simulation {
   err: unknown | null;
@@ -190,6 +190,9 @@ export class Keeper {
     } else {
       this.o.log.info(`${id}: no switch (${d.reason})`);
     }
+
+    const under = shortfallLots(v, cfg.lotsLamports);
+    if (under >= 1) out.push(await this.submit(`${id} hedge (the short is ${under} lot(s) smaller than the SOL)`, [hedgeIx(ctx)]));
 
     for (let n = 0; n < v.stakeCount; n++) {
       const sk = stakeAddress(this.o.programId, state, n);

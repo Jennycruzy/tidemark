@@ -299,6 +299,36 @@ async function hour(label: string, premium = PREMIUM) {
     await oracle("5", premium);
   return must(await fork.send("5", label, [observeIx(ctx)], [keys.payer], { tables: table ? [table] : [] }));
 }
+/**
+ * Sends a transaction that carries a live Jupiter route: builds the route, sends, and when the fork's cloned pool refuses
+ * (the clone of a pool is older than the quote), asks for a new quote and tries again, up to twelve times. Every attempt is a row.
+ */
+async function routedSend(step: string, what: string, direction: "sell" | "buy", amount: bigint, make: (route: Awaited<ReturnType<typeof buildRoute>>) => TransactionInstruction[], signer: Keypair, payer: PublicKey, extraTables: string[] = []) {
+  let last;
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    const built = await buildRoute({ direction, amount, vault: authority.toBase58(), payer: payer.toBase58(), pinned: app.venues.map((k) => k.toBase58()), slippageBps: Number(process.env.FORK_SLIP ?? 300) });
+    if (!SCEN) await catchUp(step, Number((built.quote as any).contextSlot ?? 0));
+    // Pools are copies taken when first used; copy them again now so they are as fresh as the quote. The vault's own accounts are left alone.
+    const own = new Set([authority, associated(authority, new PublicKey(WSOL_MINT)), associated(authority, new PublicKey(USDC_MINT)), associated(authority, new PublicKey(cfg.quoteMint)), ...[WSOL_MINT, USDC_MINT, PHOENIX_USD_MINT]].map((k) => k.toString()));
+    const distinct = [...new Set(built.accounts.map((a) => a.pubkey))];
+    const infos = await fork.conn.getMultipleAccountsInfo(distinct.map((k) => new PublicKey(k)));
+    const refresh = distinct.filter((k, i) => !own.has(k) && !infos[i]?.executable && k !== SYSTEM_PROGRAM && k !== TOKEN_PROGRAM);
+    if (!SCEN || attempt > 1) for (const k of refresh) await fork.rpc("surfnet_resetAccount", [k, { includeOwnedAccounts: false }]);
+    if (!SCEN || attempt > 1) cheats.push({ step, method: "surfnet_resetAccount", target: `${refresh.length} route accounts`, what: "pool accounts re-copied from mainnet just before the route is sent, so they are as fresh as the quote (no value is written)" });
+    const tables: AddressLookupTableAccount[] = [];
+    for (const a of [...extraTables, ...built.lookupTables]) { const t = (await fork.conn.getAddressLookupTable(new PublicKey(a))).value; if (t) tables.push(t); }
+    last = await fork.send(step, `${what}, attempt ${attempt} (${built.accounts.length} route accounts)`, make(built), [signer], { payer: signer, tables });
+    if (last.ok) return { ...last, attempts: attempt, built };
+    console.log(`  attempt ${attempt} failed: ${last.row.outcome}`);
+    console.log(last.logs.filter((l) => l.startsWith("Program log")).slice(-2).map((l) => `    ${l.slice(0, 220)}`).join("\n"));
+  }
+  throw new Error(`step failed after 12 routes: ${last!.row.outcome}`);
+}
+const { asRoute, toIx } = await import("../../app/src/app/routes");
+const SCEN = process.env.FORK_SCENARIO ?? "";
+if (SCEN) {
+  await handReadings(24);
+} else {
 let quote;
 let hours = 0;
 for (; hours < 80; hours++) {
@@ -316,32 +346,6 @@ await oracle("5", PREMIUM);
 const before = BigInt((await fork.conn.getBalance(owner)));
 const av = appView((await fork.account(stateKey))!);
 
-/**
- * Sends a transaction that carries a live Jupiter route: builds the route, sends, and when the fork's cloned pool refuses
- * (the clone of a pool is older than the quote), asks for a new quote and tries again, up to twelve times. Every attempt is a row.
- */
-async function routedSend(step: string, what: string, direction: "sell" | "buy", amount: bigint, make: (route: Awaited<ReturnType<typeof buildRoute>>) => TransactionInstruction[], signer: Keypair, payer: PublicKey, extraTables: string[] = []) {
-  let last;
-  for (let attempt = 1; attempt <= 12; attempt++) {
-    const built = await buildRoute({ direction, amount, vault: authority.toBase58(), payer: payer.toBase58(), pinned: app.venues.map((k) => k.toBase58()), slippageBps: Number(process.env.FORK_SLIP ?? 300) });
-    await catchUp(step, Number((built.quote as any).contextSlot ?? 0));
-    // Pools are copies taken when first used; copy them again now so they are as fresh as the quote. The vault's own accounts are left alone.
-    const own = new Set([authority, associated(authority, new PublicKey(WSOL_MINT)), associated(authority, new PublicKey(USDC_MINT)), associated(authority, new PublicKey(cfg.quoteMint)), ...[WSOL_MINT, USDC_MINT, PHOENIX_USD_MINT]].map((k) => k.toString()));
-    const distinct = [...new Set(built.accounts.map((a) => a.pubkey))];
-    const infos = await fork.conn.getMultipleAccountsInfo(distinct.map((k) => new PublicKey(k)));
-    const refresh = distinct.filter((k, i) => !own.has(k) && !infos[i]?.executable && k !== SYSTEM_PROGRAM && k !== TOKEN_PROGRAM);
-    for (const k of refresh) await fork.rpc("surfnet_resetAccount", [k, { includeOwnedAccounts: false }]);
-    cheats.push({ step, method: "surfnet_resetAccount", target: `${refresh.length} route accounts`, what: "pool accounts re-copied from mainnet just before the route is sent, so they are as fresh as the quote (no value is written)" });
-    const tables: AddressLookupTableAccount[] = [];
-    for (const a of [...extraTables, ...built.lookupTables]) { const t = (await fork.conn.getAddressLookupTable(new PublicKey(a))).value; if (t) tables.push(t); }
-    last = await fork.send(step, `${what}, attempt ${attempt} (${built.accounts.length} route accounts)`, make(built), [signer], { payer: signer, tables });
-    if (last.ok) return { ...last, attempts: attempt, built };
-    console.log(`  attempt ${attempt} failed: ${last.row.outcome}`);
-    console.log(last.logs.filter((l) => l.startsWith("Program log")).slice(-2).map((l) => `    ${l.slice(0, 220)}`).join("\n"));
-  }
-  throw new Error(`step failed after 12 routes: ${last!.row.outcome}`);
-}
-const { asRoute, toIx } = await import("../../app/src/app/routes");
 // The app plans a debt route with planWithDebtRoute; it reads its lookup table from a build-time variable, which a script cannot set
 // after start, so the script does the same steps with the app's own helpers: ask the program (plain), size the sale, build the route, add our table.
 const plainStake = await fork.conn.simulateTransaction(new VersionedTransaction(new TransactionMessage({ payerKey: owner, recentBlockhash: (await fork.conn.getLatestBlockhash()).blockhash, instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }), stakeIx(owner, app, 0, 7)] }).compileToV0Message([])), { sigVerify: false, replaceRecentBlockhash: true });
@@ -362,6 +366,7 @@ const stakeRec = decodeStake((await fork.account(stakeAddress(stateKey, 0)))!);
 const mismatch = stakeRec.advanceLamports === BigInt(quote.advanceLamports) ? "equal" : `different by ${stakeRec.advanceLamports - BigInt(quote.advanceLamports)}`;
 console.log(`  stake record: advance ${stakeRec.advanceLamports} lamports (${stakeRec.advanceQuoteLots} quote lots); the app's quote ${quote.advanceLamports} lamports (${quote.advanceQuote} quote lots): ${mismatch}`);
 note("5", `the stake paid ${stakeRec.advanceLamports} lamports from the vault to the owner; the app's quote before sending was ${quote.advanceLamports} (${mismatch})`);
+}
 if (until < 6) { await fork.rpc("surfnet_resumeClock").catch(() => {}); writeResults(); process.exit(0); }
 
 // ---- 6. switch off and on with live Jupiter routes -----------------------------
@@ -424,6 +429,124 @@ async function writeDays(step: string, firstDay: number, count: number, earned: 
 const stopArmed = async () => ((await fork.account(conditionalOrders(trader)))![96 + 112 + 81] & 1) !== 0;
 const vaultState = async () => decodeVault((await fork.account(stateKey))!);
 
+const { withdraw: withdrawIx } = await import("../../app/src/tidemark/ix/withdraw");
+const ownerQuote = createQuoteAccount(owner, owner, app.quoteMint, app.quoteTokenProgram);
+const redeemIxs = redeemToUsdc;
+const U64_MAX = 0xffffffffffffffffn;
+
+/** Sends a withdraw as the app would: plain first, and with a debt route when the program asks for one (error 6014). */
+async function withdrawStep(step: string, what: string, lamports: bigint) {
+  const before = { owner: BigInt(await fork.conn.getBalance(owner)), sol: nativeSol((await fork.account(trader))!) };
+  const plain = [ownerQuote, withdrawIx(owner, app, lamports)];
+  const sim = await fork.conn.simulateTransaction(new VersionedTransaction(new TransactionMessage({ payerKey: owner, recentBlockhash: (await fork.conn.getLatestBlockhash()).blockhash, instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }), ...plain] }).compileToV0Message([table!])), { sigVerify: false, replaceRecentBlockhash: true });
+  let result;
+  if (!sim.value.err) {
+    result = must(await fork.send(step, what, plain, [keys.owner], { payer: keys.owner, tables: [table!] }));
+  } else {
+    const m = await view("margin");
+    const a = await view("asset");
+    // the whole loss, realised or not, is a safe size: a route that sells a little more than the debt only leaves a little more dollars behind
+    const loss = BigInt(Math.max(0, -Number(m.readBigInt64LE(16)))) + BigInt(Math.max(0, -Number(a.readBigInt64LE(64))));
+    const sell = debtSaleLamports(loss, priceTicks(spot, app), app.tickSize, app.lotsLamports, app.toleranceBps);
+    console.log(`  plain withdraw refused (${JSON.stringify(sim.value.err)}); loss to clear ${loss} quote lots, route sells ${sell} lamports`);
+    if (!sell) throw new Error("cannot size the debt sale");
+    result = await routedSend(step, `${what} (with a debt route)`, "sell", sell, (route) => [ownerQuote, ...route.setup.map(toIx), withdrawIx(owner, app, lamports, asRoute(route))], keys.owner, owner, [table!.key.toBase58()]);
+  }
+  const after = { owner: BigInt(await fork.conn.getBalance(owner)), sol: nativeSol((await fork.account(trader))!) };
+  console.log(`  ${what}: vault SOL ${Number(before.sol) / 1e9} -> ${Number(after.sol) / 1e9}; owner wallet ${Number(after.owner - before.owner) / 1e9} SOL (fees and any account rent included)`);
+  note(step, `${what}: vault SOL ${before.sol} -> ${after.sol} lamports; owner wallet changed by ${after.owner - before.owner} lamports including fees`);
+  return { before, after, result };
+}
+
+/** Writes hourly readings into the vault state, standing in for the hours that would otherwise have to pass. */
+async function handReadings(n: number) {
+  const data = Buffer.from((await fork.account(stateKey))!);
+  const now = (await fork.clock()).unix;
+  const quoteLots = 0n;
+  for (let i = 0; i < n; i++) {
+    const at = V.RING + i * 40;
+    const t = now - (n - i) * 3600 - 10;
+    data.writeUInt32LE(t, at);
+    data.writeInt32LE(-100 * DEPOSIT_SOL, at + 4);
+    data.writeBigInt64LE(quoteLots, at + 8);
+    data.writeBigInt64LE(BigInt(i * 700 * DEPOSIT_SOL), at + 16);
+    data.writeBigInt64LE(BigInt(i * 700), at + 24);
+    data.writeUInt32LE(t, at + 32);
+  }
+  data.writeUInt16LE(n, V.RING_LEN);
+  data.writeUInt16LE(n, V.RING_HEAD);
+  data.writeBigInt64LE(BigInt(now - 3601), V.LAST_OBSERVED);
+  await fork.setAccount("5", stateKey, `${n} hourly readings written into the vault state (timestamps one hour apart ending an hour ago, short ${100 * DEPOSIT_SOL} lots, funding +${700 * DEPOSIT_SOL} quote lots an hour, market index fresh) and the last-observed time set to an hour ago, because a scenario cannot wait ${n} hours`, { data });
+}
+/** One keeper cycle against the fork, as the service runs it: its own process, its own key, one pass. */
+async function keeperCycle(step: string, dry: boolean): Promise<string> {
+  const { spawnSync } = await import("node:child_process");
+  const { dirname } = await import("node:path");
+  const keyFile = `${dirname(process.env.FORK_STATE!)}/keeper-key.json`;
+  writeFileSync(keyFile, JSON.stringify(Array.from(keys.payer.secretKey)), { mode: 0o600 });
+  const r = spawnSync("node", ["--experimental-strip-types", "--no-warnings", "src/main.ts", "--once"], {
+    cwd: new URL("../", import.meta.url).pathname,
+    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", TIDEMARK_RPC_URL: process.env.FORK_URL!, TIDEMARK_KEYPAIR_PATH: keyFile, TIDEMARK_PROGRAM_ID: PROGRAM.toBase58(), TIDEMARK_LOOKUP_TABLE: table!.key.toBase58(), TIDEMARK_DRY_RUN: dry ? "1" : "0" },
+    encoding: "utf8",
+    timeout: 240_000,
+  });
+  const out = `${r.stdout}${r.stderr}`.trim();
+  console.log(out.split("\n").map((l) => `  [${dry ? "dry" : "live"}] ${l}`).join("\n"));
+  keeperOutput.push(`${step}, ${dry ? "dry-run" : "live"} cycle:`, "```", out, "```");
+  if (!dry) for (const m of out.matchAll(/(\S+ (?:observe|switch \w+|hedge|rebalance|credit stake \d+)\S*?)[^\n]*?: sent ([1-9A-HJ-NP-Za-km-z]{60,90})/g)) await fork.record(step, `keeper live cycle: ${m[1].split(" ").slice(1).join(" ")}`, m[2]);
+  return out;
+}
+
+if (SCEN === "b" || SCEN === "c" || SCEN === "d") {
+  heading(0, `scenario ${SCEN}: a fresh fork, one pass, vault state written by hand where time would have to pass`);
+  try {
+    spot = await jupSpot();
+    await oracle(SCEN, PREMIUM);
+    const e0 = await snap("start (hedge on, hourly readings written by hand)");
+    if (SCEN === "b") {
+      const w1 = await withdrawStep("b", "partial withdraw of 0.3 SOL, hedge on", 300_000_000n);
+      const s1 = await snap("after the partial withdraw");
+      note("b", `partial withdraw: vault SOL ${e0.sol} -> ${s1.sol} lamports; short ${e0.base} -> ${s1.base} lots (SOL is ${s1.sol / BigInt(app.lotsLamports)} lots)`);
+      const w2 = await withdrawStep("b", "full withdraw, hedge on", U64_MAX);
+      const s2 = await snap("after the full withdraw");
+      note("b", `full withdraw: vault SOL ${s2.sol}, short ${s2.base} lots, dollars left in Phoenix ${Number(s2.quote) / 1e6}`);
+      void w1; void w2;
+    } else if (SCEN === "c") {
+      today = Math.floor((await fork.clock()).unix / 86400);
+      await writeDays("c", today - 7, 7, -1000n, -1000n, `seven complete days written as earning -1000 quote lots a day, so the rule says "turn off"`);
+      await routedSend("c", "switch off (live Jupiter route)", "sell", e0.sol, (route) => [...route.setup.map(toIx), switchIx(ctx, route.bytes, route.accounts)], keys.payer, keys.payer.publicKey, [table!.key.toBase58()]);
+      const e1 = await snap("after switch off");
+      await withdrawStep("c", "full withdraw, hedge off (paid in Phoenix dollars)", U64_MAX);
+      const phusdAta = associated(owner, new PublicKey(cfg.quoteMint));
+      const phusd = BigInt((await fork.conn.getTokenAccountBalance(phusdAta, "confirmed")).value.amount);
+      const usdcAta = associated(owner, new PublicKey(USDC_MINT));
+      const u0 = BigInt((await fork.conn.getTokenAccountBalance(usdcAta, "confirmed").catch(() => ({ value: { amount: "0" } }))).value.amount);
+      must(await fork.send("c", "redeem Phoenix dollars for USDC through Ember (the app's redeem instructions)", redeemToUsdc(owner.toBase58()).map(toIx), [keys.owner], { payer: keys.owner }));
+      const u1 = BigInt((await fork.conn.getTokenAccountBalance(usdcAta, "confirmed")).value.amount);
+      const left = BigInt((await fork.conn.getTokenAccountBalance(phusdAta, "confirmed")).value.amount);
+      console.log(`  vault held $${Number(e1.quote) / 1e6}; owner got ${phusd} Phoenix dollar units, then ${u1 - u0} USDC units (Phoenix dollars left ${left})`);
+      note("c", `the vault held ${e1.quote} quote lots; the withdraw paid ${phusd} Phoenix dollar base units to the owner; the redemption paid ${u1 - u0} USDC base units into the owner's wallet; Phoenix dollars left ${left}`);
+    } else {
+      const d1 = await keeperCycle("d1 healthy vault", true);
+      void d1;
+      await keeperCycle("d1 healthy vault", false);
+      note("d", `d1: vault healthy, observe due; see the keeper output`);
+      today = Math.floor((await fork.clock()).unix / 86400);
+      await writeDays("d", today - 7, 7, -1000n, -1000n, `seven complete days written as earning -1000 quote lots a day, so the rule says "turn off"`);
+      await oracle("d", PREMIUM);
+      await keeperCycle("d2 vault whose rule says switch", true);
+      await keeperCycle("d2 vault whose rule says switch", false);
+      const after = await snap("after the keeper's live cycle");
+      note("d", `d2: after the live cycle the vault holds ${after.sol} lamports of SOL and a short of ${after.base} lots; hedge flag ${(await vaultState()).hedge}`);
+    }
+  } catch (e) {
+    await failStep(SCEN, e);
+  }
+  await fork.rpc("surfnet_resumeClock").catch(() => {});
+  writeResults();
+  process.exit(0);
+}
+
 let today = 0;
 try {
 spot = await jupSpot();
@@ -441,10 +564,18 @@ if (eqOff.sol !== 0n || eqOff.base !== 0n) throw new Error("switch off left SOL 
 note("6", `switch off: sold ${offAmount} lamports; the vault now holds $${(Number(eqOff.quote) / 1e6).toFixed(6)} in Phoenix dollars; no SOL, no short (${off.attempts} route attempt(s))`);
 
 // dwell: seven days, then thirty complete days of market funding that was not negative
+if (SCEN) {
+  const d = Buffer.from((await fork.account(stateKey))!);
+  d.writeBigInt64LE(0n, V.LAST_SWITCH);
+  await fork.setAccount("6", stateKey, "the vault's last-switch time (8 bytes at offset 128) set back to 0, so the seven-day wait after a switch is already over; no time is moved", { data: d });
+  spot = await jupSpot();
+  await oracle("6", PREMIUM);
+} else {
 await fork.advance(7 * 86400 + 3600);
 spot = await jupSpot();
 await oracle("6", PREMIUM);
 must(await fork.send("6", "observe after seven days (keeper)", [observeIx(ctx)], [keys.payer], { tables: [table!] }));
+}
 today = Math.floor((await fork.clock()).unix / 86400);
 await writeDays("6", today - 30, 30, 0n, 1000n, `thirty complete days before today (day numbers ${today - 30} to ${today - 1}) written with market funding +1000 quote lots a day and not stale, so the rule says "turn on" (observe flags days it did not see as incomplete, so these are written after it)`);
 spot = await jupSpot();
@@ -508,34 +639,6 @@ try {
 
 heading(7, "withdraw: partial and full with the hedge on, a debt route, and full with the hedge off and PhUsd redeemed to USDC");
 try {
-const { withdraw: withdrawIx } = await import("../../app/src/tidemark/ix/withdraw");
-const ownerQuote = createQuoteAccount(owner, owner, app.quoteMint, app.quoteTokenProgram);
-const redeemIxs = redeemToUsdc;
-const U64_MAX = 0xffffffffffffffffn;
-
-/** Sends a withdraw as the app would: plain first, and with a debt route when the program asks for one (error 6014). */
-async function withdrawStep(step: string, what: string, lamports: bigint) {
-  const before = { owner: BigInt(await fork.conn.getBalance(owner)), sol: nativeSol((await fork.account(trader))!) };
-  const plain = [ownerQuote, withdrawIx(owner, app, lamports)];
-  const sim = await fork.conn.simulateTransaction(new VersionedTransaction(new TransactionMessage({ payerKey: owner, recentBlockhash: (await fork.conn.getLatestBlockhash()).blockhash, instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }), ...plain] }).compileToV0Message([table!])), { sigVerify: false, replaceRecentBlockhash: true });
-  let result;
-  if (!sim.value.err) {
-    result = must(await fork.send(step, what, plain, [keys.owner], { payer: keys.owner, tables: [table!] }));
-  } else {
-    const m = await view("margin");
-    const a = await view("asset");
-    // the whole loss, realised or not, is a safe size: a route that sells a little more than the debt only leaves a little more dollars behind
-    const loss = BigInt(Math.max(0, -Number(m.readBigInt64LE(16)))) + BigInt(Math.max(0, -Number(a.readBigInt64LE(64))));
-    const sell = debtSaleLamports(loss, priceTicks(spot, app), app.tickSize, app.lotsLamports, app.toleranceBps);
-    console.log(`  plain withdraw refused (${JSON.stringify(sim.value.err)}); loss to clear ${loss} quote lots, route sells ${sell} lamports`);
-    if (!sell) throw new Error("cannot size the debt sale");
-    result = await routedSend(step, `${what} (with a debt route)`, "sell", sell, (route) => [ownerQuote, ...route.setup.map(toIx), withdrawIx(owner, app, lamports, asRoute(route))], keys.owner, owner, [table!.key.toBase58()]);
-  }
-  const after = { owner: BigInt(await fork.conn.getBalance(owner)), sol: nativeSol((await fork.account(trader))!) };
-  console.log(`  ${what}: vault SOL ${Number(before.sol) / 1e9} -> ${Number(after.sol) / 1e9}; owner wallet ${Number(after.owner - before.owner) / 1e9} SOL (fees and any account rent included)`);
-  note(step, `${what}: vault SOL ${before.sol} -> ${after.sol} lamports; owner wallet changed by ${after.owner - before.owner} lamports including fees`);
-  return { before, after, result };
-}
 const shortLots = async () => (await view("asset")).readBigInt64LE(24);
 
 // 7a. partial withdraw, hedge on
@@ -694,12 +797,15 @@ const TITLES: Record<string, string> = {
   "7": "Withdraw paths",
   "8": "The keeper service",
   "9": "A real World market: attach, credit, withdraw_winnings",
+  b: "Scenario b: partial and full withdraw with the hedge on",
+  c: "Scenario c: switch off, full withdraw, PhUsd redeemed to USDC",
+  d: "Scenario d: the keeper service on a healthy vault and on a vault whose rule says switch",
 };
-  const out = new URL("../../evidence/fork/results.md", import.meta.url);
+  const out = new URL(`../../evidence/fork/${process.env.FORK_OUT ?? "results.md"}`, import.meta.url);
   mkdirSync(new URL("./", out), { recursive: true });
   const cell = (t: string) => t.split("|").join("/");
   const o: string[] = [];
-  o.push("# Rehearsal on a fork of mainnet state", "");
+  o.push(SCEN ? `# Rehearsal on a fork of mainnet state, scenario ${SCEN} (${DEPOSIT_SOL} SOL)` : "# Rehearsal on a fork of mainnet state", "");
   if (stopped) o.push(`**${stopped}**`, "");
   o.push(
     `Run against a Surfpool fork of Solana mainnet (${DEPOSIT_SOL} SOL deposit, Phoenix perp premium ${PREMIUM}). The program under test is the build of the current main, written to the fork with surfnet_writeProgram at its mainnet address.`,

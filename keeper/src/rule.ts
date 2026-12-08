@@ -62,3 +62,15 @@ export function switchDecision(v: VaultState, cfg: Pick<Config, "minReadings" | 
   if (v.lastSwitch !== 0n && BigInt(now) < v.lastSwitch + BigInt(DWELL_SECS)) return { action: "wait", reason: "dwell" };
   return turnOff ? { action: "off", reason: "turn off" } : { action: "on", reason: "turn on" };
 }
+
+/**
+ * Lots by which the short is smaller than the SOL, from the newest reading. A stake that clears a debt closes a lot or two
+ * more than the SOL it sells strictly needs (a rounding margin), and `hedge` sells them again; so does any drift.
+ * Zero when the hedge is off, there is no reading, or the short is not smaller by a whole lot.
+ */
+export function shortfallLots(v: VaultState, lotsLamports: bigint): number {
+  if (v.hedge !== HEDGE_ON || v.readings.length === 0 || lotsLamports <= 0n) return 0;
+  const lots = Number(v.solLamports / lotsLamports);
+  const short = Math.max(0, -v.readings[v.readings.length - 1].baseLots);
+  return Math.max(0, lots - short);
+}

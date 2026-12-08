@@ -24,7 +24,7 @@ const payer = Keypair.generate().publicKey;
 const a = addresses(programId, owner);
 const trader = PublicKey.findProgramAddressSync([Buffer.from("trader"), a.authority.toBytes(), Buffer.from([0, 0])], new PublicKey(PHOENIX_PROGRAM))[0];
 const cfg: Config = {
-  tolerance: 50, minReadings: 24, maxFundingAgeSecs: 7200, paused: false, venues: MAINNET_VENUES, quoteMint: pins.quoteMint,
+  tolerance: 50, minReadings: 24, maxFundingAgeSecs: 7200, paused: false, venues: MAINNET_VENUES, quoteMint: pins.quoteMint, lotsLamports: 10_000_000n,
   phoenix: { logAuthority: pins.logAuthority, globalConfig: pins.globalConfig, perpAssetMap: pins.perpAssetMap, orderbook: pins.orderbook, spline: pins.spline, withdrawQueue: pins.withdrawQueue, globalVault: pins.globalVault, nativeSolAuthority: pins.nativeSolAuthority, index: pins.index, buffer: pins.buffer },
 };
 const ctx = { programId, owner, cfg, trader };

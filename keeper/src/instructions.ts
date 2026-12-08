@@ -9,7 +9,7 @@ export const HAWKEYE_PROGRAM = "RiSeVw3ZjNfsaXPRb4mgaqYaEEt41pNNJoDvVh7pgQj";
 export const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 export const CASH_MINT = "CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH";
 
-export const TAG = { observe: 4, switch: 7, credit: 10, rebalance: 12 } as const;
+export const TAG = { hedge: 3, observe: 4, switch: 7, credit: 10, rebalance: 12 } as const;
 
 const enc = new TextEncoder();
 const pda = (seeds: (Uint8Array | PublicKey)[], program: PublicKey) =>
@@ -78,6 +78,12 @@ export function switchIx(c: Ctx, routeBytes: Uint8Array, routeAccounts: Meta[]):
     ...routeAccounts.map((m) => (m.isWritable ? w(m.pubkey) : r(m.pubkey))),
   ];
   return new TransactionInstruction({ programId: c.programId, keys, data: Buffer.concat([Buffer.from([TAG.switch]), routeBytes]) });
+}
+
+/** hedge: anyone may send it; it brings the short to the SOL the vault holds, in whole lots. */
+export function hedgeIx(c: Ctx): TransactionInstruction {
+  const { base } = head(c);
+  return new TransactionInstruction({ programId: c.programId, keys: [...base, ...phoenixBlock(c.cfg, c.trader), w(conditionalOrders(c.trader))], data: Buffer.from([TAG.hedge]) });
 }
 
 export function rebalanceIx(c: Ctx, routeBytes?: Uint8Array, routeAccounts: Meta[] = []): TransactionInstruction {
