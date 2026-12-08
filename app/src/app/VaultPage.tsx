@@ -9,10 +9,11 @@ import { VAULT_AT } from '../tidemark/state/vault'
 import { LineChart } from './charts'
 import VaultTide from './VaultTide'
 import { useApp } from './context'
-import { date, sol, usd, usdNumber } from './format'
+import { count, date, sol, usd, usdNumber } from './format'
 import { depositValue, lookbackRate, reserveGap, weekRate } from './model'
 import { planSwitch, planWithDebtRoute, redeemInstructions, simulate, type Plan } from './routes'
 import { PlainError } from './errors'
+import { readMargin, repairVisible } from './health'
 import { SWITCH_LOOKBACK_DAYS } from '../rules'
 import { useSend } from './send'
 import { Notice, Result, useAction } from './ui'
@@ -155,7 +156,8 @@ export default function VaultPage() {
     let live = true
     ;(async () => {
       const r = await simulate(connection, publicKey, [rebalance(owner, config)], [])
-      if (live) setNeedsRepair(r.ok || r.code === 6014)
+      const margin = r.ok || r.code === 6014 ? await readMargin(connection, publicKey, phoenixTrader(vaultAuthority(owner)), config) : null
+      if (live) setNeedsRepair(repairVisible(margin, config.minHealthBps))
       if (vault0.hedge === 'never') {
         if (live) setSw({ status: 'blocked', reason: 'The hedge has not started yet.' })
         return
@@ -180,6 +182,7 @@ export default function VaultPage() {
   const month = lookbackRate(vault, now, SWITCH_LOOKBACK_DAYS)
   const off = vault.hedge === 'off'
   const gap = reserveGap(vault)
+  const hasReserve = config.reserveBps > 0
   const lastQuote = vault.readings[vault.readings.length - 1]?.quoteLots ?? 0n
   const dollars = lastQuote > 0n ? lastQuote : 0n
 
@@ -278,21 +281,25 @@ export default function VaultPage() {
         <div className="card">
           <h3 style={{ fontSize: 28, marginBottom: 14 }}>Earnings by the hour</h3>
           <LineChart points={points} label="Funding earned so far by your vault, in dollars" />
-          <p className="source">{vault.readings.length} hourly readings recorded by your vault, from {date(vault.readings[0]?.timestamp ?? now)}.</p>
+          <p className="source">{count(vault.readings.length, 'hourly reading')} recorded by your vault, from {date(vault.readings[0]?.timestamp ?? now)}.</p>
         </div>
         <div className="card">
-          <h3 style={{ fontSize: 28, marginBottom: 6 }}>Reserve</h3>
-          <p>
-            {vault.reserve > 0n
-              ? <>Your first earnings fill a safety reserve of <b>{usd(vault.reserve)}</b>. {gap > 0n ? 'Staking opens when it is full.' : 'It is full, so staking is open.'}</>
-              : <>Your vault has not set its safety reserve yet. It does so at the next hourly reading.</>}
-          </p>
-          <div className="bar" role="progressbar" aria-label="Safety reserve filled" aria-valuenow={earnedPct}><i style={{ width: `${earnedPct}%` }} /></div>
-          <ul className="facts">
-            <li><span>Earned so far</span><b>{usd(vault.earned)}</b></li>
-            {gap > 0n && <li><span>Still to earn before staking</span><b>{usd(gap)}</b></li>}
-          </ul>
-          <p style={{ marginTop: 18 }}>Stakes can advance at most {config.maxStakeBps / 100}% of your deposit’s value.</p>
+          <h3 style={{ fontSize: 28, marginBottom: 6 }}>{hasReserve ? 'Reserve' : 'Advance limit'}</h3>
+          {hasReserve && (
+            <>
+              <p>
+                {vault.reserve > 0n
+                  ? <>Your first earnings fill a safety reserve of <b>{usd(vault.reserve)}</b>. {gap > 0n ? 'Staking opens when it is full.' : 'It is full, so staking is open.'}</>
+                  : <>Your vault has not set its safety reserve yet. It does so at the next hourly reading.</>}
+              </p>
+              <div className="bar" role="progressbar" aria-label="Safety reserve filled" aria-valuenow={earnedPct}><i style={{ width: `${earnedPct}%` }} /></div>
+              <ul className="facts">
+                <li><span>Earned so far</span><b>{usd(vault.earned)}</b></li>
+                {gap > 0n && <li><span>Still to earn before staking</span><b>{usd(gap)}</b></li>}
+              </ul>
+            </>
+          )}
+          <p style={{ marginTop: hasReserve ? 18 : 0 }}>Stakes can advance at most {config.maxStakeBps / 100}% of your deposit’s value.</p>
           {limit !== null && limit > 0n ? (
             <>
               <div className="bar" role="progressbar" aria-label="Advance limit in use" aria-valuenow={usedPct}><i style={{ width: `${usedPct}%` }} /></div>

@@ -34,3 +34,6 @@ export const dateTime = (unixSeconds: number): string =>
 export const shortKey = (key: string): string => `${key.slice(0, 4)}…${key.slice(-4)}`
 
 export const solscanTx = (signature: string) => `https://solscan.io/tx/${signature}`
+
+/** "1 reading", "2 readings". */
+export const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`

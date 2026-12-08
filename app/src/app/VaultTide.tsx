@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../water/clock'
 import { advanceSpring, fracFor, ticks, vaultLevel, vaultScale, windowFor, type SpringState } from '../water/tide'
 import WaterCanvas, { newScene, type WaterScene } from '../water/WaterCanvas'
-import { usdNumber } from './format'
+import { count, usdNumber } from './format'
 
 interface Props {
   /** The deposit's dollar value: the mark. Null when it cannot be known. */
@@ -95,7 +95,7 @@ export default function VaultTide({ mark, outstanding, limit, hourly, empty, hel
     )
   }
   const lvl = vaultLevel(mark, outstanding)
-  const label = `Your vault as water. The mark is your deposit, ${usdNumber(mark)}. ${outstanding > 0 ? `Stakes have drawn the level down by ${usdNumber(outstanding)}, to ${usdNumber(lvl)}; later earnings refill it.` : 'Nothing is advanced, so the level is at the mark.'} ${dots.length} hourly readings are shown as dots on the surface.${held ? ' The deposit is held in dollars on Phoenix and is not earning.' : ''}`
+  const label = `Your vault as water. The mark is your deposit, ${usdNumber(mark)}. ${outstanding > 0 ? `Stakes have drawn the level down by ${usdNumber(outstanding)}, to ${usdNumber(lvl)}; later earnings refill it.` : 'Nothing is advanced, so the level is at the mark.'} ${count(dots.length, 'hourly reading')} ${dots.length === 1 ? 'is' : 'are'} shown as dots on the surface.${held ? ' The deposit is held in dollars on Phoenix and is not earning.' : ''}`
 
   return (
     <div className="vault-wrap">
@@ -111,7 +111,7 @@ export default function VaultTide({ mark, outstanding, limit, hourly, empty, hel
       </div>
       <div className="tide-read" ref={readout} aria-hidden="true">{usdNumber(lvl)}</div>
     </div>
-    <p className="tide-scale">The gauge is zoomed to show the change. Its labels are real dollars{dots.length > 0 ? `, and each dot is one of your vault’s last ${dots.length} hourly readings` : ''}.</p>
+    <p className="tide-scale">The gauge is zoomed to show the change. Its labels are real dollars{dots.length > 0 ? `, and ${dots.length === 1 ? 'the dot is your vault’s only hourly reading so far' : `each dot is one of your vault’s last ${dots.length} hourly readings`}` : ''}.</p>
     </div>
   )
 }

@@ -57,7 +57,7 @@ export function quoteStake(vault: Vault, cfg: Config, days: number, solUsd: numb
   if (rate === null || rate <= 0n) return none('no-funding')
   const advanceQuote = advanceFor(rate, days, cfg.haircutBps)
   if (advanceQuote === null || advanceQuote <= 0n) return none('no-funding')
-  if (vault.earned < vault.reserve) return none('reserve', { ratePerDay: rate })
+  if (cfg.reserveBps > 0 && vault.earned < vault.reserve) return none('reserve', { ratePerDay: rate })
 
   let room: bigint | null = null
   let advanceLamports: bigint | null = null

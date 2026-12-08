@@ -63,6 +63,11 @@ describe('stake quote from the recorded readings', async () => {
     expect(reserveGap(vault!)).toBe(0n)
     expect(quoteStake({ ...vault!, reserve: vault!.earned }, cfg, 7, solUsd, now).blocked).toBeNull()
   })
+  it('never blocks on a reserve when the config has none', () => {
+    const unfilled = { ...vault!, reserve: vault!.earned + 1n }
+    expect(quoteStake(unfilled, { ...cfg, reserveBps: 0 }, 7, solUsd, now).blocked).not.toBe('reserve')
+    expect(quoteStake(unfilled, { ...cfg, reserveBps: 50 }, 7, solUsd, now).blocked).toBe('reserve')
+  })
   it('counts only funding above the reserve toward room', () => {
     // with nothing refilled and the mark below the funding above the reserve, outstanding falls by that gain
     const v = { ...vault!, advanceOutstanding: 5_000_000n, refillMark: 0n, reserve: vault!.earned - 1_000_000n }
