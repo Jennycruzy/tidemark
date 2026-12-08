@@ -73,8 +73,8 @@ python3 scripts/bettor_sample.py --cached    # the random bettor sample
 2. **Hedge.** `hedge` opens a SOL-PERP short the same size as the SOL, in whole 0.01 SOL lots, and arms a
    stop 25% above the mark. Anyone can call it; it takes no numbers.
 3. **Earn.** Every hour `observe` records the vault's funding, quote balance and position, read from
-   Phoenix through Hawkeye, and keeps a total for each day. Anyone can call it, once an hour. The first
-   earnings fill a small cost reserve; staking opens when it is full.
+   Phoenix through Hawkeye, and keeps a total for each day. Anyone can call it, once an hour. Staking
+   opens after six readings.
 4. **Stake days.** `stake` takes one number from you, the days, and works out the advance itself: the
    lower of the vault's trailing 7-day and 3-day funding rate, times a haircut, times the days. It pays the
    advance to you in SOL and shrinks the short by the same SOL, so the short never exceeds what is held.
@@ -228,7 +228,7 @@ The full list, each with the test that shows it, is in [docs/findings.md](docs/f
 | CASH | World's settlement token |
 | Switch | Turning the hedge off when its funding over the last 30 days is negative, and back on when the market's is not |
 | Phoenix dollars | PhUsd, Phoenix's dollar token, redeemable 1:1 for USDC. Where the deposit waits while the hedge is off |
-| Reserve | The first earnings, held back to cover the cost of a switch before any stake is allowed |
+| Reserve | A setting: a share of the first earnings the program can hold back before any stake is allowed. Set to zero in this deployment |
 
 ## Program reference
 
