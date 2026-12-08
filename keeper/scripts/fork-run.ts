@@ -8,6 +8,7 @@
 // after a step while developing; FORK_STATE=<file> keeps the keys between runs.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { AddressLookupTableAccount, ComputeBudgetProgram, Keypair, PublicKey, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { MAINNET, MAINNET_VENUES, initConfigIx, settingsFrom } from "../src/initConfig.ts";
 import { readPins } from "../src/pins.ts";
@@ -142,7 +143,7 @@ await fork.fundWallet("1", keys.oracle.publicKey, 1, "fork-local key standing in
 await fork.fundWallet("1", keys.onboarder.publicKey, 1, "fork-local key standing in for Phoenix's trader onboarder, 1 SOL");
 
 const so = readFileSync(process.env.FORK_PROGRAM ?? new URL("../../target/deploy/tidemark.so", import.meta.url));
-cheats.push({ step: "1", method: "surfnet_writeProgram", target: PROGRAM.toBase58(), what: `the program built from current main (${so.length} bytes) written as an upgradeable program with the deployer as upgrade authority` });
+cheats.push({ step: "1", method: "surfnet_writeProgram", target: PROGRAM.toBase58(), what: `the program build under test (${so.length} bytes, sha256 ${createHash("sha256").update(so).digest("hex")}) written as an upgradeable program with the deployer as upgrade authority` });
 await fork.rpc("surfnet_writeProgram", [PROGRAM.toBase58(), so.toString("hex"), 0, keys.deployer.publicKey.toBase58()]);
 const pd = PublicKey.findProgramAddressSync([PROGRAM.toBytes()], new PublicKey("BPFLoaderUpgradeab1e11111111111111111111111"))[0];
 const written = await fork.conn.getAccountInfo(pd);
@@ -517,6 +518,47 @@ async function keeperCycle(step: string, dry: boolean): Promise<string> {
   return out;
 }
 
+if (SCEN === "h") {
+  heading(0, "scenario h: hostile routes against the real pinned programs");
+  try {
+    spot = await jupSpot();
+    await oracle("h", PREMIUM);
+    today = Math.floor((await fork.clock()).unix / 86400);
+    await writeDays("h", today - 7, 7, -1000n, -1000n, `seven complete days written as earning -1000 quote lots a day, so the rule says "turn off" and a switch gets as far as the route`);
+    await oracle("h", PREMIUM);
+    const { packRoute, vaultAccounts } = await import("../src/route.ts");
+    const { SYSTEM_PROGRAM: SYS, TOKEN_PROGRAM: TOK } = await import("../src/route.ts");
+    const vaultKey = authority.toBase58();
+    const acc = vaultAccounts(vaultKey);
+    const u32 = (n: number) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
+    const u64 = (n: bigint) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(n); return b; };
+    const meta = (pubkey: string, isWritable: boolean, isSigner = false) => ({ pubkey, isSigner, isWritable });
+    const legit = [
+      { programId: SYS, accounts: [meta(vaultKey, true, true), meta(acc.wsol, true)], data: new Uint8Array(Buffer.concat([u32(2), u64(1_000_000n)])) },
+      { programId: TOK, accounts: [meta(acc.wsol, true)], data: Uint8Array.of(17) },
+    ];
+    const other = Keypair.generate().publicKey.toBase58();
+    const cases: [string, any[]][] = [
+      ["control: a plain transfer and SyncNative only", legit],
+      ["System Assign signed by the vault", [...legit, { programId: SYS, accounts: [meta(vaultKey, true, true)], data: new Uint8Array(Buffer.concat([u32(1), new PublicKey(other).toBuffer()])) }]],
+      ["Token Approve on the vault's USDC account", [...legit, { programId: TOK, accounts: [meta(acc.usdc, true), meta(other, false), meta(vaultKey, false, true)], data: new Uint8Array(Buffer.concat([Buffer.from([4]), u64(1_000_000n)])) }]],
+    ];
+    for (const [what, ixs] of cases) {
+      const packed = packRoute(vaultKey, ixs);
+      const r = await fork.send("h", `switch off with a hostile route: ${what}`, [switchIx(ctx, packed.bytes, packed.accounts)], [keys.payer], { payer: keys.payer, tables: [table!] });
+      const refused6047 = /6047|0x179f/i.test(r.row.outcome);
+      console.log(`  ${what}: ${r.ok ? "SUCCEEDED" : r.row.outcome} (${refused6047 ? "refused with 6047" : "not 6047"})`);
+      note("h", `${what}: ${r.ok ? "the transaction succeeded" : r.row.outcome}; ${refused6047 ? "refused with 6047 (VenueStepNotAllowed)" : "NOT refused with 6047"}`);
+      if (!r.ok) console.log(r.logs.filter((l: string) => l.startsWith("Program log")).slice(-3).join("\n"));
+    }
+  } catch (e) {
+    await failStep("h", e);
+  }
+  await fork.rpc("surfnet_resumeClock").catch(() => {});
+  writeResults();
+  process.exit(0);
+}
+
 if (SCEN === "s") {
   heading(0, "scenario s: the opening sequence with the mainnet settings; six readings written by hand, hedge, stake with the app's own planner, one live keeper observe");
   try {
@@ -853,6 +895,7 @@ const TITLES: Record<string, string> = {
   "7": "Withdraw paths",
   "8": "The keeper service",
   "9": "A real World market: attach, credit, withdraw_winnings",
+  h: "Scenario h: hostile routes",
   s: "Scenario s: the opening sequence, stake with the app planner, observe",
   b: "Scenario b: partial and full withdraw with the hedge on",
   c: "Scenario c: switch off, full withdraw, PhUsd redeemed to USDC",
@@ -865,7 +908,7 @@ const TITLES: Record<string, string> = {
   o.push(SCEN ? `# Rehearsal on a fork of mainnet state, scenario ${SCEN} (${DEPOSIT_SOL} SOL)` : "# Rehearsal on a fork of mainnet state", "");
   if (stopped) o.push(`**${stopped}**`, "");
   o.push(
-    `Run against a Surfpool fork of Solana mainnet (${DEPOSIT_SOL} SOL deposit, Phoenix perp premium ${PREMIUM}). The program under test is the build of the current main, written to the fork with surfnet_writeProgram at its mainnet address.`,
+    `Run against a Surfpool fork of Solana mainnet (${DEPOSIT_SOL} SOL deposit, Phoenix perp premium ${PREMIUM}). The program under test is written to the fork with surfnet_writeProgram at its mainnet address (the build's sha256 is in the list of hand-written state).`,
     "The fork reads real mainnet accounts when it first needs them; nothing here reached mainnet. Each transaction below was signed and sent to the fork. Compute units are what the network reported as consumed.",
     "Every state write the script makes by hand is listed under State written by hand, with the reason.",
     "",
