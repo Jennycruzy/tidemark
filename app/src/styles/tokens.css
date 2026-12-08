@@ -1,0 +1,89 @@
+/*
+ * Design tokens. Three scenes, each a deliberate palette:
+ *   Shore  light paper for pages and cards
+ *   Deep   dark teal for every water panel and the vault hero
+ *   Coral  one hot accent, used only for the stake moment (the draw-down and its ticket)
+ * Body text is at least 4.5:1 against its ground and large text at least 3:1.
+ */
+@font-face { font-family: 'Bricolage Grotesque'; src: url('/fonts/bricolage-latin.woff2') format('woff2'); font-weight: 600 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url('/fonts/dmsans-latin.woff2') format('woff2'); font-weight: 400 700; font-style: normal; font-display: swap; }
+
+:root {
+  color-scheme: light;
+
+  /* Shore */
+  --paper: #f6f3ea;
+  --paper-2: #ece7d8;
+  --card: #fcfaf4;
+  --ink: #10261c;
+  --muted: #4b5b50;
+  --line: rgba(16, 38, 28, 0.16);
+  --brand: #9fe870;
+  --brand-press: #86d458;
+  --forest: #163300;
+  --heading: #163300;
+  --ring: #163300;
+  --warn: #8a3f06;
+  --warn-bg: #fbe9d3;
+  --bad: #a4231b;
+  --bad-bg: #f8ddd9;
+
+  /* Deep (the same in both themes) */
+  --deep-0: #062b2a;
+  --deep-1: #0b3d3a;
+  --foam: #e9fff4;
+  --foam-dim: #a9d6c8;
+  --level: #9fe870;
+
+  /* Coral: stake moments only */
+  --coral: #ff6a3d;
+  --sheet: #f6f3ea;
+
+  /* Type */
+  --head: 'Bricolage Grotesque', 'Arial Black', system-ui, sans-serif;
+  --body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-display: clamp(44px, 6.2vw, 92px);
+  --fs-title: clamp(32px, 4.2vw, 56px);
+  --fs-h3: 24px;
+  --fs-body: 17px;
+  --fs-lead: 20px;
+  --fs-caption: 13px;
+  --track-display: -0.035em;
+  --track-title: -0.025em;
+
+  --radius: 28px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #04171a;
+  --paper-2: #072124;
+  --card: #0a2a2d;
+  --ink: #e9fff4;
+  --muted: #9bc4b6;
+  --line: rgba(233, 255, 244, 0.16);
+  --heading: #e9fff4;
+  --ring: #9fe870;
+  --warn: #ffc58e;
+  --warn-bg: #3b2410;
+  --bad: #ff9a92;
+  --bad-bg: #3b1714;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #04171a;
+    --paper-2: #072124;
+    --card: #0a2a2d;
+    --ink: #e9fff4;
+    --muted: #9bc4b6;
+    --line: rgba(233, 255, 244, 0.16);
+    --heading: #e9fff4;
+    --ring: #9fe870;
+    --warn: #ffc58e;
+    --warn-bg: #3b2410;
+    --bad: #ff9a92;
+    --bad-bg: #3b1714;
+  }
+}
