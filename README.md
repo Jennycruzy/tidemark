@@ -195,7 +195,8 @@ python3 scripts/bettor_sample.py --cached    # the random bettor sample
 4. **Stake days.** `stake` takes one number from you, the days, and works out the advance itself: the
    lower of the vault's trailing 7-day and 3-day funding rate, times one half, times the days. It pays the
    advance to you in SOL and shrinks the short by the same SOL, so the short never exceeds what is held.
-   The total advanced is capped at a share of the deposit.
+   The total advanced and not yet paid back is capped at 5% of the deposit, and `stake` is refused while
+   the vault is not earning.
 5. **Bet on World.** Buy a YES or NO position on world.xyz and move the tokens into the vault's account.
    `attach` checks, from the account bytes alone, that the market is a real World market that settles in
    CASH and is still open, and links the position to your stake.
@@ -203,8 +204,11 @@ python3 scripts/bettor_sample.py --cached    # the random bettor sample
    `credit` counts it as your winnings, capped by what actually arrived and by the market's own redemption
    value. `withdraw_winnings` pays it to you, and only to you. The keeper watches the markets that stakes
    are waiting on and sends `credit` within seconds of the decision.
-7. **Refill.** Funding that comes in after the stake pays the advance back. Your deposit can always be
-   withdrawn; `withdraw` sends it to you and nobody else.
+7. **Refill.** Funding that comes in after the stake pays the advance back. There is no lender behind the
+   advance: it comes out of your own vault and your own later earnings refill it, so if earnings run
+   slower than the quote, the refill simply takes longer. Your deposit can always be withdrawn; `withdraw`
+   sends it to you and nobody else. Withdrawn before the refill is done, it comes back less the part of the
+   advance not yet paid back, which the cap above keeps to 5% at most.
 8. **Step aside when funding turns.** `switch` turns the hedge off when the vault's own funding over the
    last 30 days is negative: it closes the short and sells the SOL for Phoenix dollars (PhUsd, redeemable
    1:1 for USDC), so the deposit keeps its dollar value while it waits. When the market's last 30 days are
