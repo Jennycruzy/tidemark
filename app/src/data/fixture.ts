@@ -61,6 +61,7 @@ export function createFixtureSource(): DataSource {
     noMint: world.noMint.toBase58(),
     yesPrice: 0.54,
     noPrice: 0.47,
+    result: null,
   }
   return {
     kind: 'fixture',

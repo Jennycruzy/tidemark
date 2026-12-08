@@ -14,7 +14,7 @@ const market = (over: Record<string, unknown> = {}) => ({
 describe('World events', () => {
   it('reads markets from the CASH account and prices from the asks', () => {
     const out = parseEvents({ events: [{ ticker: 'E', title: 'Arsenal v Chelsea', seriesTicker: 'EPL', category: 'sports', markets: [market()] }] })
-    expect(out).toEqual([{ ticker: 'M1', eventTitle: 'Arsenal v Chelsea', title: 'Will Arsenal win?', yesLabel: 'Arsenal', noLabel: 'Not Arsenal', league: 'EPL', category: 'sports', closeTime: 1_800_000_000, address: 'L', yesMint: 'Y', noMint: 'N', yesPrice: 0.42, noPrice: 0.6 }])
+    expect(out).toEqual([{ ticker: 'M1', eventTitle: 'Arsenal v Chelsea', title: 'Will Arsenal win?', yesLabel: 'Arsenal', noLabel: 'Not Arsenal', league: 'EPL', category: 'sports', closeTime: 1_800_000_000, address: 'L', yesMint: 'Y', noMint: 'N', yesPrice: 0.42, noPrice: 0.6, result: null }])
   })
   it('drops markets without outcome mints or not yet initialised, and tolerates missing fields', () => {
     const out = parseEvents({ events: [{ ticker: 'E', markets: [market({ accounts: {} }), market({ accounts: { [cash]: { yesMint: 'Y', noMint: 'N', isInitialized: false } } }), market({ yesAsk: null, noAsk: undefined, title: undefined })] }, { ticker: 'F' }] })
@@ -27,7 +27,8 @@ describe('World events', () => {
   })
   it('reads a single market looked up by mint, open or settled, and takes its series from the event ticker', () => {
     const out = parseMarket(market({ ticker: 'WXSOL60M-26DEC081000-60', eventTicker: 'WXSOL60M-26DEC081000', status: 'finalized', result: 'yes', yesAsk: null, noAsk: null }))
-    expect(out).toMatchObject({ ticker: 'WXSOL60M-26DEC081000-60', title: 'Will Arsenal win?', league: 'WXSOL60M', address: 'L', yesMint: 'Y', noMint: 'N', yesPrice: null })
+    expect(out).toMatchObject({ ticker: 'WXSOL60M-26DEC081000-60', title: 'Will Arsenal win?', league: 'WXSOL60M', address: 'L', yesMint: 'Y', noMint: 'N', yesPrice: null, result: 'yes' })
+    expect(parseMarket(market({ status: 'active', result: '' }))?.result).toBeNull()
     expect(parseMarket({ msg: 'Not found', code: 'not_found' })).toBeNull()
     expect(parseMarket(null)).toBeNull()
     expect(parseMarket(market({ accounts: {} }))).toBeNull()

@@ -41,6 +41,7 @@ No wallet, no install, no sign-up. Every link below opens something real.
 | The app, showing a vault that is live on Solana mainnet | [usetidemark.site/app](https://usetidemark.site/app) | 10 seconds |
 | A stake that won and one that lost, with every transaction | [usetidemark.site/app/stakes](https://usetidemark.site/app/stakes) | 10 seconds |
 | What a stake of your days would buy on World right now | [usetidemark.site/app/stake](https://usetidemark.site/app/stake) | 20 seconds |
+| Place a practice stake yourself: pick days and a live World market, no wallet and no money, settled by World's real result | [usetidemark.site/app/stake](https://usetidemark.site/app/stake) | 1 minute; a result in 15 minutes or less on the BTC market |
 | The winnings of a time-stake paid out to its owner, on chain | [`withdraw_winnings` on Solscan](https://solscan.io/tx/4ps5SKBdmkogaqyQpZTdvdSknKDAzMxS8vccbXjUXmMGLyLkLdsRf4SyUx1ak6euwFjHffw5Pam76W4ES8FsCFdP) | 10 seconds |
 | The program, deployed on mainnet | [`xwcaDqNy…ukg57` on Solscan](https://solscan.io/account/xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57) | 10 seconds |
 | The tests passing on the latest commit | [GitHub Actions](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml) | 10 seconds |
@@ -83,6 +84,10 @@ hold £139.6 billion in Premium Bonds
 ([NS&I annual report 2025-26](https://assets.publishing.service.gov.uk/media/6aeb0bfee87b2eb305b3ef7b/nsandi-annual-report-and-accounts-2025-26.pdf)),
 savings that pay prizes in place of interest. Tidemark is that habit for people who would rather pick the
 match themselves.
+
+The bets are already there to be made. Read from World's own live data on 8 December 2026, World had
+**2,058 live markets** and **$280,794 in open positions**, with 897 trades in the 24 hours before
+([figures and script](evidence/world/results.md)).
 
 Built on **[Phoenix](https://phoenix.trade)** (the savings engine) and **[World](https://world.xyz)**
 (where stakes are bet, and who pays the winnings), as one Solana program written with Pinocchio, with a

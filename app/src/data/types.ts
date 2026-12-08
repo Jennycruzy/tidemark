@@ -20,6 +20,8 @@ export interface WorldMarket {
   /** Best price to buy, in dollars for a share that pays one dollar. Null when there is no quote. */
   yesPrice: number | null
   noPrice: number | null
+  /** The side World decided for, once the market is final. Null until then. */
+  result: 'yes' | 'no' | null
 }
 
 export interface StakeRow {

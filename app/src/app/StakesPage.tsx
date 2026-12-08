@@ -10,6 +10,9 @@ import { resultText, stakeMarketText } from './stakeMarket'
 import { useSend } from './send'
 import { ConnectButton, ConnectPrompt, Notice, Result, Skeleton, useAction } from './ui'
 import { keepOwner } from './watch'
+import { duePractice, loadPractice, savePractice, settlePractice, type PracticeStake } from './practice'
+import { usdNumber } from './format'
+import { countdown } from './countdown'
 
 export default function StakesPage() {
   const { snapshot, source, readOnly, watching, refresh } = useApp()
@@ -40,6 +43,30 @@ export default function StakesPage() {
     return () => { live = false }
   }, [snapshot, source]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Practice stakes live in this browser only. Once a market has closed, World is asked for its result until it has one.
+  const [practice, setPractice] = useState<PracticeStake[]>(() => loadPractice(localStorage))
+  const [tick, setTick] = useState(() => Math.floor(Date.now() / 1000))
+  useEffect(() => {
+    if (!practice.some((p) => p.result === null)) return
+    const id = setInterval(() => setTick(Math.floor(Date.now() / 1000)), 15_000)
+    return () => clearInterval(id)
+  }, [practice])
+  useEffect(() => {
+    let live = true
+    for (const p of practice.filter((x) => duePractice(x, tick))) {
+      source.getMarketByMint(p.yesMint).then((m) => {
+        if (!live || !m?.result) return
+        setPractice((prev) => {
+          const next = prev.map((x) => (x.id === p.id ? settlePractice(x, m) : x))
+          savePractice(localStorage, next)
+          return next
+        })
+      })
+    }
+    return () => { live = false }
+  }, [practice, tick, source])
+  const clearPractice = () => { savePractice(localStorage, []); setPractice([]) }
+
   const title = watching ? 'Stakes' : 'My stakes'
   if (!snapshot) return (<><h1>{title}</h1><Skeleton kind="stakes" /></>)
   const vault = snapshot.vault
@@ -68,6 +95,50 @@ export default function StakesPage() {
           <h3>{watching ? 'Winnings are waiting in this vault' : 'You have winnings to withdraw'}</h3>
           <p><b>{cash(vault.cashPending)}</b> is waiting in {watching ? 'the' : 'your'} vault. It can only be paid to {watching ? 'its owner' : 'you'}.</p>
           {watching ? <ConnectPrompt>Connect a wallet to open a vault of your own.</ConnectPrompt> : <button className="btn" disabled={readOnly || act.busy} onClick={doWithdraw}>{act.busy ? 'Waiting for your wallet…' : 'Withdraw winnings'}</button>}
+        </div>
+      )}
+      {practice.length > 0 && (
+        <div className="card stakes-card practice" style={{ marginBottom: 20 }}>
+          <div className="practice-head">
+            <div>
+              <h3>Your practice stakes</h3>
+              <p className="source">Kept in this browser only. No money moved. Each is sized for a $1,000 deposit earning at the live vault’s rate, bought at World’s live price, and settled by World’s real result.</p>
+            </div>
+            <button className="btn ghost small" onClick={clearPractice}>Clear</button>
+          </div>
+          <table className="stakes">
+            <thead>
+              <tr>
+                <th scope="col">Market and side</th>
+                <th scope="col" className="r">Days</th>
+                <th scope="col" className="r">Advance</th>
+                <th scope="col" className="r">Position</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {practice.map((p) => {
+                const left = p.closeTime !== null ? countdown(p.closeTime, tick) : null
+                return (
+                  <tr key={p.id}>
+                    <th scope="row" data-label="Market and side">
+                      <span className="stakes-market">{p.title}</span>
+                      <span className="stakes-meta"><span className="stakes-side">{p.sideLabel}</span><span>Practice, made {date(p.made)}</span></span>
+                    </th>
+                    <td className="r num" data-label="Days">{p.days}</td>
+                    <td className="r num" data-label="Advance"><b>{usdNumber(p.advanceUsd)}</b></td>
+                    <td className="r num" data-label="Position"><b>{p.shares.toLocaleString('en-US', { maximumFractionDigits: 2 })}</b><small>shares at {usdNumber(p.price)}</small></td>
+                    <td data-label="Result">
+                      <span className={`pill ${p.result === 'won' ? 'on' : p.result === 'lost' ? 'lost' : ''}`}>{p.result === 'won' ? 'Won' : p.result === 'lost' ? 'Lost' : left === 'closed' || left === null ? 'Waiting for World’s result' : 'Open'}</span>
+                      {p.result === null && left !== null && left !== 'closed' && <small>Closes in <b className="num">{left}</b></small>}
+                      {p.result === 'won' && <small>World would have paid <b className="num">{usdNumber(p.shares)}</b> into the vault, with the {usdNumber(p.depositUsd, 0)} deposit still there</small>}
+                      {p.result === 'lost' && <small>Nothing more taken. The {usdNumber(p.depositUsd, 0)} deposit stays{p.refillAt ? `, and earnings refill the advance by about ${date(p.refillAt)}` : ''}</small>}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       )}
       {rows.length === 0 && (

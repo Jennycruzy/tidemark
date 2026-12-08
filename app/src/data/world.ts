@@ -35,6 +35,7 @@ export function parseEvents(body: unknown): WorldMarket[] {
         noMint,
         yesPrice: num(m.yesAsk),
         noPrice: num(m.noAsk),
+        result: m.status === 'finalized' && (m.result === 'yes' || m.result === 'no') ? m.result : null,
       })
     }
   }

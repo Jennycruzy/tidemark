@@ -7,7 +7,7 @@ const rows = [
   { days: 30, advance: 11.81, typicalRefill: 22, p90Refill: 38, longestRefill: 51 },
 ]
 const market = (over: Partial<WorldMarket>): WorldMarket => ({
-  ticker: 'M', eventTitle: 'E', title: 'A vs B', yesLabel: 'A', noLabel: 'B', league: 'WXEPL', category: null, closeTime: 2000, address: 'L', yesMint: 'Y', noMint: 'N', yesPrice: 0.4, noPrice: 0.6, ...over,
+  ticker: 'M', eventTitle: 'E', title: 'A vs B', yesLabel: 'A', noLabel: 'B', league: 'WXEPL', category: null, closeTime: 2000, address: 'L', yesMint: 'Y', noMint: 'N', yesPrice: 0.4, noPrice: 0.6, result: null, ...over,
 })
 
 describe('live funding on the landing page', () => {

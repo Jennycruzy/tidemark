@@ -1,7 +1,7 @@
 import { useConnection, useWallet } from '@solana/wallet-adapter-react'
 import { PublicKey } from '@solana/web3.js'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { API_BASE, payoutIfWins, type WorldMarket } from '../data'
 import {
   attach, confirmSignature, createToken2022Account, partialSign, requestOrder, sendSigned, stake as stakeIx, token2022Ata, vaultAuthority, vaultState,
@@ -18,6 +18,8 @@ import { PlainError } from './errors'
 import { explain, type ErrorInfo } from './errors'
 import { ConnectPrompt, ErrorText, Notice, Skeleton } from './ui'
 import { outcomeName, ticketLine } from './ticket'
+import { loadPractice, makePractice, PRACTICE_DEPOSIT_USD, savePractice, scaleAdvance } from './practice'
+import { keepOwner } from './watch'
 import { Tween } from '../landing/motion'
 
 /** Markets shown at first, and added by each press of the button under the list. */
@@ -57,6 +59,8 @@ export default function StakePage() {
   const [error, setError] = useState<ErrorInfo | null>(null)
   const [doneSig, setDoneSig] = useState<string | null>(null)
   const [shown, setShown] = useState(PAGE)
+  const [practised, setPractised] = useState<string | null>(null)
+  const stakesLink = `/app/stakes${keepOwner(useLocation().search)}`
   useEffect(() => setShown(PAGE), [q, league])
 
   useEffect(() => {
@@ -132,6 +136,16 @@ export default function StakePage() {
       await refresh()
     }
   }
+  // A practice stake is sized for a $1,000 deposit earning at the watched vault's live rate, so the numbers are easy to read.
+  const practiceAdvance = scaleAdvance(advanceUsd, solUsd !== null ? Number(depositValue(vault, config, solUsd)) / 1e6 : null)
+  const practiceTicket = chosen && pick ? ticketLine(practiceAdvance, price, outcomeName(chosen, pick.side), usdNumber(PRACTICE_DEPOSIT_USD, 0), 'your') : null
+  const practise = () => {
+    if (!chosen || !pick) return
+    const stake = makePractice(chosen, pick.side, effDays, practiceAdvance, quote.refillAt, Math.floor(Date.now() / 1000))
+    if (!stake) return
+    savePractice(localStorage, [stake, ...loadPractice(localStorage)])
+    setPractised(stake.id)
+  }
   void vaultState
 
   return (
@@ -178,7 +192,13 @@ export default function StakePage() {
                 <li><span>{watching ? 'If it does not' : 'If you lose'}</span><b>{watching ? 'Nothing from the deposit' : 'Nothing from your deposit'}</b></li>
               </ul>
               {watching ? (
-                <ConnectPrompt>This is priced for the vault you are watching. Connect a wallet to stake days from a vault of your own.</ConnectPrompt>
+                <>
+                  <button className="btn block" disabled={practiceTicket === null} onClick={practise}>Place a practice stake</button>
+                  {practised
+                    ? <p className="ok">Practice stake placed. <Link className="link" to={stakesLink}>See it in Stakes</Link>, where World’s real result will appear when the market closes.</p>
+                    : <p className="source">Practice, with no wallet and no money: a {usdNumber(PRACTICE_DEPOSIT_USD, 0)} deposit earning at this vault’s live rate. {practiceTicket ?? 'Pick a side that has a price.'} World’s real result settles it. For a result in minutes, pick BTC, 15 min.</p>}
+                  <ConnectPrompt>This is priced for the vault you are watching. Connect a wallet to stake days from a vault of your own.</ConnectPrompt>
+                </>
               ) : (
                 <button className="btn block" disabled={!canBuy} onClick={confirm}>{step !== null ? 'Working…' : 'Confirm and bet'}</button>
               )}
@@ -220,7 +240,7 @@ export default function StakePage() {
             {markets === null && <Skeleton kind="markets" />}
             {markets?.length === 0 && !marketsError && <p className="source">No live markets match.</p>}
             {markets?.slice(0, shown).map((m) => (
-              <MarketCard key={m.ticker} market={m} disabled={eligible !== true} selected={pick?.ticker === m.ticker ? pick.side : null} onPick={(side) => setPick({ ticker: m.ticker, side })} />
+              <MarketCard key={m.ticker} market={m} disabled={eligible !== true} selected={pick?.ticker === m.ticker ? pick.side : null} onPick={(side) => { setPick({ ticker: m.ticker, side }); setPractised(null) }} />
             ))}
           </div>
           {markets && markets.length > shown && (
