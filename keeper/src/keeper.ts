@@ -209,6 +209,9 @@ export class Keeper {
     return results;
   }
 
+  /** The reading each vault was last hedged on, so a hedge is not repeated until a newer reading is recorded. */
+  private hedgedAt = new Map<string, number>();
+
   private async vault(state: PublicKey, v: VaultState, cfg: Config, clock: { unixTime: number; slot: bigint }): Promise<Outcome[]> {
     const ctx = { programId: this.o.programId, owner: v.owner, cfg, trader: v.trader };
     const id = state.toBase58();
@@ -235,8 +238,14 @@ export class Keeper {
       this.o.log.info(`${id}: no switch (${d.reason})`);
     }
 
+    // The shortfall is read from the newest reading, so one hedge per reading: the next reading shows whether it took.
     const under = shortfallLots(v, cfg.lotsLamports);
-    if (under >= 1) out.push(await this.submit(`${id} hedge (the short is ${under} lot(s) smaller than the SOL)`, [hedgeIx(ctx)]));
+    const reading = v.readings.length > 0 ? Number(v.readings[v.readings.length - 1].timestamp) : 0;
+    if (under >= 1 && this.hedgedAt.get(id) !== reading) {
+      const sent = await this.submit(`${id} hedge (the short is ${under} lot(s) smaller than the SOL)`, [hedgeIx(ctx)]);
+      if (sent !== "failed") this.hedgedAt.set(id, reading);
+      out.push(sent);
+    }
 
     for (let n = 0; n < v.stakeCount; n++) {
       const sk = stakeAddress(this.o.programId, state, n);

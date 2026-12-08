@@ -11,6 +11,7 @@ const hex = (s: string) => Uint8Array.from(Buffer.from(s, "hex"));
 const PROGRAM = new PublicKey("4ujWGJb3KvEy4hr1Sp3QtqKRtf5ZJN3dEUPmcmcCN3S2");
 const sell = fixture("jupiter-sell.json");
 const buy = fixture("jupiter-buy.json");
+const HEDGE_TAG = 3;
 const PINNED = [SYSTEM_PROGRAM, TOKEN_PROGRAM, JUPITER_PROGRAM, DEPOSIT_ALL_PROGRAM, EMBER_PROGRAM];
 
 const tagOf = (tx: VersionedTransaction) => {
@@ -18,8 +19,15 @@ const tagOf = (tx: VersionedTransaction) => {
   return ixs[ixs.length - 1].data[0];
 };
 
-function setup(name: string, opts: { dryRun?: boolean; ahead?: number; sim?: (tag: number) => Simulation } = {}) {
+function setup(name: string, opts: { dryRun?: boolean; ahead?: number; sim?: (tag: number) => Simulation; moreSol?: bigint } = {}) {
   const fx = fixture(`vaults/${name}.json`);
+  if (opts.moreSol) {
+    // The vault holds more SOL than its newest reading shows short, as after a stake that cleared a debt.
+    const bytes = hex(fx.vault);
+    const view = new DataView(bytes.buffer);
+    view.setBigUint64(72, view.getBigUint64(72, true) + opts.moreSol, true);
+    fx.vault = Buffer.from(bytes).toString("hex");
+  }
   const v = decodeVault(hex(fx.vault));
   const { state, config } = addresses(PROGRAM, v.owner);
   const sent: number[] = [];
@@ -57,6 +65,15 @@ describe("keeper decisions on vaults captured from the program's tests", () => {
     const r = await t.keeper.runOnce();
     expect(t.sent).toEqual([7]);
     expect(Object.values(r)[0]).toEqual(["sent"]);
+  });
+
+  it("hedges a short that is smaller than the SOL once per reading, not on every pass", async () => {
+    const t = setup("positive_funding", { moreSol: 20_000_000n });
+    await t.keeper.runOnce();
+    await t.keeper.runOnce();
+    await t.keeper.runOnce();
+    expect(t.sent.filter((tag) => tag === HEDGE_TAG)).toHaveLength(1);
+    expect(t.lines.join("\n")).toContain("smaller than the SOL");
   });
 
   it("observes first when an hour has passed", async () => {
