@@ -52,8 +52,8 @@ No wallet, no install, no sign-up. Every link below opens something real.
 - **A Solana program, live on mainnet.** One program written with Pinocchio, 13 instructions, holding a
   real deposit on Phoenix with an equal short and paying real advances.
 - **The whole loop, run with real money.** Days staked, the advance paid, a World position bought and
-  attached, World's payout received, the winnings credited and withdrawn by the owner:
-  [seven transactions](#live-on-mainnet).
+  attached, World's payout received, the winnings credited and withdrawn, and deposit taken back out by the owner:
+  [eight transactions](#live-on-mainnet).
 - **A web app that works before you connect anything.** It reads the live vault, prices a stake against
   the vault's own recorded funding, lists World's live markets and shows every stake's result. Light and
   dark, phone and desktop.
@@ -116,6 +116,7 @@ The full loop of a time-stake has run on mainnet with real money, on World's hou
 | `credit`, one second later, counts it as the stake's winnings | [`HLw8LCor…`](https://solscan.io/tx/HLw8LCorc2nxdWyf67Chg7dshMpAFBqCvGhL7i8Ger41NMoEJiPsN8pwfeentGbzFebD5V2P2j6sUWgTrkKELJz) |
 | `withdraw_winnings` pays the CASH to the owner | [`4ps5SKBd…`](https://solscan.io/tx/4ps5SKBdmkogaqyQpZTdvdSknKDAzMxS8vccbXjUXmMGLyLkLdsRf4SyUx1ak6euwFjHffw5Pam76W4ES8FsCFdP) |
 | A stake on the losing side, credited with nothing; the deposit is untouched | [`2banCoTr…`](https://solscan.io/tx/2banCoTrx4gkc8s3go25iNt7FC7SQqVj6MhkkZFPBx39oKxfZx6s7m4v5Wfua3T1oEQQpyPsiExoFHyjupgvmmLz) |
+| `withdraw` returns part of the deposit to its owner while the hedge stays on | [`3yfZG96C…`](https://solscan.io/tx/3yfZG96CPWW7f6YzJaBv8XoDFTEN8ov8nUK1GBtUCLQspnk7D7PSJ3DSdigCLVKY1SgS9byWF12Cnnkqo5KCb2ar) |
 
 The vault staked both sides of that market on purpose, to put a win and a loss on chain in the same hour.
 

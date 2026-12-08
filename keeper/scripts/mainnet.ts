@@ -166,6 +166,13 @@ if (step === "config") {
   const lamports = BigInt(Math.round(Number(process.env.DEPOSIT_SOL ?? 0.5) * 1e9));
   console.log(`   deposit ${sol(lamports)} SOL`);
   await run(`deposit ${sol(lamports)} SOL`, [deposit(owner, app, lamports)]);
+} else if (step === "withdraw") {
+  // Takes WITHDRAW_SOL of the deposit back to the owner while the hedge is on. No swap route: if closing part of
+  // the short would realise a loss the program asks for one, the simulation fails, and nothing is sent.
+  const { withdraw } = await import("../../app/src/tidemark/ix/withdraw");
+  const { app } = await loadConfig();
+  const lamports = BigInt(Math.round(Number(need("WITHDRAW_SOL")) * 1e9));
+  await run(`withdraw ${sol(lamports)} SOL`, [createQuoteAccount(owner, owner, app.quoteMint, app.quoteTokenProgram), withdraw(owner, app, lamports)], await loadTable());
 } else if (step === "hedge") {
   const { app } = await loadConfig();
   await run("hedge", [hedge(owner, app)]);
