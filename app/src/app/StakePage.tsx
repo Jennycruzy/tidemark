@@ -83,7 +83,7 @@ export default function StakePage() {
 
   if (!config || !snapshot) return (<><h1>Stake days</h1><Skeleton kind="stake" /></>)
   if (!vault && watching) return (<><h1>Stake days</h1><Notice title="No vault here yet" tone="info">The address being watched has not opened a vault, so there is nothing to price a stake from.</Notice><div style={{ marginTop: 20 }}><ConnectPrompt>Connect a wallet to open a vault of your own.</ConnectPrompt></div></>)
-  if (!vault) return (<><h1>Stake days</h1><Notice title="You need a vault first" tone="info"><Link className="link" to="/app">Open your vault</Link> and make a deposit, then come back.</Notice></>)
+  if (!vault) return (<><h1>Stake days</h1><Notice title="You need a vault first" tone="info"><Link className="link" to="/app">Open your vault</Link> and make a deposit, then come back. To try a stake with no money, disconnect your wallet: this page then prices a practice stake from the live vault.</Notice></>)
 
   const effDays = existing ? existing.stake.days : days
   const quote = quoteStake(vault, config, effDays, solUsd, now)

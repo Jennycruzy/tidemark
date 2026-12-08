@@ -30,6 +30,14 @@ function SetUp({ config }: { config: Config }) {
 
   const registered = snapshot?.traderRegistered ?? false
 
+  // What the wallet must hold to get through setup: the Phoenix account, the vault's rent, the smallest deposit and fees.
+  const SETUP_GUESS = 30_000_000n
+  const FEES = 10_000_000n
+  const setupNeed = registered ? 0n : (rent?.setup ?? SETUP_GUESS)
+  const totalNeed = setupNeed + (rent?.vault ?? 0n) + config.minDeposit + FEES
+  const wallet = snapshot?.walletLamports ?? null
+  const short = wallet !== null && rent !== null && wallet < totalNeed
+
   const loadRent = async () => {
     if (!publicKey) return
     const [stateRent, condRent] = await Promise.all([connection.getMinimumBalanceForRentExemption(VAULT_AT.size), connection.getMinimumBalanceForRentExemption(1888)])
@@ -51,6 +59,7 @@ function SetUp({ config }: { config: Config }) {
   const doRegister = () =>
     reg.run(async () => {
       if (!publicKey || !signTransaction) throw new Error('Connect a wallet first.')
+      if (wallet !== null && wallet < setupNeed + FEES) throw new PlainError(`There is not enough SOL in your wallet for this step. It needs about ${sol(setupNeed + FEES, 3)}, and your wallet has ${sol(wallet, 3)}.`)
       const { instructions, response } = await buildRegisterInstructions(publicKey, publicKey)
       const latest = await connection.getLatestBlockhash('confirmed')
       const tx = compileRegister(publicKey, instructions, latest.blockhash)
@@ -72,6 +81,11 @@ function SetUp({ config }: { config: Config }) {
 
   return (
     <div className="stack">
+      {short && wallet !== null && (
+        <Notice title="Your wallet needs more SOL to open a vault" tone="info">
+          Opening a vault takes about <b>{sol(totalNeed, 2)}</b> in all: {registered ? '' : <>about {sol(setupNeed, 3)} for the Phoenix account, </>}about {sol(rent?.vault ?? 0n, 3)} rent for the vault, and a first deposit of at least {sol(config.minDeposit, 2)}. Your wallet has <b>{sol(wallet, 3)}</b>. To try Tidemark with no money, disconnect your wallet: the app then shows the live vault and lets you place a practice stake.
+        </Notice>
+      )}
       <div className="card stack">
         <h3>1. Set up your savings account on Phoenix</h3>
         <p>Phoenix holds your deposit and pays the hourly earnings. This creates your account there. It costs a one-off rent{rent?.setup != null ? <> of about <b>{sol(rent.setup, 4)}</b></> : ''}, paid from your wallet and shown in your wallet before you sign.</p>
