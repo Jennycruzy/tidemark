@@ -1,10 +1,11 @@
 import { ConnectionProvider, WalletProvider, useWallet } from '@solana/wallet-adapter-react'
 import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare'
 import { PublicKey } from '@solana/web3.js'
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createDataSource, isFixtureMode, RPC_URL, type DataSource, type VaultSnapshot } from '../data'
 import type { Config } from '../tidemark'
 import { Notice } from './ui'
+import { watchedOwner } from './watch'
 
 interface Loaded {
   source: DataSource
@@ -14,10 +15,12 @@ interface Loaded {
   snapshotError: string | null
   solUsd: number | null
   eligible: boolean | null
-  /** Who the screens are about: the connected wallet, or the preview owner in local development. */
-  owner: PublicKey | null
-  /** Transactions are off while looking at preview data. */
+  /** Who the screens are about: the connected wallet, the preview owner in local development, or with no wallet the vault being watched. */
+  owner: PublicKey
+  /** Transactions are off while looking at preview data or at someone else's vault. */
   readOnly: boolean
+  /** No wallet is connected and the screens show a live vault that is not the visitor's. */
+  watching: boolean
   loading: boolean
   refresh(): Promise<void>
 }
@@ -34,7 +37,8 @@ function Loader({ children }: { children: ReactNode }) {
   const [source, setSource] = useState<DataSource | null>(null)
   const [config, setConfig] = useState<Config | null>(null)
   const [configError, setConfigError] = useState<string | null>(null)
-  const [snapshot, setSnapshot] = useState<VaultSnapshot | null>(null)
+  const [held, setHeld] = useState<{ owner: PublicKey; snapshot: VaultSnapshot } | null>(null)
+  const asked = useRef(0)
   const [snapshotError, setSnapshotError] = useState<string | null>(null)
   const [solUsd, setSolUsd] = useState<number | null>(null)
   const [eligible, setEligible] = useState<boolean | null>(null)
@@ -48,7 +52,9 @@ function Loader({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  const owner = publicKey ?? previewOwner
+  const watched = useMemo(() => watchedOwner(location.search), [])
+  const watching = !publicKey && !previewOwner
+  const owner = publicKey ?? previewOwner ?? watched
 
   const refresh = useCallback(async () => {
     if (!source) return
@@ -56,22 +62,27 @@ function Loader({ children }: { children: ReactNode }) {
     source.getConfig().then((c) => { setConfig(c); setConfigError(null) }).catch((e) => setConfigError(String(e.message ?? e)))
     source.getSolUsd().then(setSolUsd)
     source.getEligibility().then(setEligible)
-    if (owner) {
-      try {
-        setSnapshot(await source.getSnapshot(owner))
-        setSnapshotError(null)
-      } catch (e) {
-        setSnapshotError(String((e as Error).message ?? e))
-      }
-    } else setSnapshot(null)
+    const mine = ++asked.current
+    try {
+      const snapshot = await source.getSnapshot(owner)
+      if (mine !== asked.current) return
+      setHeld({ owner, snapshot })
+      setSnapshotError(null)
+    } catch (e) {
+      if (mine !== asked.current) return
+      setSnapshotError(String((e as Error).message ?? e))
+    }
     setLoading(false)
   }, [source, owner])
 
   useEffect(() => { void refresh() }, [refresh])
 
+  // A vault read for one owner is never shown as another's: when the wallet connects or changes, the screens wait for its own.
+  const snapshot = held && held.owner.equals(owner) ? held.snapshot : null
+
   const value = useMemo(
-    () => source && { source, config, configError, snapshot, snapshotError, solUsd, eligible, owner, readOnly: !publicKey, loading, refresh },
-    [source, config, configError, snapshot, snapshotError, solUsd, eligible, owner, publicKey, loading, refresh],
+    () => source && { source, config, configError, snapshot, snapshotError, solUsd, eligible, owner, readOnly: !publicKey, watching, loading, refresh },
+    [source, config, configError, snapshot, snapshotError, solUsd, eligible, owner, publicKey, watching, loading, refresh],
   )
   if (!value) return null
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

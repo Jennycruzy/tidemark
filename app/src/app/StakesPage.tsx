@@ -1,31 +1,34 @@
 import { useWallet } from '@solana/wallet-adapter-react'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { WorldMarket } from '../data'
 import { credit, withdrawWinnings, createToken2022Account, CASH_MINT } from '../tidemark'
 import { useApp } from './context'
 import { cash, date, shortKey, sol, solscanTx, usd } from './format'
 import { refillProgress, stakeState } from './model'
 import { useSend } from './send'
-import { Notice, Result, useAction } from './ui'
+import { ConnectButton, ConnectPrompt, Notice, Result, useAction } from './ui'
+import { keepOwner } from './watch'
 
 export default function StakesPage() {
-  const { owner, snapshot, source, readOnly, refresh } = useApp()
+  const { snapshot, source, readOnly, watching, refresh } = useApp()
   const { publicKey } = useWallet()
   const { send } = useSend()
   const act = useAction()
   const [markets, setMarkets] = useState<WorldMarket[]>([])
   const [slot, setSlot] = useState(0n)
+  const q = keepOwner(useLocation().search)
 
   useEffect(() => {
     source.getSlot().then(setSlot).catch(() => {})
     source.getMarkets({}).then(setMarkets).catch(() => {})
   }, [source])
 
-  if (!owner) return (<><h1>My stakes</h1><p className="lead">Connect a wallet to see your stakes.</p></>)
-  if (!snapshot) return (<><h1>My stakes</h1><p className="lead">Loading…</p></>)
+  const title = watching ? 'Stakes' : 'My stakes'
+  if (!snapshot) return (<><h1>{title}</h1><p className="lead">Loading…</p></>)
   const vault = snapshot.vault
-  if (!vault) return (<><h1>My stakes</h1><Notice title="No vault yet" tone="info"><Link className="link" to="/app">Open your vault</Link> to start.</Notice></>)
+  if (!vault && watching) return (<><h1>{title}</h1><Notice title="No vault here yet" tone="info">The address being watched has not opened a vault.</Notice><div style={{ marginTop: 20 }}><ConnectPrompt>Connect a wallet to open a vault of your own.</ConnectPrompt></div></>)
+  if (!vault) return (<><h1>{title}</h1><Notice title="No vault yet" tone="info"><Link className="link" to="/app">Open your vault</Link> to start.</Notice></>)
   const rows = [...snapshot.stakes].reverse()
 
   const doCredit = (n: number, market: string, mint: string) => act.run(async () => {
@@ -42,16 +45,16 @@ export default function StakesPage() {
 
   return (
     <>
-      <h1>My stakes</h1>
+      <h1>{title}</h1>
       <p className="lead">Every stake, what it bet on and where it stands.</p>
       {vault.cashPending > 0n && (
         <div className="card wash stack" style={{ marginBottom: 20 }}>
-          <h3 style={{ fontSize: 28 }}>You have winnings to withdraw</h3>
-          <p><b>{cash(vault.cashPending)}</b> is waiting in your vault. It can only be paid to you.</p>
-          <button className="btn" disabled={readOnly || act.busy} onClick={doWithdraw}>{act.busy ? 'Waiting for your wallet…' : 'Withdraw winnings'}</button>
+          <h3 style={{ fontSize: 28 }}>{watching ? 'Winnings are waiting in this vault' : 'You have winnings to withdraw'}</h3>
+          <p><b>{cash(vault.cashPending)}</b> is waiting in {watching ? 'the' : 'your'} vault. It can only be paid to {watching ? 'its owner' : 'you'}.</p>
+          {watching ? <ConnectPrompt>Connect a wallet to open a vault of your own.</ConnectPrompt> : <button className="btn" disabled={readOnly || act.busy} onClick={doWithdraw}>{act.busy ? 'Waiting for your wallet…' : 'Withdraw winnings'}</button>}
         </div>
       )}
-      {rows.length === 0 && <div className="card wash"><p>You have not staked any days yet. <Link className="link" to="/app/stake">Stake days</Link></p></div>}
+      {rows.length === 0 && <div className="card wash"><p>{watching ? 'This vault has not staked any days yet.' : 'You have not staked any days yet.'} <Link className="link" to={`/app/stake${q}`}>Stake days</Link></p></div>}
       <div className="stack">
         {rows.map(({ stake, address, market, signatures }) => {
           const state = stakeState(stake, market, slot)
@@ -63,7 +66,7 @@ export default function StakesPage() {
               <header>
                 <div>
                   <h3>{state.kind === 'waiting' ? 'Not bet yet' : info ? info.title : `Market ${shortKey(stake.market.toBase58())}`}</h3>
-                  <small className="source">{stake.days} days · made {date(stake.created)}{side ? ` · you picked ${side}` : ''}</small>
+                  <small className="source">{stake.days} days · made {date(stake.created)}{side ? ` · ${watching ? 'picked' : 'you picked'} ${side}` : ''}</small>
                 </div>
                 <span className={`pill ${state.kind === 'won' || state.kind === 'ready-to-credit' ? 'on' : state.kind === 'lost' ? 'lost' : ''}`}>
                   {state.kind === 'waiting' ? 'Waiting for a position' : state.kind === 'open' ? 'Open' : state.kind === 'ready-to-credit' ? 'Won' : state.kind === 'won' ? 'Won' : 'Lost'}
@@ -81,8 +84,9 @@ export default function StakesPage() {
                 </div>
               )}
               <div className="row">
-                {state.kind === 'waiting' && <Link className="btn small" to={`/app/stake?stake=${stake.n}`}>Choose a market</Link>}
-                {state.kind === 'ready-to-credit' && <button className="btn small" disabled={readOnly || act.busy} onClick={() => doCredit(stake.n, stake.market.toBase58(), stake.mint.toBase58())}>Count my winnings</button>}
+                {watching && (state.kind === 'waiting' || state.kind === 'ready-to-credit') && <ConnectButton label="Connect a wallet" />}
+                {!watching && state.kind === 'waiting' && <Link className="btn small" to={`/app/stake?stake=${stake.n}`}>Choose a market</Link>}
+                {!watching && state.kind === 'ready-to-credit' && <button className="btn small" disabled={readOnly || act.busy} onClick={() => doCredit(stake.n, stake.market.toBase58(), stake.mint.toBase58())}>Count my winnings</button>}
                 {signatures.map((s, i) => (<a key={s} className="link" href={solscanTx(s)} target="_blank" rel="noreferrer">Transaction {i + 1}</a>))}
                 <a className="link" href={`https://solscan.io/account/${address.toBase58()}`} target="_blank" rel="noreferrer">Stake on Solscan</a>
               </div>
@@ -91,6 +95,7 @@ export default function StakesPage() {
         })}
       </div>
       <Result {...act} />
+      {watching && <div className="card wash" style={{ marginTop: 20 }}><ConnectPrompt>These stakes belong to the vault being watched. Connect a wallet to stake days from a vault of your own.</ConnectPrompt></div>}
     </>
   )
 }

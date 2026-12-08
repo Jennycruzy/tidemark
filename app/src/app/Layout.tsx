@@ -1,12 +1,16 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { isFixtureMode } from '../data'
 import { useApp } from './context'
 import { explain } from './errors'
 import { ThemeToggle } from './Theme'
 import { ConnectButton, Notice } from './ui'
+import { keepOwner, watchLinks } from './watch'
 
 export default function Layout() {
-  const { configError, snapshotError } = useApp()
+  const { configError, snapshotError, watching, owner } = useApp()
+  // a link that names an owner keeps naming it from tab to tab
+  const q = keepOwner(useLocation().search)
+  const links = watchLinks(owner)
   return (
     <div className="app">
       {isFixtureMode && <div className="preview">Local preview data. Transactions are switched off.</div>}
@@ -14,16 +18,23 @@ export default function Layout() {
         <div className="wrap">
           <a className="logo" href="/">Tidemark</a>
           <nav className="tabs">
-            <NavLink to="/app" end>Vault</NavLink>
-            <NavLink to="/app/stake">Stake days</NavLink>
-            <NavLink to="/app/stakes">My stakes</NavLink>
+            <NavLink to={`/app${q}`} end>Vault</NavLink>
+            <NavLink to={`/app/stake${q}`}>Stake days</NavLink>
+            <NavLink to={`/app/stakes${q}`}>{watching ? 'Stakes' : 'My stakes'}</NavLink>
           </nav>
           <div className="appbar-end"><ThemeToggle /><ConnectButton /></div>
         </div>
       </div>
       <main className="wrap page">
+        {watching && (
+          <p className="watchline">
+            You are watching a live vault on Solana mainnet. Connect a wallet to open your own.{' '}
+            <a className="link" href={links.vault} target="_blank" rel="noreferrer">Vault account on Solscan</a>{' · '}
+            <a className="link" href={links.program} target="_blank" rel="noreferrer">Program on Solscan</a>
+          </p>
+        )}
         {configError && <Notice title="Tidemark is not reachable">{explain(configError).message}<details className="details"><summary>Details</summary><pre>{configError}</pre></details></Notice>}
-        {snapshotError && <Notice title="Could not read your vault">{explain(snapshotError).message}<details className="details"><summary>Details</summary><pre>{snapshotError}</pre></details></Notice>}
+        {snapshotError && <Notice title={watching ? 'Could not read the vault' : 'Could not read your vault'}>{explain(snapshotError).message}<details className="details"><summary>Details</summary><pre>{snapshotError}</pre></details></Notice>}
         <Outlet />
       </main>
     </div>

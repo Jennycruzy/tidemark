@@ -11,12 +11,13 @@ import { EligibilityNotice } from './Eligibility'
 import MarketCard from './MarketCard'
 import { CRYPTO_SERIES, isCryptoSeries, seriesName } from '../data/series'
 import { date, sol, usd, usdNumber } from './format'
-import { maxDaysAllowed, quoteStake, type StakeBlock } from './model'
+import { depositValue, maxDaysAllowed, quoteStake, type StakeBlock } from './model'
 import { useSend } from './send'
 import { planWithDebtRoute } from './routes'
 import { PlainError } from './errors'
 import { explain, type ErrorInfo } from './errors'
-import { ConnectButton, ErrorText, Notice } from './ui'
+import { ConnectPrompt, ErrorText, Notice } from './ui'
+import { outcomeName, ticketLine } from './ticket'
 
 const BLOCKS: Record<StakeBlock, string> = {
   paused: 'New stakes are paused right now.',
@@ -32,12 +33,13 @@ const BLOCKS: Record<StakeBlock, string> = {
 const STEPS = ['Pay the advance', 'Prepare your vault to hold the position', 'Buy the position on World', 'Attach it to your stake']
 
 export default function StakePage() {
-  const { owner, config, snapshot, solUsd, source, eligible, readOnly, refresh } = useApp()
+  const { config, snapshot, solUsd, source, eligible, readOnly, watching, refresh } = useApp()
   const { connection } = useConnection()
   const { publicKey, signTransaction } = useWallet()
   const { send } = useSend()
   const [params] = useSearchParams()
-  const resume = params.get('stake') !== null ? Number(params.get('stake')) : null
+  // Putting an existing advance on a market is the owner's to do, so a visitor watching a vault always starts a fresh quote.
+  const resume = !watching && params.get('stake') !== null ? Number(params.get('stake')) : null
   const existing = resume !== null ? snapshot?.stakes.find((s) => s.stake.n === resume && s.stake.status === 'open') : undefined
 
   const [days, setDays] = useState(7)
@@ -69,8 +71,8 @@ export default function StakePage() {
   const maxDays = useMemo(() => (vault && config ? maxDaysAllowed(vault, config, solUsd, now) : 1), [vault, config, solUsd, now])
   useEffect(() => { if (vault && config && days > maxDays) setDays(maxDays) }, [maxDays, days, vault, config])
 
-  if (!owner) return (<><h1>Stake days</h1><p className="lead">Connect a wallet to stake days of your earnings on a match.</p><div className="row"><ConnectButton /></div></>)
   if (!config || !snapshot) return (<><h1>Stake days</h1><p className="lead">Loading…</p></>)
+  if (!vault && watching) return (<><h1>Stake days</h1><Notice title="No vault here yet" tone="info">The address being watched has not opened a vault, so there is nothing to price a stake from.</Notice><div style={{ marginTop: 20 }}><ConnectPrompt>Connect a wallet to open a vault of your own.</ConnectPrompt></div></>)
   if (!vault) return (<><h1>Stake days</h1><Notice title="You need a vault first" tone="info"><Link className="link" to="/app">Open your vault</Link> and make a deposit, then come back.</Notice></>)
 
   const effDays = existing ? existing.stake.days : days
@@ -79,6 +81,7 @@ export default function StakePage() {
   const chosen = markets?.find((m) => m.ticker === pick?.ticker) ?? null
   const price = chosen && pick ? (pick.side === 'yes' ? chosen.yesPrice : chosen.noPrice) : null
   const payout = advanceUsd !== null ? payoutIfWins(advanceUsd, price) : null
+  const ticket = chosen && pick ? ticketLine(advanceUsd, price, outcomeName(chosen, pick.side), solUsd !== null ? usd(depositValue(vault, config, solUsd)) : null, watching ? 'the' : 'your') : null
   const canBuy = eligible === true && !readOnly && !!chosen && !!pick && price !== null && !!chosen.address && advanceUsd !== null && (existing || quote.blocked === null) && step === null
 
   const confirm = async () => {
@@ -131,7 +134,9 @@ export default function StakePage() {
       <p className="lead">
         {existing
           ? `Your ${existing.stake.days}-day advance is already in your wallet. Pick a market to put it on.`
-          : 'Pick a number of days. You get that many days of your deposit’s earnings now, to bet with. Later earnings pay it back.'}
+          : watching
+            ? 'Pick a number of days and a market to see what the vault you are watching would get now, and what it buys. Later earnings pay the advance back.'
+            : 'Pick a number of days. You get that many days of your deposit’s earnings now, to bet with. Later earnings pay it back.'}
       </p>
       <EligibilityNotice />
       <div className="grid2" style={{ marginTop: 20, alignItems: 'start' }}>
@@ -146,27 +151,32 @@ export default function StakePage() {
             <input className="range" type="range" min={config.minDays} max={Math.max(maxDays, config.minDays)} value={effDays} disabled={!!existing} onChange={(e) => setDays(Number(e.target.value))} aria-label="Days to stake" />
             {!existing && quote.blocked && <Notice>{BLOCKS[quote.blocked]}</Notice>}
             <ul className="facts">
-              <li><span>You get now</span><b>{advanceUsd !== null ? usdNumber(advanceUsd) : 'Not available yet'}</b></li>
+              <li><span>{watching ? 'This vault would get now' : 'You get now'}</span><b>{advanceUsd !== null ? usdNumber(advanceUsd) : 'Not available yet'}</b></li>
               <li><span>In SOL, at today’s price</span><b>{existing ? sol(existing.stake.advanceLamports, 4) : quote.advanceLamports !== null ? `about ${sol(quote.advanceLamports, 4)}` : solUsd === null ? 'Price not available yet' : '—'}</b></li>
               <li><span>Earnings refill it by about</span><b>{!existing && quote.refillAt ? `${date(quote.refillAt)} (${quote.refillDays} ${quote.refillDays === 1 ? 'day' : 'days'})` : existing ? 'See My stakes' : '—'}</b></li>
-              <li><span>Your deposit</span><b>untouched</b></li>
+              <li><span>{watching ? 'The deposit' : 'Your deposit'}</span><b>untouched</b></li>
             </ul>
-            <p className="source">The program prices the advance from the lower of your vault’s weekly and three-day average earnings, then takes {100 - config.haircutBps / 100}% off for safety.{quote.room !== null ? ` Room left to advance: ${usd(quote.room)}.` : ''}</p>
+            <p className="source">The program prices the advance from the lower of {watching ? 'the' : 'your'} vault’s weekly and three-day average earnings, then takes {100 - config.haircutBps / 100}% off for safety.{quote.room !== null ? ` Room left to advance: ${usd(quote.room)}.` : ''}</p>
           </div>
 
           {chosen && pick && (
             <div className="card stack">
-              <h3 style={{ fontSize: 26 }}>Confirm</h3>
+              <h3 style={{ fontSize: 26 }}>{watching ? 'The ticket' : 'Confirm'}</h3>
+              {ticket && <p className="ticket-line">{ticket}</p>}
               <ul className="facts">
                 <li><span>Stake</span><b>{effDays} days</b></li>
                 <li><span>Bet on</span><b>{pick.side === 'yes' ? chosen.yesLabel : chosen.noLabel}: {chosen.title}</b></li>
-                <li><span>You spend</span><b>{advanceUsd !== null ? usdNumber(advanceUsd) : '—'} from the advance</b></li>
+                <li><span>{watching ? 'It spends' : 'You spend'}</span><b>{advanceUsd !== null ? usdNumber(advanceUsd) : '—'} from the advance</b></li>
                 <li><span>Price per share</span><b>{price !== null ? usdNumber(price) : 'Price not available yet'}</b></li>
-                <li><span>It pays if you win</span><b>{payout !== null ? `about ${usdNumber(payout)}` : 'Not available yet'}</b></li>
-                <li><span>If you lose</span><b>Nothing from your deposit</b></li>
+                <li><span>{watching ? 'It pays if it happens' : 'It pays if you win'}</span><b>{payout !== null ? `about ${usdNumber(payout)}` : 'Not available yet'}</b></li>
+                <li><span>{watching ? 'If it does not' : 'If you lose'}</span><b>{watching ? 'Nothing from the deposit' : 'Nothing from your deposit'}</b></li>
               </ul>
-              <button className="btn block" disabled={!canBuy} onClick={confirm}>{step !== null ? 'Working…' : 'Confirm and bet'}</button>
-              {readOnly && <p className="source">Connect a wallet to confirm.</p>}
+              {watching ? (
+                <ConnectPrompt>This is priced for the vault you are watching. Connect a wallet to stake days from a vault of your own.</ConnectPrompt>
+              ) : (
+                <button className="btn block" disabled={!canBuy} onClick={confirm}>{step !== null ? 'Working…' : 'Confirm and bet'}</button>
+              )}
+              {readOnly && !watching && <p className="source">Connect a wallet to confirm.</p>}
               {step !== null && (
                 <ol className="steps-line tall" aria-label="Bet progress">
                   {STEPS.map((s, i) => (<li key={s} className={i < step ? 'done' : i === step ? 'now' : ''} aria-current={i === step ? 'step' : undefined}><i aria-hidden="true" />{s}</li>))}

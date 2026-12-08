@@ -1,6 +1,7 @@
 import { useWallet } from '@solana/wallet-adapter-react'
 import { ReactNode, useCallback, useState } from 'react'
 import { explain, type ErrorInfo } from './errors'
+import { solflareBrowseLink } from '../links'
 import { shortKey, solscanTx } from './format'
 import { setStep, STEPS, useStep } from './progress'
 
@@ -77,7 +78,23 @@ export function Notice({ title, children, tone = 'warn' }: { title?: string; chi
   )
 }
 
-export function ConnectButton() {
+/** Opens this page inside Solflare's own browser, where the wallet is already there to connect. */
+export function OpenInSolflare() {
+  return <a className="link" href={solflareBrowseLink(location.href, location.origin)}>Open in Solflare</a>
+}
+
+/** Stands where an action would be when no wallet is connected: says what connecting allows, and offers it. */
+export function ConnectPrompt({ children, small = false }: { children?: ReactNode; small?: boolean }) {
+  return (
+    <div className="connect-prompt">
+      {children && <p>{children}</p>}
+      <ConnectButton label="Connect a wallet" small={small} />
+      <OpenInSolflare />
+    </div>
+  )
+}
+
+export function ConnectButton({ label = 'Connect wallet', small = true }: { label?: string; small?: boolean } = {}) {
   const { publicKey, disconnect, wallets, select, connecting } = useWallet()
   const [open, setOpen] = useState(false)
   if (publicKey) {
@@ -90,8 +107,8 @@ export function ConnectButton() {
   const sorted = [...wallets].sort((a, b) => Number(/solflare/i.test(b.adapter.name)) - Number(/solflare/i.test(a.adapter.name)))
   return (
     <>
-      <button className="btn small" onClick={() => setOpen(true)} disabled={connecting}>
-        {connecting ? 'Connecting…' : 'Connect wallet'}
+      <button className={`btn ${small ? 'small' : ''}`} onClick={() => setOpen(true)} disabled={connecting}>
+        {connecting ? 'Connecting…' : label}
       </button>
       {open && (
         <div className="modal-bg" onClick={() => setOpen(false)}>
@@ -106,6 +123,7 @@ export function ConnectButton() {
                 <span className="pill">{w.readyState === 'Installed' ? 'Detected' : /solflare/i.test(w.adapter.name) ? 'Get it' : ''}</span>
               </button>
             ))}
+            <p className="source">On a phone, or with Solflare’s app: <OpenInSolflare /></p>
             <button className="btn ghost block" style={{ marginTop: 20 }} onClick={() => setOpen(false)}>Cancel</button>
           </div>
         </div>

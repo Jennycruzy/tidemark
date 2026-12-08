@@ -1,5 +1,5 @@
 import { date } from './format'
-import { useInView } from '../landing/motion'
+import { useEntrance } from '../landing/motion'
 
 export interface ChartPoint {
   t: number
@@ -8,7 +8,7 @@ export interface ChartPoint {
 
 /** A plain line chart: time across, dollars up. */
 export function LineChart({ points, label, height = 220 }: { points: ChartPoint[]; label: string; height?: number }) {
-  const [ref, seen] = useInView<SVGSVGElement>(0.3)
+  const [ref, phase] = useEntrance<SVGSVGElement>(0.3)
   if (points.length < 2) return <p className="source">Not enough readings yet to draw a chart.</p>
   const W = 640
   const H = height
@@ -25,7 +25,7 @@ export function LineChart({ points, label, height = 220 }: { points: ChartPoint[
   const area = `${line} L${x(maxT).toFixed(1)} ${y(minV)} L${x(minT).toFixed(1)} ${y(minV)} Z`
   const last = points[points.length - 1]
   return (
-    <svg ref={ref} className={`chart ${seen ? 'seen' : ''}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+    <svg ref={ref} className={`chart ${phase === 'waiting' ? '' : 'seen'}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       <path className="area" d={area} fill="var(--brand)" fillOpacity="0.28" />
       <path className="line" pathLength={1} d={line} fill="none" stroke="var(--heading)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
       <line x1={pad.l} x2={W - pad.r} y1={y(minV)} y2={y(minV)} stroke="var(--line)" />
