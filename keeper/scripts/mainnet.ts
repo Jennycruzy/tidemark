@@ -1,0 +1,183 @@
+// Sets Tidemark up on mainnet and opens a vault, one step at a time. Every
+// step is built, signed and simulated first, and the simulation is printed.
+// Nothing is sent unless SEND=1, and a step whose simulation fails is never sent.
+//
+//   TIDEMARK_RPC_URL=... TIDEMARK_KEYPAIR_PATH=<key file> STEP=<step> [SEND=1] \
+//     npx vite-node scripts/mainnet.ts
+//
+// Steps, in order: config, table, register, open, deposit, hedge, observe.
+// One wallet is the upgrade authority, the fee payer and the vault's owner.
+// DEPOSIT_SOL sets the deposit (default 0.5).
+
+import { readFileSync } from "node:fs";
+import { AddressLookupTableAccount, ComputeBudgetProgram, Connection, Keypair, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
+import { MAINNET, MAINNET_VENUES, initConfigIx, settingsFrom } from "../src/initConfig.ts";
+import { readPins } from "../src/pins.ts";
+import { decodeConfig as keeperConfig, decodeVault } from "../src/layout.ts";
+import { lookupTableInstructions, sharedAddresses } from "../src/lookupTable.ts";
+import { addresses, observeIx } from "../src/instructions.ts";
+import { buildRegisterInstructions, compileRegister, sendRegister } from "../../app/src/tidemark/register";
+import { decodeConfig as appConfig } from "../../app/src/tidemark/state/config";
+import { openVault } from "../../app/src/tidemark/ix/openVault";
+import { createQuoteAccount } from "../../app/src/tidemark/ata";
+import { deposit } from "../../app/src/tidemark/ix/deposit";
+import { hedge } from "../../app/src/tidemark/ix/hedge";
+
+const PROGRAM = new PublicKey("xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57");
+const PHOENIX = new PublicKey("EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih");
+const need = (n: string) => {
+  const v = process.env[n];
+  if (!v) throw new Error(`${n} is not set`);
+  return v;
+};
+const conn = new Connection(need("TIDEMARK_RPC_URL"), "confirmed");
+const wallet = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(need("TIDEMARK_KEYPAIR_PATH"), "utf8"))));
+const owner = wallet.publicKey;
+const step = need("STEP");
+const SEND = process.env.SEND === "1";
+const PRIORITY = Number(process.env.PRIORITY_MICROLAMPORTS ?? 20_000);
+const { config: configKey, state: stateKey, authority } = addresses(PROGRAM, owner);
+const trader = PublicKey.findProgramAddressSync([Buffer.from("trader"), authority.toBytes(), Buffer.from([0, 0])], PHOENIX)[0];
+
+const sol = (lamports: number | bigint) => (Number(lamports) / 1e9).toFixed(9);
+const balance = () => conn.getBalance(owner, "confirmed");
+
+/** Simulate; print; send only when asked and only when the simulation passed. */
+async function run(what: string, ixs: TransactionInstruction[], tables: AddressLookupTableAccount[] = []) {
+  console.log(`\n== ${what}`);
+  const build = async (units: number) => {
+    const bh = await conn.getLatestBlockhash("confirmed");
+    const all = [ComputeBudgetProgram.setComputeUnitLimit({ units }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: PRIORITY }), ...ixs];
+    const tx = new VersionedTransaction(new TransactionMessage({ payerKey: owner, recentBlockhash: bh.blockhash, instructions: all }).compileToV0Message(tables));
+    tx.sign([wallet]);
+    return { tx, bh };
+  };
+  const first = await build(1_400_000);
+  const sim = await conn.simulateTransaction(first.tx, { sigVerify: true, commitment: "confirmed" });
+  const used = sim.value.unitsConsumed ?? 0;
+  console.log(`   simulation: ${sim.value.err ? "FAILED " + JSON.stringify(sim.value.err) : "ok"}, ${used} compute units, ${first.tx.serialize().length} bytes`);
+  if (sim.value.err) {
+    for (const l of sim.value.logs ?? []) console.log(`     ${l}`);
+    throw new Error(`${what}: the simulation failed, nothing was sent`);
+  }
+  if (!SEND) {
+    console.log("   not sent (SEND is not 1)");
+    return null;
+  }
+  const before = await balance();
+  const { tx, bh } = await build(Math.min(1_400_000, Math.ceil(used * 1.25) + 20_000));
+  const signature = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: false, preflightCommitment: "confirmed", maxRetries: 5 });
+  console.log(`   sent: ${signature}`);
+  const res = await conn.confirmTransaction({ signature, ...bh }, "confirmed");
+  if (res.value.err) throw new Error(`${what}: landed with an error ${JSON.stringify(res.value.err)} (${signature})`);
+  const after = await balance();
+  console.log(`   confirmed. https://solscan.io/tx/${signature}`);
+  console.log(`   wallet ${sol(before)} -> ${sol(after)} SOL (${sol(after - before)})`);
+  return signature;
+}
+
+async function loadConfig() {
+  const info = await conn.getAccountInfo(configKey, "confirmed");
+  if (!info) throw new Error("the config account does not exist yet: run STEP=config first");
+  return { keeper: keeperConfig(info.data), app: appConfig(info.data) };
+}
+async function loadTable(): Promise<AddressLookupTableAccount[]> {
+  const key = process.env.TIDEMARK_LOOKUP_TABLE;
+  if (!key) return [];
+  const t = (await conn.getAddressLookupTable(new PublicKey(key))).value;
+  if (!t) throw new Error("the lookup table was not found");
+  return [t];
+}
+
+console.log(`wallet ${owner.toBase58()}  balance ${sol(await balance())} SOL  step ${step}  ${SEND ? "SENDING" : "simulate only"}`);
+console.log(`config ${configKey.toBase58()}  vault state ${stateKey.toBase58()}  vault authority ${authority.toBase58()}  trader ${trader.toBase58()}`);
+
+if (step === "config") {
+  if (await conn.getAccountInfo(configKey)) throw new Error("the config already exists");
+  const { pins, checked } = await readPins(conn);
+  for (const c of checked) console.log(`   ${c.name.padEnd(22)} ${c.address}  owner ${c.owner ?? "(no account)"}  ${c.bytes ?? "-"} bytes`);
+  // The two authorities are signing addresses of Phoenix and hold no account; everything else must exist.
+  const missing = checked.filter((c) => !c.owner && !c.name.endsWith("authority"));
+  if (missing.length) throw new Error(`pinned accounts do not exist: ${missing.map((c) => c.name).join(", ")}`);
+  console.log(`   tick size ${pins.tickSize}, lot ${pins.lotsLamports} lamports, asset id ${pins.assetId}`);
+  for (const [k, s] of Object.entries(MAINNET)) console.log(`   ${k.padEnd(18)} ${String(s.value).padStart(12)}`);
+  for (const v of MAINNET_VENUES) console.log(`   route program ${v.toBase58()}`);
+  const pauseKey = new PublicKey(process.env.TIDEMARK_PAUSE_KEY ?? owner.toBase58());
+  console.log(`   pause key ${pauseKey.toBase58()}`);
+  await run("init_config", [initConfigIx({ programId: PROGRAM, deployer: owner, pauseKey, pins, venues: MAINNET_VENUES, settings: settingsFrom(MAINNET) })]);
+} else if (step === "table") {
+  const { keeper } = await loadConfig();
+  const wanted = sharedAddresses(keeper);
+  const existing = process.env.TIDEMARK_LOOKUP_TABLE ? new PublicKey(process.env.TIDEMARK_LOOKUP_TABLE) : null;
+  if (!existing) {
+    const slot = (await conn.getSlot("finalized")) - 1;
+    const { table, instructions } = lookupTableInstructions(owner, owner, slot, wanted);
+    console.log(`   lookup table will be ${table.toBase58()} with ${wanted.length} addresses, in ${instructions.length} transactions`);
+    console.log("   only the first can be simulated before the table exists; set TIDEMARK_LOOKUP_TABLE to that address and run this step again for the rest");
+    await run("create the lookup table", instructions[0]);
+  } else {
+    const have = (await conn.getAddressLookupTable(existing)).value;
+    if (!have) throw new Error("the lookup table was not found");
+    const held = new Set(have.state.addresses.map((a) => a.toBase58()));
+    const missing = wanted.filter((a) => !held.has(a.toBase58()));
+    console.log(`   table holds ${held.size} of ${wanted.length} addresses; ${missing.length} to add`);
+    const { AddressLookupTableProgram } = await import("@solana/web3.js");
+    for (let i = 0; i < missing.length; i += 20) {
+      const ix = AddressLookupTableProgram.extendLookupTable({ lookupTable: existing, authority: owner, payer: owner, addresses: missing.slice(i, i + 20) });
+      await run(`extend the lookup table (${Math.min(i + 20, missing.length)} of ${missing.length})`, [ix]);
+      if (!SEND) break;
+    }
+  }
+} else if (step === "register") {
+  if (await conn.getAccountInfo(trader)) throw new Error("the Phoenix trader account already exists");
+  const { instructions, response } = await buildRegisterInstructions(owner, owner);
+  console.log(`   Phoenix returned ${instructions.length} instructions; trader ${response.traderPda}; onboarder ${response.traderOnboarder}; max positions ${response.maxPositions}`);
+  for (const [i, ix] of instructions.entries()) console.log(`   ${i}: program ${ix.programId.toBase58()}, ${ix.keys.length} accounts, ${ix.data.length} bytes, signers ${ix.keys.filter((k) => k.isSigner).map((k) => k.pubkey.toBase58()).join(", ")}`);
+  const allowedSigners = new Set([owner.toBase58(), response.traderOnboarder]);
+  for (const ix of instructions) {
+    if (!ix.programId.equals(PHOENIX)) throw new Error(`unexpected program ${ix.programId.toBase58()} in the registration`);
+    for (const k of ix.keys) if (k.isSigner && !allowedSigners.has(k.pubkey.toBase58())) throw new Error(`unexpected signer ${k.pubkey.toBase58()}`);
+  }
+  const bh = await conn.getLatestBlockhash("confirmed");
+  const tx = compileRegister(owner, instructions, bh.blockhash);
+  const sim = await conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" });
+  console.log(`   simulation: ${sim.value.err ? "FAILED " + JSON.stringify(sim.value.err) : "ok"}, ${sim.value.unitsConsumed} compute units, ${tx.serialize().length} bytes`);
+  if (sim.value.err) {
+    for (const l of sim.value.logs ?? []) console.log(`     ${l}`);
+    throw new Error("registration simulation failed, nothing was sent");
+  }
+  if (SEND) {
+    const before = await balance();
+    tx.sign([wallet]);
+    const signature = await sendRegister(owner, owner, tx, response.maxPositions);
+    console.log(`   Phoenix co-signed and sent: ${signature}`);
+    const res = await conn.confirmTransaction({ signature, ...bh }, "confirmed");
+    if (res.value.err) throw new Error(`registration landed with an error ${JSON.stringify(res.value.err)}`);
+    const after = await balance();
+    console.log(`   confirmed. https://solscan.io/tx/${signature}`);
+    console.log(`   wallet ${sol(before)} -> ${sol(after)} SOL (${sol(after - before)})`);
+  } else console.log("   not sent (SEND is not 1)");
+} else if (step === "open") {
+  const { app } = await loadConfig();
+  if (await conn.getAccountInfo(stateKey)) throw new Error("the vault already exists");
+  await run("create the vault's dollar account and open_vault", [createQuoteAccount(owner, authority, app.quoteMint, app.quoteTokenProgram), openVault(owner, app)]);
+} else if (step === "deposit") {
+  const { app } = await loadConfig();
+  const lamports = BigInt(Math.round(Number(process.env.DEPOSIT_SOL ?? 0.5) * 1e9));
+  console.log(`   deposit ${sol(lamports)} SOL`);
+  await run(`deposit ${sol(lamports)} SOL`, [deposit(owner, app, lamports)]);
+} else if (step === "hedge") {
+  const { app } = await loadConfig();
+  await run("hedge", [hedge(owner, app)]);
+} else if (step === "observe") {
+  const { keeper } = await loadConfig();
+  await run("observe", [observeIx({ programId: PROGRAM, owner, cfg: keeper, trader })], await loadTable());
+} else if (step === "status") {
+  const info = await conn.getAccountInfo(stateKey, "confirmed");
+  if (!info) console.log("   no vault yet");
+  else {
+    const v = decodeVault(info.data);
+    const r = v.readings[v.readings.length - 1];
+    console.log(`   vault: ${v.solLamports} lamports, hedge ${v.hedge ? "on" : "off"}, ${v.readings.length} readings, last position ${r ? r.baseLots : "-"} lots, funding so far ${r ? r.funding : "-"}`);
+  }
+} else throw new Error(`unknown step ${step}`);
