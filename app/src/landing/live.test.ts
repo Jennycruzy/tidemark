@@ -52,6 +52,14 @@ describe('the example market', () => {
     ], 1000)
     expect(out?.ticker).toBe('soon')
   })
+  it('prefers an open sports long shot over a favourite that closes sooner', () => {
+    const out = exampleMarket([
+      market({ ticker: 'favourite', closeTime: 2000, yesPrice: 0.6 }),
+      market({ ticker: 'longshot', closeTime: 5000, yesPrice: 0.05 }),
+      market({ ticker: 'dust', closeTime: 1500, yesPrice: 0.004 }),
+    ], 1000)
+    expect(out?.ticker).toBe('longshot')
+  })
   it('uses a crypto market only when nothing else is open, and nothing when nothing is', () => {
     expect(exampleMarket([market({ ticker: 'crypto', league: 'WXSOL60M' })], 1000)?.ticker).toBe('crypto')
     expect(exampleMarket([market({ closeTime: 900 })], 1000)).toBeNull()

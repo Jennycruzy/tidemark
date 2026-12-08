@@ -39,12 +39,19 @@ export function stakesAtRate(bundled: TimeStakeRow[], rates: LiveRates | null, d
   return stakes.every((s) => s.advance > 0) ? { stakes, live: true } : { stakes: bundled, live: false }
 }
 
-/** The market the example ticket is priced on: a sports market still open with a Yes price, the one closing soonest; an hourly crypto market only if there is no other. */
+/** A Yes price in this range is a long shot: the kind of ticket a small advance is for. */
+const LONG_SHOT = { from: 0.03, to: 0.15 }
+
+/**
+ * The market the example ticket is priced on, among those still open with a Yes price: a sports long shot,
+ * the one closing soonest; with none, the sports market closing soonest; an hourly crypto market only if there is no other.
+ */
 export function exampleMarket(markets: WorldMarket[], now: number): WorldMarket | null {
   const open = markets.filter((m) => m.yesPrice !== null && m.yesPrice > 0 && m.yesPrice < 1 && (m.closeTime === null || m.closeTime > now))
   const byClose = (a: WorldMarket, b: WorldMarket) => (a.closeTime ?? Infinity) - (b.closeTime ?? Infinity)
   const sport = open.filter((m) => !isCryptoSeries(m.league)).sort(byClose)
-  return sport[0] ?? open.sort(byClose)[0] ?? null
+  const longShot = sport.find((m) => m.yesPrice! >= LONG_SHOT.from && m.yesPrice! <= LONG_SHOT.to)
+  return longShot ?? sport[0] ?? open.sort(byClose)[0] ?? null
 }
 
 /** "14.4%": one decimal, as the bundled figures are written. */

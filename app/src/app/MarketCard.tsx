@@ -23,7 +23,7 @@ export default function MarketCard({ market: m, selected, disabled, onPick }: Pr
   const left = m.closeTime ? countdown(m.closeTime, now) : null
   const closed = left === 'closed'
   const crypto = isCryptoSeries(m.league)
-  const toBeat = crypto && m.yesLabel !== 'Yes' ? m.yesLabel : null
+  const toBeat = crypto && m.yesLabel !== 'Yes' ? m.yesLabel.replace(/^price to beat:?\s*/i, '') : null
   return (
     <article className={`mc ${selected ? 'sel' : ''}`} aria-label={m.title}>
       <header>

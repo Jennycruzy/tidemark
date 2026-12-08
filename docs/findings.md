@@ -117,7 +117,7 @@ from Solana mainnet. The test that shows each point is named next to it.
   Whether the 0.50 dollar fee is taken from the trader's balance or from the amount could not be seen from
   a transaction: the payout equalled the amount asked for. Ember takes no fee and has no delay: its
   redemption is one for one and immediate (see above).
-- **Native SOL collateral has room.** Phoenix's cap is 1,000,000 SOL per trader and 50,000 SOL globally, of
+- **Native SOL collateral has room.** Phoenix's cap is 1,000 SOL per trader and 50,000 SOL globally, of
   which 7,837 SOL is used.
 - **The built program is 142,416 bytes.** Its program-data account needs 142,461 bytes, 0.7244 SOL of rent
   at the current rate (5,080 lamports a byte including the 128-byte overhead, from
