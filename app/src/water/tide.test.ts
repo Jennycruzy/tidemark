@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advanceSpring, fracFor, levelAtTime, levelFor, refillProgress, sequenceAt, SEQ_END, storyAt, STORY, tickStep, ticks, windowFor } from './tide'
+import { advanceSpring, fracFor, levelAtTime, levelFor, refillProgress, sequenceAt, SEQ_END, storyAt, STORY, tickStep, ticks, vaultLevel, vaultScale, windowFor } from './tide'
 
 const S = { deposit: 1000, advance: 11.81, medianDays: 22 }
 
@@ -109,5 +109,23 @@ describe('the scroll story', () => {
       expect(Math.abs(cur - prev)).toBeLessThan(0.02)
       prev = cur
     }
+  })
+})
+
+describe('the vault panel', () => {
+  it('puts the level one outstanding advance below the mark', () => {
+    expect(vaultLevel(1000, 0)).toBe(1000)
+    expect(vaultLevel(1000, 25.5)).toBeCloseTo(974.5, 10)
+    expect(vaultLevel(10, 40)).toBe(0)
+    expect(vaultLevel(1000, -3)).toBe(1000)
+  })
+  it('zooms the gauge so an outstanding advance is visible, and to a small range when there is none', () => {
+    expect(vaultScale(1000, 100, 20)).toBe(30)
+    expect(vaultScale(1000, 100, 200)).toBe(300)
+    expect(vaultScale(1000, null, 0)).toBe(30)
+    expect(vaultScale(1000, 5, 0)).toBe(10)
+    const w = windowFor(1000, vaultScale(1000, 100, 20))
+    expect(fracFor(vaultLevel(1000, 20), w)).toBeLessThan(fracFor(1000, w))
+    expect(fracFor(vaultLevel(1000, 20), w)).toBeGreaterThan(0)
   })
 })

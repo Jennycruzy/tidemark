@@ -8,7 +8,8 @@ import {
 } from '../tidemark'
 import { useApp } from './context'
 import { EligibilityNotice } from './Eligibility'
-import { date, dateTime, sol, usd, usdNumber } from './format'
+import MarketCard from './MarketCard'
+import { date, sol, usd, usdNumber } from './format'
 import { maxDaysAllowed, quoteStake, type StakeBlock } from './model'
 import { useSend } from './send'
 import { planWithDebtRoute } from './routes'
@@ -166,8 +167,8 @@ export default function StakePage() {
               <button className="btn block" disabled={!canBuy} onClick={confirm}>{step !== null ? 'Working…' : 'Confirm and bet'}</button>
               {readOnly && <p className="source">Connect a wallet to confirm.</p>}
               {step !== null && (
-                <ol className="progress">
-                  {STEPS.map((s, i) => (<li key={s} className={i < step ? 'done' : i === step ? 'now' : ''}>{i < step ? '✓ ' : ''}{s}</li>))}
+                <ol className="steps-line tall" aria-label="Bet progress">
+                  {STEPS.map((s, i) => (<li key={s} className={i < step ? 'done' : i === step ? 'now' : ''} aria-current={i === step ? 'step' : undefined}><i aria-hidden="true" />{s}</li>))}
                 </ol>
               )}
               <ErrorText error={error} />
@@ -193,20 +194,7 @@ export default function StakePage() {
             {markets === null && <p className="source">Loading markets…</p>}
             {markets?.length === 0 && !marketsError && <p className="source">No live markets match.</p>}
             {markets?.map((m) => (
-              <div key={m.ticker} className={`market ${pick?.ticker === m.ticker ? 'sel' : ''}`}>
-                <div>
-                  <h4>{m.title}</h4>
-                  <small>{[m.league, m.closeTime ? `closes ${dateTime(m.closeTime)}` : null].filter(Boolean).join(' · ') || m.ticker.slice(0, 12)}</small>
-                </div>
-                <div className="sides">
-                  <button className="side" disabled={eligible !== true} aria-pressed={pick?.ticker === m.ticker && pick.side === 'yes'} onClick={() => setPick({ ticker: m.ticker, side: 'yes' })}>
-                    {m.yesLabel}<br /><small>{m.yesPrice !== null ? usdNumber(m.yesPrice) : 'no price'}</small>
-                  </button>
-                  <button className="side" disabled={eligible !== true} aria-pressed={pick?.ticker === m.ticker && pick.side === 'no'} onClick={() => setPick({ ticker: m.ticker, side: 'no' })}>
-                    {m.noLabel}<br /><small>{m.noPrice !== null ? usdNumber(m.noPrice) : 'no price'}</small>
-                  </button>
-                </div>
-              </div>
+              <MarketCard key={m.ticker} market={m} disabled={eligible !== true} selected={pick?.ticker === m.ticker ? pick.side : null} onPick={(side) => setPick({ ticker: m.ticker, side })} />
             ))}
           </div>
         </div>

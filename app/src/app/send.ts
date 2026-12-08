@@ -2,6 +2,7 @@ import { useConnection, useWallet } from '@solana/wallet-adapter-react'
 import { AddressLookupTableAccount, TransactionInstruction, VersionedTransaction } from '@solana/web3.js'
 import { useCallback } from 'react'
 import { confirmSignature } from '../tidemark'
+import { setStep } from './progress'
 import { budgetInstructions, compile, priorityFee, UNIT_LIMITS, unitsFromSimulation, type Kind } from './routes'
 
 const POLL = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -20,6 +21,7 @@ export function useSend() {
   const sendBuilt = useCallback(
     async (kind: Kind, build: Build): Promise<string> => {
       if (!publicKey) throw new Error('Connect a wallet first.')
+      setStep('simulate')
       const limit = UNIT_LIMITS[kind]
       const fee = await priorityFee(connection)
       let latest = await connection.getLatestBlockhash('confirmed')
@@ -40,9 +42,12 @@ export function useSend() {
           latest = await connection.getLatestBlockhash('confirmed')
           tx.message.recentBlockhash = latest.blockhash
         }
+        setStep('sign')
         last = await sendTransaction(tx, connection, { skipPreflight: false })
+        setStep('sent')
         await confirmSignature(connection, last, latest.lastValidBlockHeight, POLL)
       }
+      setStep('confirmed')
       return last
     },
     [connection, publicKey, sendTransaction],

@@ -158,3 +158,16 @@ export function levelAtTime(t: number, s: Sequence): { level: number; seq: SeqSt
   // Once the sequence is over the water is at the mark, exactly.
   return { level: seq.phase === 'settled' || seq.phase === 'rest' ? (Math.abs(spring.x - seq.target) < 0.005 ? seq.target : spring.x) : spring.x, seq }
 }
+
+/* ---- the vault panel ---------------------------------------------------------------------- */
+
+/**
+ * The draw-down the vault gauge is zoomed to. With an advance outstanding the gauge is scaled so the
+ * advance fills about a third of the window; with none it shows a 3% range (never less than 1%) so
+ * the hourly rise can be seen. The tick labels always carry the real dollars.
+ */
+export const vaultScale = (mark: number, limit: number | null, outstanding: number): number =>
+  outstanding > 0 ? Math.max(outstanding * 1.5, mark * 0.001) : Math.max(Math.min(limit ?? Infinity, mark * 0.03), mark * 0.01)
+
+/** The vault's level in dollars: the mark (deposit value) less what a stake has advanced and earnings have not yet refilled. */
+export const vaultLevel = (mark: number, outstanding: number): number => Math.max(0, mark - Math.max(0, outstanding))

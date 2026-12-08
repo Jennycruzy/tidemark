@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { isFixtureMode } from '../data'
 import { useApp } from './context'
 import { explain } from './errors'
+import { ThemeToggle } from './Theme'
 import { ConnectButton, Notice } from './ui'
 
 export default function Layout() {
@@ -17,7 +18,7 @@ export default function Layout() {
             <NavLink to="/app/stake">Stake days</NavLink>
             <NavLink to="/app/stakes">My stakes</NavLink>
           </nav>
-          <ConnectButton />
+          <div className="appbar-end"><ThemeToggle /><ConnectButton /></div>
         </div>
       </div>
       <main className="wrap page">

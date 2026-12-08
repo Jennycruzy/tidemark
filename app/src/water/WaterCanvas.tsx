@@ -14,6 +14,8 @@ export interface WaterScene {
   calm: number
   /** Coral draw-down band between two heights, when a stake has drawn the water down. */
   band: { top: number; bottom: number; a: number } | null
+  /** Ruler ticks drawn on the left edge: a share of the panel height and a label. */
+  ruler?: { f: number; label: string }[]
   /** A stream pouring in from the top to the surface, 0..1. */
   pour: number
 }
@@ -139,6 +141,27 @@ export default function WaterCanvas({ scene, tick, label }: { scene: { current: 
         ctx.fillStyle = 'rgba(233,255,244,0.55)'
         const x = w * 0.5
         ctx.fillRect(x - 3, 0, 6, Math.max(0, surface))
+      }
+      if (s.ruler) {
+        ctx.font = '12px "DM Sans", system-ui, sans-serif'
+        ctx.textBaseline = 'middle'
+        ctx.fillStyle = 'rgba(6,43,42,0.7)'
+        ctx.fillRect(0, 0, 56, h)
+        ctx.strokeStyle = 'rgba(233,255,244,0.28)'
+        ctx.beginPath()
+        ctx.moveTo(56, 0)
+        ctx.lineTo(56, h)
+        ctx.stroke()
+        for (const r of s.ruler) {
+          const y = h * (1 - r.f)
+          ctx.fillStyle = '#a9d6c8'
+          ctx.fillText(r.label, 10, y)
+          ctx.strokeStyle = 'rgba(233,255,244,0.5)'
+          ctx.beginPath()
+          ctx.moveTo(48, y)
+          ctx.lineTo(56, y)
+          ctx.stroke()
+        }
       }
       for (const d of s.drops) {
         ctx.fillStyle = `rgba(233,255,244,${d.a.toFixed(3)})`

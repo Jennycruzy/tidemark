@@ -2,6 +2,7 @@ import { useWallet } from '@solana/wallet-adapter-react'
 import { ReactNode, useCallback, useState } from 'react'
 import { explain, type ErrorInfo } from './errors'
 import { shortKey, solscanTx } from './format'
+import { setStep, STEPS, useStep } from './progress'
 
 export function useAction() {
   const [busy, setBusy] = useState(false)
@@ -11,10 +12,12 @@ export function useAction() {
     setBusy(true)
     setError(null)
     setSignature(null)
+    setStep(null)
     try {
       return await fn()
     } catch (e) {
       setError(explain(e))
+      setStep(null)
       return undefined
     } finally {
       setBusy(false)
@@ -33,9 +36,28 @@ export function ErrorText({ error }: { error: ErrorInfo | null }) {
   )
 }
 
-export function Result({ error, signature }: { error: ErrorInfo | null; signature: string | null }) {
+const STEP_LABEL = { simulate: 'Simulate', sign: 'Sign', sent: 'Sent', confirmed: 'Confirmed' } as const
+
+/** A short stepped line for a transaction: simulate, sign, sent, confirmed. */
+export function Steps({ at }: { at: (typeof STEPS)[number] }) {
+  const n = STEPS.indexOf(at)
+  return (
+    <ol className="steps-line" aria-label={`Transaction progress: ${STEP_LABEL[at]}`}>
+      {STEPS.map((s, i) => (
+        <li key={s} className={i < n || at === 'confirmed' ? 'done' : i === n ? 'now' : ''} aria-current={i === n ? 'step' : undefined}>
+          <i aria-hidden="true" />
+          {STEP_LABEL[s]}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export function Result({ error, signature, busy }: { error: ErrorInfo | null; signature: string | null; busy?: boolean }) {
+  const step = useStep()
   return (
     <>
+      {(busy || signature) && !error && <Steps at={signature ? 'confirmed' : step ?? 'simulate'} />}
       <ErrorText error={error} />
       {signature && (
         <p className="ok">

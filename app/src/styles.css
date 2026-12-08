@@ -86,7 +86,7 @@ button, input, select { font: inherit; color: inherit; }
 .source { margin-top: 16px; font-size: 13px; color: var(--muted); }
 
 /* app */
-.app { min-height: 100vh; background: var(--card); }
+.app { min-height: 100vh; background: var(--paper); }
 .appbar { border-bottom: 1px solid var(--line); }
 .appbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 16px; }
 .tabs { display: flex; gap: 6px; }

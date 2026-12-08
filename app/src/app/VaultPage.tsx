@@ -7,6 +7,7 @@ import {
 } from '../tidemark'
 import { VAULT_AT } from '../tidemark/state/vault'
 import { LineChart } from './charts'
+import VaultTide from './VaultTide'
 import { useApp } from './context'
 import { date, sol, usd, usdNumber } from './format'
 import { depositValue, lookbackRate, reserveGap, weekRate } from './model'
@@ -232,6 +233,14 @@ export default function VaultPage() {
     <>
       <h1>Your vault</h1>
       <p className="lead">Your deposit earns every hour. Stake days of those earnings on a match, and the deposit stays yours.</p>
+      <VaultTide
+        mark={value !== null ? Number(value) / 1e6 : null}
+        outstanding={Number(vault.advanceOutstanding) / 1e6}
+        limit={limit !== null ? Number(limit) / 1e6 : null}
+        hourly={points.map((p) => p.v)}
+        held={off}
+        empty={value === null ? 'The dollar value of your deposit is not available right now, so the gauge waits.' : 'Nothing is deposited yet. Your first deposit will fill this.'}
+      />
       <div className="grid3">
         <div className="card kpi">
           <small>Your deposit</small>

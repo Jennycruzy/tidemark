@@ -117,7 +117,7 @@ export default function Story() {
           <h2>How it works</h2>
           <ol className="story-steps">
             {STEPS.map((s, n) => (
-              <li key={s.title} data-n={n}>
+              <li key={s.title} data-n={n} data-num={n + 1}>
                 <h3>{s.title}</h3>
                 <p>{s.body}</p>
               </li>
