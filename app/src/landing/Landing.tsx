@@ -20,7 +20,7 @@ export default function Landing() {
   const market = useExampleMarket()
   const { stakes, live } = stakesAtRate(TIME_STAKES, rates, 1000)
   const inSolflare = solflareBrowseLink(`${location.origin}/app`, location.origin)
-  useEffect(() => { document.title = 'Tidemark: stake days, not dollars' }, [])
+  useEffect(() => { document.title = 'Tidemark: no-loss betting on Solana' }, [])
   return (
     <div>
       <header className="wrap nav">
@@ -41,7 +41,7 @@ export default function Landing() {
           </div>
           <div className="hero-copy">
             <p className="lead">
-              Stake days, not dollars.<span className="lead-more"> Deposit once and it earns every hour. When you want a stake in a match, you stake time: “30 days on Arsenal”. You get an advance on those 30 days of earnings now, to bet with. If you lose, your deposit is untouched.</span>
+              No-loss betting on Solana. You bet what your deposit earns, never the deposit.<span className="lead-more"> Deposit once and it earns every hour. To bet, you stake days, not dollars: “30 days on Arsenal”. You get an advance on those 30 days of earnings now, to bet with. If you lose, your deposit is untouched.</span>
             </p>
             <div className="row">
               <Link className="btn" to="/app">Open the app</Link>
