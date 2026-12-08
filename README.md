@@ -41,7 +41,7 @@ web app in [`app/`](app) and a keeper in [`keeper/`](keeper). World's docs descr
 
 ## Live on mainnet
 
-- **App:** [tidemark-chi.vercel.app](https://tidemark-chi.vercel.app) (landing page at `/`, the app at `/app`)
+- **App:** [usetidemark.site](https://usetidemark.site) (landing page at `/`, the app at `/app`)
 - **Program:** [`xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57`](https://solscan.io/account/xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57),
   the same bytes the tests run
 - **Settings account:** [`4XBrhuz6…CmLmL`](https://solscan.io/account/4XBrhuz6ek96MdxYMzxN9TNW9ap6BpbfSwxZ8spCmLmL), written once
@@ -87,10 +87,10 @@ real Phoenix, Ember and Jupiter programs ([results](evidence/fork/results.md)).
 
 **A. Watch a live vault**
 
-Open [tidemark-chi.vercel.app/app](https://tidemark-chi.vercel.app/app) with no wallet. The app shows the
+Open [usetidemark.site/app](https://usetidemark.site/app) with no wallet. The app shows the
 vault that is open on mainnet: the deposit, what it has earned hour by hour, and on
-[Stakes](https://tidemark-chi.vercel.app/app/stakes) each stake with the market it bet on, its result and
-links to its transactions. [Stake days](https://tidemark-chi.vercel.app/app/stake) prices a stake against
+[Stakes](https://usetidemark.site/app/stakes) each stake with the market it bet on, its result and
+links to its transactions. [Stake days](https://usetidemark.site/app/stake) prices a stake against
 the vault's recorded funding and lists World's live markets. Everything on those pages is read from the
 chain and from World; nothing is a mock.
 
