@@ -33,7 +33,23 @@ import { decodeStake } from "../../app/src/tidemark/state/stake";
 const url = process.env.FORK_URL;
 if (!url) throw new Error("FORK_URL is not set");
 const until = Number(process.env.FORK_UNTIL ?? 99);
+let lastRouteAccounts: string[] = [];
 const fork = new Fork(url);
+// On a fork only on-chain pools can be used (see the notes): the aggregator is asked to leave out venues that price from an off-chain feed.
+if (process.env.FORK_DEXES) {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = ((input: any, init?: any) => {
+    const u = typeof input === "string" ? input : input.url ?? String(input);
+    const p = realFetch(u.includes("/swap/v1/quote?") && !u.includes("dexes=") ? `${u}&dexes=${encodeURIComponent(process.env.FORK_DEXES!)}` : input, init);
+    if (!u.includes("/swap-instructions")) return p;
+    return p.then(async (res) => {
+      // remember the accounts of the route just built, so a pool copy that is older than the quote can be copied again
+      const body: any = await res.clone().json().catch(() => null);
+      lastRouteAccounts = [...new Set<string>([body?.swapInstruction, ...(body?.setupInstructions ?? []), body?.cleanupInstruction].filter(Boolean).flatMap((i: any) => i.accounts.map((a: any) => a.pubkey as string)))];
+      return res;
+    });
+  }) as typeof fetch;
+}
 const PROGRAM = new PublicKey("xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57");
 const DEPOSIT_SOL = Number(process.env.FORK_SOL ?? 1);
 const LAMPORTS = BigInt(Math.round(DEPOSIT_SOL * 1e9));
@@ -76,6 +92,26 @@ const load = (name: string) => {
 for (const n of ["payer", "owner", "deployer", "pauseKey", "oracle", "onboarder"]) keys[n] = load(n);
 if (stateFile) writeFileSync(stateFile, JSON.stringify(Object.fromEntries(Object.entries(keys).map(([n, k]) => [n, [...k.secretKey]]))), { mode: 0o600 });
 
+// Every transaction this run sends is measured: what it cost the fee payer and the owner, the fee itself, and the rent of the accounts it created.
+const spend: { step: string; what: string; payer: number; owner: number; fee: number; rent: number }[] = [];
+{
+  const sendRaw = fork.send.bind(fork) as any;
+  (fork as any).send = async (step: string, what: string, ixs: any, signers: any, opts: any) => {
+    const p0 = await fork.conn.getBalance(keys.payer.publicKey, "confirmed");
+    const o0 = await fork.conn.getBalance(keys.owner.publicKey, "confirmed");
+    const r = await sendRaw(step, what, ixs, signers, opts);
+    const p1 = await fork.conn.getBalance(keys.payer.publicKey, "confirmed");
+    const o1 = await fork.conn.getBalance(keys.owner.publicKey, "confirmed");
+    const tx: any = await fork.conn.getTransaction(r.row.signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 }).catch(() => null);
+    let rent = 0;
+    if (tx?.meta) {
+      const n = tx.meta.preBalances.length;
+      for (let i = 0; i < n; i++) if (tx.meta.preBalances[i] === 0 && tx.meta.postBalances[i] > 0) rent += tx.meta.postBalances[i];
+    }
+    spend.push({ step, what: r.row.what, payer: p1 - p0, owner: o1 - o0, fee: tx?.meta?.fee ?? 0, rent });
+    return r;
+  };
+}
 const info = await fork.assertFork();
 console.log(`fork: Surfpool ${info.version}, genesis ${info.genesis}`);
 await fork.rpc("surfnet_resumeClock").catch(() => {}); // an earlier run may have stopped with the clock paused
@@ -300,10 +336,10 @@ async function routedSend(step: string, what: string, direction: "sell" | "buy",
   }
   throw new Error(`step failed after 12 routes: ${last!.row.outcome}`);
 }
-const { asRoute, toIx } = await import("../../app/src/app/routes");
+const { asRoute, toIx, planWithDebtRoute } = await import("../../app/src/app/routes");
 const SCEN = process.env.FORK_SCENARIO ?? "";
 if (SCEN) {
-  await handReadings(24);
+  await handReadings(SCEN === "s" ? 6 : 24);
 } else {
 let quote;
 let hours = 0;
@@ -455,14 +491,22 @@ async function handReadings(n: number) {
 }
 let today = 0;
 /** One keeper cycle against the fork, as the service runs it: its own process, its own key, one pass. */
+let proxyStarted = false;
 async function keeperCycle(step: string, dry: boolean): Promise<string> {
-  const { spawnSync } = await import("node:child_process");
+  const { spawnSync, spawn } = await import("node:child_process");
+  if (!proxyStarted && process.env.FORK_DEXES) {
+    const child = spawn("node", ["--experimental-strip-types", "--no-warnings", new URL("./fork/jupiter-proxy.ts", import.meta.url).pathname, "18898", process.env.FORK_DEXES], { stdio: "ignore", detached: true });
+    child.unref();
+    process.on("exit", () => { try { process.kill(child.pid!); } catch { /* already gone */ } });
+    proxyStarted = true;
+    await new Promise((r) => setTimeout(r, 1500));
+  }
   const { dirname } = await import("node:path");
   const keyFile = `${dirname(process.env.FORK_STATE!)}/keeper-key.json`;
   writeFileSync(keyFile, JSON.stringify(Array.from(keys.payer.secretKey)), { mode: 0o600 });
   const r = spawnSync("node", ["--experimental-strip-types", "--no-warnings", "src/main.ts", "--once"], {
     cwd: new URL("../", import.meta.url).pathname,
-    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", TIDEMARK_RPC_URL: process.env.FORK_URL!, TIDEMARK_KEYPAIR_PATH: keyFile, TIDEMARK_PROGRAM_ID: PROGRAM.toBase58(), TIDEMARK_LOOKUP_TABLE: table!.key.toBase58(), TIDEMARK_DRY_RUN: dry ? "1" : "0" },
+    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", TIDEMARK_RPC_URL: process.env.FORK_URL!, TIDEMARK_KEYPAIR_PATH: keyFile, TIDEMARK_PROGRAM_ID: PROGRAM.toBase58(), TIDEMARK_LOOKUP_TABLE: table!.key.toBase58(), TIDEMARK_DRY_RUN: dry ? "1" : "0", ...(process.env.FORK_DEXES ? { TIDEMARK_SWAP_API_URL: "http://127.0.0.1:18898/swap/v1" } : {}) },
     encoding: "utf8",
     timeout: 240_000,
   });
@@ -471,6 +515,43 @@ async function keeperCycle(step: string, dry: boolean): Promise<string> {
   keeperOutput.push(`${step}, ${dry ? "dry-run" : "live"} cycle:`, "```", out, "```");
   if (!dry) for (const m of out.matchAll(/(\S+ (?:observe|switch \w+|hedge|rebalance|credit stake \d+)\S*?)[^\n]*?: sent ([1-9A-HJ-NP-Za-km-z]{60,90})/g)) await fork.record(step, `keeper live cycle: ${m[1].split(" ").slice(1).join(" ")}`, m[2]);
   return out;
+}
+
+if (SCEN === "s") {
+  heading(0, "scenario s: the opening sequence with the mainnet settings; six readings written by hand, hedge, stake with the app's own planner, one live keeper observe");
+  try {
+    spot = await jupSpot();
+    await oracle("s", PREMIUM);
+    const ctxApp = { connection: fork.conn, wallet: owner, owner, config: app, table: table!.key };
+    must(await fork.send("s", "hedge (anyone may call it; the app's builder)", [hedge(owner, app)], [keys.payer], { payer: keys.payer, tables: [table!] }));
+    await oracle("s", PREMIUM);
+    // The planner asks the network to run the stake, so a pool copy older than the quote makes it refuse once; each refusal re-copies the route's pools and asks again.
+    let plan: any;
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      plan = await planWithDebtRoute(ctxApp as any, appView((await fork.account(stateKey))!) as any, spot, (route?: any) => [stakeIx(owner, app, 0, 7, route)]);
+      if (plan.ok) break;
+      console.log(`  planner attempt ${attempt} refused: ${plan.reason}`);
+      for (const k of lastRouteAccounts) await fork.rpc("surfnet_resetAccount", [k, { includeOwnedAccounts: false }]).catch(() => {});
+      cheats.push({ step: "s", method: "surfnet_resetAccount", target: `${lastRouteAccounts.length} route accounts`, what: "the pools of the route just refused were copied again from mainnet" });
+    }
+    if (!plan.ok) throw new Error(`the app's planner refused: ${plan.reason}`);
+    console.log(`  the planner's transaction: ${plan.instructions.length} instructions, ${plan.tables.length} lookup table(s)`);
+    note("s", `the app's planWithDebtRoute simulated the stake plain, read the sale the program asked for, built the route and simulated again; ${plan.instructions.length} instructions`);
+    must(await fork.send("s", "stake 7 days (the app's planner: simulate, read the sale from the log, route, simulate)", plan.instructions, [keys.owner], { payer: keys.owner, tables: plan.tables }));
+    const stakeRec = decodeStake((await fork.account(stakeAddress(stateKey, 0)))!);
+    console.log(`  stake 0: advance ${stakeRec.advanceLamports} lamports`);
+    note("s", `stake 0 advance ${stakeRec.advanceLamports} lamports (${Number(stakeRec.advanceLamports) / 1e9} SOL)`);
+    await oracle("s", PREMIUM);
+    await keeperCycle("s keeper observe", false);
+    const after = await snap("after the opening sequence");
+    note("s", `after: ${after.sol} lamports of SOL, short ${after.base} lots`);
+    for (const r of spend) note("s", `cost, ${r.what}: fee payer ${(r.payer / 1e9).toFixed(6)} SOL, owner ${(r.owner / 1e9).toFixed(6)} SOL; of which transaction fee ${(r.fee / 1e9).toFixed(6)} SOL, rent of accounts created ${(r.rent / 1e9).toFixed(6)} SOL`);
+  } catch (e) {
+    await failStep("s", e);
+  }
+  await fork.rpc("surfnet_resumeClock").catch(() => {});
+  writeResults();
+  process.exit(0);
 }
 
 if (SCEN === "b" || SCEN === "c" || SCEN === "d") {
@@ -772,6 +853,7 @@ const TITLES: Record<string, string> = {
   "7": "Withdraw paths",
   "8": "The keeper service",
   "9": "A real World market: attach, credit, withdraw_winnings",
+  s: "Scenario s: the opening sequence, stake with the app planner, observe",
   b: "Scenario b: partial and full withdraw with the hedge on",
   c: "Scenario c: switch off, full withdraw, PhUsd redeemed to USDC",
   d: "Scenario d: the keeper service on a healthy vault and on a vault whose rule says switch",
