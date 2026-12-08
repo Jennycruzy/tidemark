@@ -1,5 +1,7 @@
 # Tidemark
 
+[![tests](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml/badge.svg)](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml)
+
 **Bet on the match without risking your deposit. Stake days, not dollars.**
 
 Most people who bet on prediction markets lose money. We drew 150 wallets at random from everyone holding
