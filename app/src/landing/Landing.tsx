@@ -1,47 +1,14 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LineChart } from '../app/charts'
 import { DEMO_VIDEO_URL, MAINNET_TRANSACTIONS, PHOENIX_URL, REPO_URL, SOLFLARE_URL, WORLD_URL } from '../links'
-import { BETTORS, FUNDING, PROTECTIONS, TIME_STAKES } from './data'
+import { BETTORS, FUNDING, PROTECTIONS } from './data'
 import { RESULTS_URL, SIX_YEAR_AVERAGE_PERCENT } from '../figures'
 import series from './fundingSeries.json'
+import Story from './Story'
+import TideGauge from './TideGauge'
+import { BettorMarks, CountUp, WaveEdge } from './motion'
 
-function Calculator() {
-  const [i, setI] = useState(1)
-  const s = TIME_STAKES[i]
-  return (
-    <div className="widget" id="calculator">
-      <h3>Stake days</h3>
-      <p className="hint">With a $1,000 deposit on Phoenix, from the funding it really earned.</p>
-      <div className="seg" role="group" aria-label="Days to stake">
-        {TIME_STAKES.map((t, n) => (
-          <button key={t.days} aria-pressed={n === i} onClick={() => setI(n)}>
-            {t.days} days
-          </button>
-        ))}
-      </div>
-      <div className="figure">
-        <small>You get now, to bet with</small>
-        <b>${s.advance.toFixed(2)}</b>
-      </div>
-      <div className="pair">
-        <div className="figure">
-          <small>Usually refilled in</small>
-          <b>{s.typicalRefill} days</b>
-        </div>
-        <div className="figure">
-          <small>Slowest 1 in 10</small>
-          <b>{s.p90Refill} days</b>
-        </div>
-      </div>
-      <div className="figure">
-        <small>Your $1,000 deposit</small>
-        <b>untouched</b>
-      </div>
-      <p className="source">The advance is what a {s.days}-day stake pays at the average funding rate from {FUNDING.from} to {FUNDING.to}. The longest refill was {s.longestRefill} days.</p>
-    </div>
-  )
-}
+const usd0 = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
 
 export default function Landing() {
   const points = series.points.map(([t, v]) => ({ t, v }))
@@ -59,8 +26,10 @@ export default function Landing() {
 
       <main>
         <section className="wrap hero">
-          <div>
+          <div className="hero-head">
             <h1>Bet on the match. Keep your deposit.</h1>
+          </div>
+          <div className="hero-copy">
             <p className="lead">
               Stake days, not dollars. Deposit once and it earns every hour. When you want a stake in a match, you stake time: “30 days on Arsenal”. You get about 30 days of your earnings now, to bet with. If you lose, your deposit is untouched.
             </p>
@@ -70,22 +39,26 @@ export default function Landing() {
             </div>
             <p className="source" style={{ marginTop: 18, fontSize: 16 }}>Leave whenever you like. The most a stake can cost you is the advance you already spent.</p>
           </div>
-          <Calculator />
+          <TideGauge />
         </section>
 
-        <section className="section tint">
+        <WaveEdge into="deep" />
+        <section className="section scene-deep">
           <div className="wrap">
             <h2>Most people who bet lose</h2>
             <p className="sub">
               We drew {BETTORS.wallets} wallets at random from everyone holding an open prediction position on Solana and read their last 90 days.
             </p>
-            <div className="stats">
-              <div className="stat"><b>{BETTORS.lostPercent}%</b><span>of those with settled bets ({BETTORS.lost} of {BETTORS.settled}) lost money overall</span></div>
-              <div className="stat"><b>${BETTORS.totalLostUsd.toLocaleString('en-US')}</b><span>was their combined loss</span></div>
-              <div className="stat"><b>$0</b><span>of your deposit goes on the table with Tidemark</span></div>
-            </div>
+            <BettorMarks total={BETTORS.settled} lost={BETTORS.lost}>
+              <div className="stats">
+                <div className="stat"><b><CountUp value={BETTORS.lostPercent} format={(n) => `${Math.round(n)}%`} /></b><span>of those with settled bets ({BETTORS.lost} of {BETTORS.settled}) lost money overall</span></div>
+                <div className="stat"><b><CountUp value={BETTORS.totalLostUsd} format={usd0} /></b><span>was their combined loss</span></div>
+                <div className="stat"><b>$0</b><span>of your deposit goes on the table with Tidemark</span></div>
+              </div>
+            </BettorMarks>
           </div>
         </section>
+        <WaveEdge into="paper" />
 
         <section className="section">
           <div className="wrap">
@@ -95,7 +68,7 @@ export default function Landing() {
             </p>
             <div className="example">
               <div>
-                <div className="big">${FUNDING.earnedOn1000}</div>
+                <div className="big"><CountUp value={Number(FUNDING.earnedOn1000)} format={(n) => `$${n.toFixed(2)}`} /></div>
                 <p className="sub" style={{ marginTop: 12 }}>
                   earned by a $1,000 deposit from {FUNDING.from} to {FUNDING.to}, with its dollar value held. Funding was paid on {FUNDING.daysPositivePercent}% of days, {FUNDING.perYearPercent}% a year.
                 </p>
@@ -111,17 +84,9 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="section tint" id="how">
-          <div className="wrap">
-            <h2>How it works</h2>
-            <div className="steps">
-              <div><div className="rule" /><h3>Deposit</h3><p>Put SOL into your own vault. It stays yours and you can take it out whenever you like.</p></div>
-              <div><div className="rule" /><h3>Earn</h3><p>The vault keeps your deposit hedged on Phoenix and records its earnings every hour.</p></div>
-              <div><div className="rule" /><h3>Stake days</h3><p>Choose a number of days. The program pays you that many days of expected earnings now.</p></div>
-              <div><div className="rule" /><h3>Bet and get paid</h3><p>Buy a Yes or No position on a World market. Winnings arrive in your vault. If you lose, later earnings pay the advance back.</p></div>
-            </div>
-          </div>
-        </section>
+        <WaveEdge into="deep" />
+        <Story />
+        <WaveEdge into="paper" />
 
         <section className="section" id="safe">
           <div className="wrap">
