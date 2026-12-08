@@ -1,6 +1,7 @@
 // Program error codes (programs/tidemark/src/error.rs) the keeper reacts to.
 export const ERR = {
   ObserveTooSoon: 6010,
+  VenueDataInvalid: 6014,
   TooFewReadings: 6021,
   SwitchNotNeeded: 6027,
   StakeNotLinked: 6034,

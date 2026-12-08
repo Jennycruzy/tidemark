@@ -93,6 +93,34 @@ describe("keeper decisions on vaults captured from the program's tests", () => {
   });
 });
 
+describe("rebalance with a debt", () => {
+  it("sizes the route from the sale the program asks for, then sends the rebalance with it", async () => {
+    let rebalances = 0;
+    const asked: bigint[] = [];
+    const t = setup("positive_funding", {
+      sim: (tag) => {
+        if (tag !== 12) return { err: null, unitsConsumed: 100_000 };
+        rebalances += 1;
+        return rebalances === 1
+          ? { err: { InstructionError: [0, { Custom: 6014 }] }, logs: ["Program log: tidemark: debt sale needs 521937 lamports"] }
+          : { err: null, unitsConsumed: 900_000 };
+      },
+    });
+    const original = t.keeper["o"].routeFor!;
+    t.keeper["o"].routeFor = (async (i: { amount: bigint }) => { asked.push(i.amount); return (original as never as (x: unknown) => unknown)(i); }) as never;
+    await t.keeper.runOnce();
+    expect(asked).toEqual([521937n]);
+    expect(t.sent).toEqual([12]);
+    expect(rebalances).toBe(2);
+  });
+
+  it("leaves a vault that needs no rebalance alone", async () => {
+    const t = setup("positive_funding");
+    await t.keeper.runOnce();
+    expect(t.sent).toEqual([]);
+  });
+});
+
 describe("dry run, duplicates and errors", () => {
   it("simulates and sends nothing in dry-run", async () => {
     const t = setup("off_after_seven_days_of_losses", { dryRun: true });

@@ -5,7 +5,7 @@
 import {
   ComputeBudgetProgram, Keypair, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction, type AddressLookupTableAccount,
 } from "@solana/web3.js";
-import { BENIGN, NOT_YET, customCode } from "./errors.ts";
+import { BENIGN, ERR, NOT_YET, customCode } from "./errors.ts";
 import { creditIx, observeIx, hedgeIx, rebalanceIx, stakeAddress, switchIx, addresses } from "./instructions.ts";
 import {
   HEDGE_OFF, HEDGE_ON, OBSERVE_INTERVAL, decodeConfig, decodeStake, decodeVault, marketDeterminedAt, stake as stakeLayout, vault as vaultLayout,
@@ -140,6 +140,23 @@ export class Keeper {
     }
   }
 
+  /**
+   * Rebalance a vault. A healthy vault answers "not needed". One with a debt to clear is refused without a route, and the
+   * refusal says how much SOL the sale must cover once the short is closed, so the route is sized from that, then tried again.
+   */
+  async rebalance(id: string, ctx: Parameters<typeof rebalanceIx>[0], v: VaultState): Promise<Outcome> {
+    const plain = [rebalanceIx(ctx)];
+    const sim = await this.o.chain.simulate(await this.tx(plain, []));
+    const code = sim.err ? customCode(sim.err) : undefined;
+    const need = code === ERR.VenueDataInvalid ? debtSaleFromLogs(sim.logs) : null;
+    if (need === null || need <= 0n) return this.submit(`${id} rebalance`, plain);
+    const route = await (this.o.routeFor ?? buildRoute)({
+      direction: "sell", amount: need, vault: addresses(this.o.programId, v.owner).authority.toBase58(),
+      payer: this.o.payer.publicKey.toBase58(), pinned: ctx.cfg.venues.map((k) => k.toBase58()), apiUrl: this.o.swapApiUrl, fetchFn: this.o.fetchFn,
+    });
+    return this.submit(`${id} rebalance (selling ${need} lamports of SOL to clear a debt)`, [...setupInstructions(route), rebalanceIx(ctx, route.bytes, route.accounts)], route.lookupTables);
+  }
+
   /** One pass over every vault. */
   async runOnce(): Promise<Record<string, Outcome[]>> {
     const { chain, log, programId } = this.o;
@@ -209,11 +226,20 @@ export class Keeper {
 
     // A vault that is healthy answers "not needed"; one with a debt needs a route sized by Phoenix's own numbers.
     if (v.hedge === HEDGE_ON || v.hedge === HEDGE_OFF) {
-      const r = await this.submit(`${id} rebalance`, [rebalanceIx(ctx)]);
+      const r = await this.rebalance(id, ctx, v);
       if (r !== "done already" && r !== "not yet") out.push(r);
     }
     return out;
   }
+}
+
+/** How many lamports of SOL the program says a refused debt-clearing instruction must sell, from the simulation's logs. */
+export function debtSaleFromLogs(logs: string[] | null | undefined): bigint | null {
+  for (const l of logs ?? []) {
+    const m = /debt sale needs (\d+) lamports/.exec(l);
+    if (m) return BigInt(m[1]);
+  }
+  return null;
 }
 
 function setupInstructions(route: BuiltRoute): TransactionInstruction[] {
