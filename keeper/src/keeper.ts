@@ -102,11 +102,16 @@ export class Keeper {
     return this.cfg;
   }
 
+  private ownTable?: AddressLookupTableAccount;
+
   private async tx(ixs: TransactionInstruction[], tableKeys: string[]): Promise<VersionedTransaction> {
     const keys = [...(this.o.lookupTableAddress ? [this.o.lookupTableAddress.toBase58()] : []), ...tableKeys];
     const tables: AddressLookupTableAccount[] = [];
     for (const k of keys) {
-      const t = await this.o.chain.lookupTable(new PublicKey(k));
+      // Tidemark's own table does not change, so it is read once; a route's tables are read every time.
+      const own = k === this.o.lookupTableAddress?.toBase58();
+      const t = (own && this.ownTable) || (await this.o.chain.lookupTable(new PublicKey(k)));
+      if (own && t) this.ownTable = t;
       if (t) tables.push(t);
     }
     const msg = new TransactionMessage({
@@ -221,10 +226,13 @@ export class Keeper {
     return this.linked.size;
   }
 
-  private async creditIfDecided(key: string, slot?: bigint): Promise<Outcome | undefined> {
+  private async creditIfDecided(key: string, slot?: bigint, markets?: Map<string, Uint8Array | null>): Promise<Outcome | undefined> {
     const s = this.linked.get(key);
     if (!s) return undefined;
-    const market = await this.o.chain.account(s.market);
+    // Stakes on the same market share one read of it.
+    const mk = s.market.toBase58();
+    const market = markets?.has(mk) ? markets.get(mk)! : await this.o.chain.account(s.market);
+    markets?.set(mk, market);
     if (!market) {
       this.linked.delete(key);
       this.missed.add(key);
@@ -248,9 +256,10 @@ export class Keeper {
    */
   async creditDecided(): Promise<Outcome[]> {
     const out: Outcome[] = [];
+    const markets = new Map<string, Uint8Array | null>();
     for (const key of [...this.linked.keys()]) {
       try {
-        const sent = await this.creditIfDecided(key);
+        const sent = await this.creditIfDecided(key, undefined, markets);
         if (sent) out.push(sent);
       } catch (e) {
         this.o.log.warn(`credit check failed: ${String(e).slice(0, 200)}`);

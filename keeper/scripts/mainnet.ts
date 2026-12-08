@@ -269,22 +269,21 @@ if (step === "config") {
         break;
       }
     }
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, 1000));
   }
-  // The keeper credits within a couple of seconds; this is the second pair of hands, so it waits for the keeper first.
-  await new Promise((r) => setTimeout(r, Number(process.env.CREDIT_DELAY_MS ?? 4000)));
-  // A winning stake can be credited only after World has redeemed its tokens, a moment after the decision: try again until then.
-  await Promise.all(stakes.map(async (s) => {
-    for (let attempt = 1; attempt <= 20; attempt++) {
+  // The keeper credits within a couple of seconds; this is the second pair of hands, so it waits for the keeper first
+  // and then tries one stake at a time, slowly: a burst of requests gets the public RPC to refuse both of them.
+  await new Promise((r) => setTimeout(r, Number(process.env.CREDIT_DELAY_MS ?? 9000)));
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    for (const s of stakes) {
       try {
         await run(`credit stake ${s.n} (attempt ${attempt})`, [creditIx({ programId: PROGRAM, owner, cfg: keeper, trader }, stakeAddress(PROGRAM, stateKey, s.n), market, s.mint)], tables);
-        return;
       } catch (e) {
-        console.log(`   stake ${s.n}: ${String(e)}`);
-        await new Promise((r) => setTimeout(r, 400));
+        console.log(`   stake ${s.n}: ${String(e).slice(0, 160)}`);
       }
     }
-  }));
+    await new Promise((r) => setTimeout(r, 1500));
+  }
 } else if (step === "winnings") {
   const { withdrawWinnings } = await import("../../app/src/tidemark/ix/withdrawWinnings");
   const { createToken2022Account } = await import("../../app/src/tidemark/ata");
