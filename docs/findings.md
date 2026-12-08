@@ -138,5 +138,14 @@ from Solana mainnet. The test that shows each point is named next to it.
   settlement mint, YES and NO mints, the slot it was decided at, and the YES redemption value. `attach`
   checks all of them, and `credit` uses the redemption value to cap what a stake can be credited.
   (`tests/attach.rs`, `tests/credit.rs`, fixtures in `tests/fixtures/world/` read from mainnet)
+- **World closes a short market's account seconds after it is decided.** On the hourly "SOL price up in
+  next 60 mins?" markets, the market account was decided at the top of the hour, the holders were redeemed
+  10 to 13 seconds later, and the account was closed 11 to 14 seconds after that (seen at 11:00, 12:00 and
+  13:00 UTC on 8 December 2026). `credit` reads the market account, so it has to land in that window. A
+  keeper that looked once a minute missed it; the keeper now watches the markets that stakes are waiting on
+  every two seconds, reads each market once per round, and credited the 13:00 market's stakes one second
+  after World paid
+  ([credit](https://solscan.io/tx/HLw8LCorc2nxdWyf67Chg7dshMpAFBqCvGhL7i8Ger41NMoEJiPsN8pwfeentGbzFebD5V2P2j6sUWgTrkKELJz)).
+  A payout whose stake was not credited in time stays in the vault's CASH account. (`keeper/test/keeper.test.ts`)
 - **Decided means decided at or before now.** A market whose decision slot is still ahead counts as open.
   (`tests/attach.rs`)

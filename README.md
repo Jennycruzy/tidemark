@@ -6,6 +6,11 @@ Most people who bet on prediction markets lose money. We drew 150 wallets at ran
 an open prediction position on Solana and read their last 90 days: of those with settled bets,
 **59% (35 of 59) lost money overall**, and together they were down **$16,284**
 ([sample and script](evidence/bettors/results.md)).
+Larger studies find the same or worse: The Motley Fool counted about 313,000 Polymarket wallets across 210
+markets resolved in 2025 and found that
+[more than 82% lost money overall](https://www.fool.com/research/prediction-markets-vs-stock-market-returns/);
+the Roosevelt Institute puts retail losses on Kalshi at
+[$583.5 million](https://rooseveltinstitute.org/?p=22369) from July 2021 to May 2026.
 
 **Tidemark lets you bet without putting your money on the table.** You deposit SOL once. Tidemark's
 program keeps it on Phoenix as collateral with an equal short on SOL-PERP, so price moves cancel out and
@@ -21,6 +26,13 @@ A $1,000 hedged SOL deposit on Phoenix earned **$38.18** in funding from 1 Septe
 2026 ([replay](evidence/funding/results.md)). That is the money a time-stake spends, and the only money it
 ever spends. You can leave whenever you like: the most a stake can cost you is the advance you already
 spent.
+
+Keeping your money and playing only with what it earns is not a new habit. In the UK,
+[over 22 million people](https://www.nsandi.com/about-us/press-releases/2026/nsi-reduces-prize-fund-rate-lengthens-odds-premium-bonds)
+hold £139.6 billion in Premium Bonds
+([NS&I annual report 2025-26](https://assets.publishing.service.gov.uk/media/6aeb0bfee87b2eb305b3ef7b/nsandi-annual-report-and-accounts-2025-26.pdf)),
+savings that pay prizes in place of interest. Tidemark is that habit for people who would rather pick the
+match themselves.
 
 Built on **[Phoenix](https://phoenix.trade)** (the savings engine) and **[World](https://world.xyz)**
 (where stakes are bet, and who pays the winnings), as one Solana program written with Pinocchio, with a
@@ -46,6 +58,21 @@ A real vault is open with 0.5 SOL in it, hedged on Phoenix, with a keeper record
 | First hourly reading | [`2RmQY8qN…`](https://solscan.io/tx/2RmQY8qNPPuaY6iN6VNcvwB3VkY61z4YKeUtUnNJHCFgLinP9Vu6fiZbdFJpbvXv8dAG4w4i1a1PyJoTSUxe3eaZ) |
 | A World position bought with SOL straight into the vault's own account | [`H7XBJ6Zo…`](https://solscan.io/tx/H7XBJ6ZoGjvkynw2aNB4jSBAMMVgmbh7n3JcbVQmQ5ua8qR3E8Ky1Mjmbao1LVAkNjb6uWQy1urYiQ2ZzGkiNFs) |
 
+The full loop of a time-stake has run on mainnet with real money, on World's hourly "SOL price up in next
+60 mins?" market:
+
+| Step | Transaction |
+| --- | --- |
+| 30 days staked; the program pays the advance in SOL | [`34C2vNh1…`](https://solscan.io/tx/34C2vNh1wXv6eT9TbE54NDHkvtu2VNN8dtqqPf7SH5C3rC1T468pYDVbmN44zvD4qGHEhuQvKrq2K4etuE7pTutp) |
+| The advance buys a No position on World, delivered to the vault's own account | [`4r4mAWYF…`](https://solscan.io/tx/4r4mAWYFLzFauVFgyNXxD143tTSHJn1PyqNSmgbnaxFfbJFwD2BrQtKYwUg5L4hnG6d8vWjsF2YBB6LqACeSrfzm) |
+| `attach` checks the market from its bytes and links the position to the stake | [`4Ao5MiK6…`](https://solscan.io/tx/4Ao5MiK64jXKjYD7nyScbCykX9FKtWd4yq9ir4zMnDkvgqBrSAg6zVF4EPpVbSGtPefQ5cTPoe4aCdp8yJuNU65V) |
+| The market is decided; World burns the tokens and pays CASH into the vault | [`2FrMNxZS…`](https://solscan.io/tx/2FrMNxZSsGsq8zCw3GG1fiuyjmpjBg3NxuijUcWX4s4orbuDjj8MtiWRnAWDismpZyzLwVr7rKTAcXiw2xVKYdrf) |
+| `credit`, one second later, counts it as the stake's winnings | [`HLw8LCor…`](https://solscan.io/tx/HLw8LCorc2nxdWyf67Chg7dshMpAFBqCvGhL7i8Ger41NMoEJiPsN8pwfeentGbzFebD5V2P2j6sUWgTrkKELJz) |
+| `withdraw_winnings` pays the CASH to the owner | [`4ps5SKBd…`](https://solscan.io/tx/4ps5SKBdmkogaqyQpZTdvdSknKDAzMxS8vccbXjUXmMGLyLkLdsRf4SyUx1ak6euwFjHffw5Pam76W4ES8FsCFdP) |
+| A stake on the losing side, credited with nothing; the deposit is untouched | [`2banCoTr…`](https://solscan.io/tx/2banCoTrx4gkc8s3go25iNt7FC7SQqVj6MhkkZFPBx39oKxfZx6s7m4v5Wfua3T1oEQQpyPsiExoFHyjupgvmmLz) |
+
+The vault staked both sides of that market on purpose, to put a win and a loss on chain in the same hour.
+
 Before any of this ran on mainnet, the whole sequence was rehearsed on a fork of mainnet state with the
 real Phoenix, Ember and Jupiter programs ([results](evidence/fork/results.md)).
 
@@ -53,11 +80,21 @@ real Phoenix, Ember and Jupiter programs ([results](evidence/fork/results.md)).
 
 | | What you check | Needs | Time |
 | --- | --- | --- | --- |
-| **A** | The whole program, against Phoenix's real mainnet binaries | A Linux or macOS machine with Rust | 10 min |
-| **B** | World paying winnings into an account a program owns, on mainnet | A browser | 1 min |
-| **C** | Every number on this page, from public data | Python 3 | 3 min |
+| **A** | A live vault on mainnet: its deposit, hourly readings, stakes and every transaction | A browser, no wallet | 1 min |
+| **B** | The whole program, against Phoenix's real mainnet binaries | A Linux or macOS machine with Rust | 10 min |
+| **C** | World paying winnings into an account a program owns, on mainnet | A browser | 1 min |
+| **D** | Every number on this page, from public data | Python 3 | 3 min |
 
-**A. Run the program's tests**
+**A. Watch a live vault**
+
+Open [tidemark-chi.vercel.app/app](https://tidemark-chi.vercel.app/app) with no wallet. The app shows the
+vault that is open on mainnet: the deposit, what it has earned hour by hour, and on
+[Stakes](https://tidemark-chi.vercel.app/app/stakes) each stake with the market it bet on, its result and
+links to its transactions. [Stake days](https://tidemark-chi.vercel.app/app/stake) prices a stake against
+the vault's recorded funding and lists World's live markets. Everything on those pages is read from the
+chain and from World; nothing is a mock.
+
+**B. Run the program's tests**
 
 The tests load the exact Phoenix, Ember, Hawkeye and Flight programs that run on mainnet into
 [LiteSVM](https://github.com/LiteSVM/litesvm), through Phoenix's own `phoenix-rise-litesvm-test` fixtures.
@@ -74,14 +111,14 @@ PHOENIX_MAINNET_BPF_PROGRAMS=1 cargo test --workspace
 `cargo test --test vault_lifecycle -- --nocapture` (open, deposit, hedge, withdraw) or
 `cargo test --test spikes -- --nocapture` (SOL up 300% with nobody watching).
 
-**B. See World pay a program-owned account**
+**C. See World pay a program-owned account**
 
 Tidemark's vault is a program address, not a wallet. World's settlement crank already pays such
 addresses: in [this mainnet transaction](https://solscan.io/tx/2nS6d9kdqJ2kxNtjCnVTaHsMoxDHLEmBq8WCJrM9DnF5Bbjc9txLDzBS4KiKBjRSBHkg9Vt9XkSbSTjTGLBC1MJi)
 it burned 27.44 outcome tokens held by the off-curve owner `Ae52671Q…kw24` and paid 27.44 CASH into that
 owner's CASH account, with no claim. `attach` and `credit` are built on exactly that path.
 
-**C. Regenerate the numbers**
+**D. Regenerate the numbers**
 
 ```sh
 python3 scripts/funding_replay.py --cached   # funding, the switch rule and time-stakes, from the saved series
@@ -106,7 +143,8 @@ python3 scripts/bettor_sample.py --cached    # the random bettor sample
    CASH and is still open, and links the position to your stake.
 6. **Get paid.** When World decides the market, its crank burns the tokens and pays CASH into the vault.
    `credit` counts it as your winnings, capped by what actually arrived and by the market's own redemption
-   value. `withdraw_winnings` pays it to you, and only to you.
+   value. `withdraw_winnings` pays it to you, and only to you. The keeper watches the markets that stakes
+   are waiting on and sends `credit` within seconds of the decision.
 7. **Refill.** Funding that comes in after the stake pays the advance back. Your deposit can always be
    withdrawn; `withdraw` sends it to you and nobody else.
 8. **Step aside when funding turns.** `switch` turns the hedge off when the vault's own funding over the
@@ -191,7 +229,7 @@ the same time.**
 - **182 program tests**: integration tests that run every instruction against Phoenix's real mainnet
   binaries, plus property tests that throw random inputs at the program's math (hedge size, stake limit,
   swap floors, cost reserve, credit cap, rebalance size) and check the rules above never break. The keeper
-  has 69 tests and the app 112, including swap routes checked byte for byte against real mainnet Phoenix
+  has 72 tests and the app 166, including swap routes checked byte for byte against real mainnet Phoenix
   swaps.
 
 ## Safe by design
@@ -307,6 +345,16 @@ World fixtures read from mainnet, the funding and bettor studies with their scri
 Taken from others: Pinocchio for the program; Phoenix's Rise SDK crates (`phoenix-rise-ix`,
 `phoenix-rise-accounts`, `phoenix-rise-math`) for instruction encodings in tests, and
 `phoenix-rise-litesvm-test` for the local exchange with mainnet binaries.
+
+## Status
+
+Tidemark is live on mainnet with one vault so far, opened by its builder with 0.5 SOL. The program has
+not been audited. An advance follows the vault's own recent funding, so it moves with the market: on
+8 December 2026 a 30-day stake advanced about $2.59 per $1,000 deposited, against a typical $5.20 over the
+autumn. World closes an hourly market's account seconds after it is decided, and `credit` reads that
+account, so the keeper has to be quick; the vault's first two winning stakes were made before the keeper
+watched markets between its minute passes, and the CASH World paid for them still sits in the vault's
+account, not yet counted as winnings ([findings](docs/findings.md#world)).
 
 ## License
 
