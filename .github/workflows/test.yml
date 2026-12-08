@@ -58,7 +58,11 @@ jobs:
           cargo build-sbf --manifest-path programs/tidemark/Cargo.toml
           cargo build-sbf --manifest-path programs/test-forwarder/Cargo.toml
           cargo build-sbf --manifest-path programs/test-venue/Cargo.toml
-      - run: cargo test --workspace
+      # Phoenix's fixtures fetch the deployed mainnet programs only when CI is unset, so it is unset for this step.
+      - name: Run the tests against Phoenix's mainnet programs
+        run: env -u CI cargo test --workspace
         env:
           PHOENIX_MAINNET_BPF_PROGRAMS: 1
+          PHOENIX_MAINNET_BPF_PROGRAM_CACHE_DIR: ${{ github.workspace }}/target/phoenix-mainnet
+          PHOENIX_MAINNET_RPC_URL: https://solana-rpc.publicnode.com
 
