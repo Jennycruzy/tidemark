@@ -1,6 +1,8 @@
 # Tidemark
 
-**Bet on the match. Keep your deposit. Stake days, not dollars.**
+**No-loss betting on Solana. Bet on the match, keep your deposit. Stake days, not dollars.**
+
+You bet what your deposit earns, never the deposit.
 
 [![tests](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml/badge.svg)](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml)
 [![live on Solana mainnet](https://img.shields.io/badge/live-Solana%20mainnet-1f6f54)](https://solscan.io/account/xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57)
