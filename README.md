@@ -28,7 +28,7 @@ nothing is taken from your deposit: the earnings that come in over the next week
 [![live on Solana mainnet](https://img.shields.io/badge/live-Solana%20mainnet-1f6f54)](https://solscan.io/account/xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57)
 [![app](https://img.shields.io/badge/app-usetidemark.site-9fe870)](https://usetidemark.site)
 
-[![Tidemark: bet on the match, keep your deposit](docs/img/landing.jpg)](https://usetidemark.site)
+[![Tidemark: no-loss betting on Solana](docs/img/landing.jpg)](https://usetidemark.site)
 
 ## Open it in seconds
 
