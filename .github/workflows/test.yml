@@ -35,3 +35,30 @@ jobs:
         working-directory: keeper
       - run: npm test
         working-directory: keeper
+
+  program:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cache/solana
+            target
+          key: program-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Install the Solana CLI
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.4.2/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Build the program and the two test-only helper programs
+        run: |
+          cargo build-sbf --manifest-path programs/tidemark/Cargo.toml
+          cargo build-sbf --manifest-path programs/test-forwarder/Cargo.toml
+          cargo build-sbf --manifest-path programs/test-venue/Cargo.toml
+      - run: cargo test --workspace
+        env:
+          PHOENIX_MAINNET_BPF_PROGRAMS: 1
+
