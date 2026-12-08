@@ -9,6 +9,7 @@ import {
 import { useApp } from './context'
 import { EligibilityNotice } from './Eligibility'
 import MarketCard from './MarketCard'
+import { CRYPTO_SERIES, isCryptoSeries, seriesName } from '../data/series'
 import { date, sol, usd, usdNumber } from './format'
 import { maxDaysAllowed, quoteStake, type StakeBlock } from './model'
 import { useSend } from './send'
@@ -56,7 +57,7 @@ export default function StakePage() {
         .then((m) => {
           setMarkets(m)
           setMarketsError(null)
-          if (!league && !q) setLeagues([...new Set(m.map((x) => x.league).filter((x): x is string => !!x))].sort())
+          if (!league && !q) setLeagues([...new Set(m.map((x) => x.league).filter((x): x is string => !!x))].sort((a, b) => seriesName(a).localeCompare(seriesName(b))))
         })
         .catch((e) => { setMarkets([]); setMarketsError(/^The market list/.test(String(e.message)) ? String(e.message) : explain(e).message) })
     }, 250)
@@ -186,7 +187,16 @@ export default function StakePage() {
           {leagues.length > 0 && (
             <div className="chips" role="group" aria-label="Leagues">
               <button className="chip" aria-pressed={league === null} onClick={() => setLeague(null)}>All</button>
-              {leagues.map((l) => (<button key={l} className="chip" aria-pressed={league === l} onClick={() => setLeague(l)}>{l}</button>))}
+              {leagues.some(isCryptoSeries) && (
+                <>
+                  <span className="chip-group">Crypto, this hour</span>
+                  {CRYPTO_SERIES.filter((c) => leagues.includes(c.ticker)).map((c) => (
+                    <button key={c.ticker} className="chip" aria-pressed={league === c.ticker} onClick={() => setLeague(c.ticker)}>{c.label}</button>
+                  ))}
+                  <span className="chip-group">Sport</span>
+                </>
+              )}
+              {leagues.filter((l) => !isCryptoSeries(l)).map((l) => (<button key={l} className="chip" aria-pressed={league === l} onClick={() => setLeague(l)}>{seriesName(l)}</button>))}
             </div>
           )}
           {marketsError && <div style={{ marginTop: 14 }}><Notice>{marketsError}</Notice></div>}

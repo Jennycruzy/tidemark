@@ -1,5 +1,6 @@
 import { CASH_MINT } from '../tidemark'
 import type { WorldMarket } from './types'
+import { CRYPTO_SERIES } from './series'
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null)
 const num = (v: unknown): number | null => {
@@ -44,4 +45,35 @@ export function parseEvents(body: unknown): WorldMarket[] {
 export function payoutIfWins(spendUsd: number, price: number | null): number | null {
   if (price === null || price <= 0 || price >= 1.0000001) return null
   return spendUsd / price
+}
+
+const nextCursor = (body: unknown): string | null => {
+  const b = (body ?? {}) as Record<string, unknown>
+  return str(b.cursor) ?? str(b.nextCursor) ?? str(b.next_cursor)
+}
+
+/**
+ * Lists live markets. World returns events a page at a time, so this follows the cursor (up to a few pages), and
+ * with no filter it also asks for each hourly crypto series by name, so a market that settles within the hour is never
+ * lost beyond the first page. Crypto markets come first.
+ */
+export async function listMarkets(get: (params: Record<string, string>) => Promise<unknown>, query: { q?: string; league?: string }): Promise<WorldMarket[]> {
+  const base: Record<string, string> = { status: 'active', withNestedMarkets: 'true' }
+  if (query.q) base.q = query.q
+  const pages = async (extra: Record<string, string>): Promise<WorldMarket[]> => {
+    const out: WorldMarket[] = []
+    let cursor: string | null = null
+    for (let i = 0; i < 5; i++) {
+      const body = await get({ ...base, ...extra, ...(cursor ? { cursor } : {}) })
+      out.push(...parseEvents(body))
+      const next = nextCursor(body)
+      if (!next || next === cursor) break
+      cursor = next
+    }
+    return out
+  }
+  if (query.league) return pages({ seriesTicker: query.league })
+  const [main, ...crypto] = await Promise.all([pages({}), ...CRYPTO_SERIES.map((c) => pages({ seriesTicker: c.ticker }).catch(() => [] as WorldMarket[]))])
+  const seen = new Set<string>()
+  return [...crypto.flat(), ...main].filter((m) => (seen.has(m.ticker) ? false : (seen.add(m.ticker), true)))
 }

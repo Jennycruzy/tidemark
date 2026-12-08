@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { WorldMarket } from '../data'
+import { isCryptoSeries, seriesName } from '../data/series'
 import { countdown, teamsOf } from './countdown'
 import { dateTime, usdNumber } from './format'
 
@@ -21,10 +22,12 @@ export default function MarketCard({ market: m, selected, disabled, onPick }: Pr
   const teams = teamsOf(m.title)
   const left = m.closeTime ? countdown(m.closeTime, now) : null
   const closed = left === 'closed'
+  const crypto = isCryptoSeries(m.league)
+  const toBeat = crypto && m.yesLabel !== 'Yes' ? m.yesLabel : null
   return (
     <article className={`mc ${selected ? 'sel' : ''}`} aria-label={m.title}>
       <header>
-        <span className="mc-league">{m.league ?? m.ticker.slice(0, 12)}</span>
+        <span className="mc-league">{m.league ? (crypto ? (m.league === 'WXBTC15M' ? 'Crypto, 15 minutes' : 'Crypto, this hour') : seriesName(m.league)) : 'Market'}</span>
         {m.closeTime && (
           <time className="mc-close num" dateTime={new Date(m.closeTime * 1000).toISOString()} title={dateTime(m.closeTime)}>
             {closed ? 'Closed' : <>Closes in <b>{left}</b></>}
@@ -36,9 +39,10 @@ export default function MarketCard({ market: m, selected, disabled, onPick }: Pr
       ) : (
         <h4 className="mc-teams single">{m.title}</h4>
       )}
+      {toBeat && <p className="mc-beat">Price to beat <b className="num">{toBeat}</b></p>}
       <div className="mc-sides">
         {(['yes', 'no'] as const).map((side) => {
-          const label = side === 'yes' ? m.yesLabel : m.noLabel
+          const label = crypto ? (side === 'yes' ? 'Yes' : 'No') : side === 'yes' ? m.yesLabel : m.noLabel
           const price = side === 'yes' ? m.yesPrice : m.noPrice
           return (
             <button key={side} className={`mc-side ${side}`} disabled={disabled || closed} aria-pressed={selected === side} onClick={() => onPick(side)}>
