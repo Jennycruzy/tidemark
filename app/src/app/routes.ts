@@ -14,7 +14,7 @@ export interface Planned {
   instructions: TransactionInstruction[]
   tables: AddressLookupTableAccount[]
 }
-export type Plan = ({ ok: true } & Planned) | { ok: false; reason: string }
+export type Plan = ({ ok: true; /** The wallet's SOL balance change if this goes through, from the last simulation. */ walletDelta?: bigint } & Planned) | { ok: false; reason: string }
 
 const VENUE_DATA_INVALID = 6014
 const SLIPPAGE_BPS = 25
@@ -99,15 +99,33 @@ export function compile(payer: PublicKey, blockhash: string, instructions: Trans
   return tx
 }
 
-export async function simulate(connection: Connection, payer: PublicKey, instructions: TransactionInstruction[], tables: AddressLookupTableAccount[]): Promise<{ ok: true } | { ok: false; reason: string; code: number | null }> {
+export type Sim = { ok: true; logs: string[]; walletLamports: bigint | null } | { ok: false; reason: string; code: number | null; logs: string[] }
+
+/** The line the program logs when it refuses a withdrawal, stake or repair because a swap route is needed. */
+export const DEBT_SALE_LINE = /tidemark: debt sale needs (\d+) lamports/
+
+export const debtSaleFromLogs = (logs: string[]): bigint | null => {
+  for (const l of logs) {
+    const m = DEBT_SALE_LINE.exec(l)
+    if (m) return BigInt(m[1])
+  }
+  return null
+}
+
+/** Asks the network to run the instructions as `payer` without signing. Also reads the payer's SOL balance afterwards. */
+export async function simulate(connection: Connection, payer: PublicKey, instructions: TransactionInstruction[], tables: AddressLookupTableAccount[]): Promise<Sim> {
   try {
     const tx = compile(payer, '11111111111111111111111111111111', instructions, tables)
-    const res = await connection.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true })
-    if (res.value.err === null) return { ok: true }
-    const raw = `${JSON.stringify(res.value.err)}\n${(res.value.logs ?? []).join('\n')}`
-    return { ok: false, reason: explain(raw).message, code: programErrorCode(raw) }
+    const res = await connection.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true, accounts: { encoding: 'base64', addresses: [payer.toBase58()] } })
+    const logs = res.value.logs ?? []
+    if (res.value.err === null) {
+      const lamports = res.value.accounts?.[0]?.lamports
+      return { ok: true, logs, walletLamports: typeof lamports === 'number' ? BigInt(lamports) : null }
+    }
+    const raw = `${JSON.stringify(res.value.err)}\n${logs.join('\n')}`
+    return { ok: false, reason: explain(raw).message, code: programErrorCode(raw), logs }
   } catch (e) {
-    return { ok: false, reason: explain(e).message, code: null }
+    return { ok: false, reason: explain(e).message, code: null, logs: [] }
   }
 }
 
@@ -160,21 +178,39 @@ export async function planSwitch(ctx: Ctx, vault: Vault): Promise<Plan> {
 
 type Make = (route?: Route) => TransactionInstruction[]
 
+/** When the program does not say how much it must sell, the reading-based estimate plus this share. */
+const ESTIMATE_MARGIN_PERCENT = 60n
+
+/** Change in the wallet's SOL between its balance now and after a simulation. */
+const deltaOf = async (ctx: Ctx, sim: Sim): Promise<bigint | undefined> => {
+  if (!sim.ok || sim.walletLamports === null) return undefined
+  try {
+    return sim.walletLamports - BigInt(await ctx.connection.getBalance(ctx.wallet))
+  } catch {
+    return undefined
+  }
+}
+
 /**
- * For stake, withdraw and rebalance: they need a swap only when the hedge has lost money and
- * a debt must be cleared. Try without one; if the program asks for a route, size it from the
- * debt the last reading shows and try again.
+ * For stake, withdraw and rebalance: they need a swap only when the hedge has lost money and a
+ * debt must be cleared. Run the instruction without a route. If it goes through, that is the plan.
+ * If the program refuses because it needs a route, it logs how many lamports it must sell: build
+ * the route for exactly that and run it again before anyone is asked to sign.
  */
 export async function planWithDebtRoute(ctx: Ctx, vault: Vault, priceSolUsd: number | null, make: Make): Promise<Plan> {
   const plain = make()
   const first = await simulate(ctx.connection, ctx.wallet, plain, [])
-  if (first.ok) return { ok: true, instructions: plain, tables: [] }
+  if (first.ok) return { ok: true, instructions: plain, tables: [], walletDelta: await deltaOf(ctx, first) }
   if (first.code !== VENUE_DATA_INVALID) return { ok: false, reason: first.reason }
-  const last = vault.readings[vault.readings.length - 1]
-  const debt = last && last.quoteLots < 0n ? -last.quoteLots : 0n
-  const ticks = priceSolUsd === null ? 0n : priceTicks(priceSolUsd, ctx.config)
-  const sell = debtSaleLamports(debt, ticks, ctx.config.tickSize, ctx.config.lotsLamports, ctx.config.toleranceBps)
-  if (sell === null) return { ok: false, reason: 'Your hedge has a loss to clear first, and its size cannot be worked out right now. Please try again after the next hourly reading.' }
+  let sell = debtSaleFromLogs(first.logs)
+  if (sell === null) {
+    // A program that does not log the size: the best available is the last reading's loss, with room added.
+    const last = vault.readings[vault.readings.length - 1]
+    const debt = last && last.quoteLots < 0n ? -last.quoteLots : 0n
+    const est = debtSaleLamports(debt, priceSolUsd === null ? 0n : priceTicks(priceSolUsd, ctx.config), ctx.config.tickSize, ctx.config.lotsLamports, ctx.config.toleranceBps)
+    if (est === null) return { ok: false, reason: 'Your hedge has a loss to clear first, and its size cannot be worked out right now. Please try again after the next hourly reading.' }
+    sell = (est * (100n + ESTIMATE_MARGIN_PERCENT)) / 100n
+  }
   let built
   try {
     built = await route(ctx, 'sell', sell)
@@ -183,7 +219,7 @@ export async function planWithDebtRoute(ctx: Ctx, vault: Vault, priceSolUsd: num
   }
   const instructions = [...built.setup, ...make(built.route)]
   const second = await simulate(ctx.connection, ctx.wallet, instructions, built.tables)
-  if (second.ok) return { ok: true, instructions, tables: built.tables }
+  if (second.ok) return { ok: true, instructions, tables: built.tables, walletDelta: await deltaOf(ctx, second) }
   return { ok: false, reason: second.reason }
 }
 

@@ -3,11 +3,13 @@ import { LAMPORTS_PER_SOL } from '@solana/web3.js'
 import { useState } from 'react'
 import type { Config } from '../tidemark'
 import { createQuoteAccount, deposit, withdraw } from '../tidemark'
-import { sol } from './format'
+import type { Vault } from '../tidemark'
+import { sol, usdNumber } from './format'
 import {
   composeSwapAnd, fetchQuote, fetchSwapInstructions, guaranteedOut, loadTables, SOL_MINT, USDC_MINT,
   type JupiterQuote, type SwapInstructions,
 } from './jupiter'
+import { planWithDebtRoute, type Planned } from './routes'
 import { useSend } from './send'
 import { Notice, Result, useAction } from './ui'
 
@@ -97,15 +99,15 @@ export function DepositUsdc({ config, readOnly, refresh }: { config: Config; rea
   )
 }
 
-/** Receive USDC: withdraws SOL while the hedge is on, then swaps it to USDC in the user's wallet. */
-export function ReceiveUsdc({ config, readOnly, refresh }: { config: Config; readOnly: boolean; refresh: () => Promise<void> }) {
+/** Receive USDC: withdraws SOL while the hedge is on, then swaps what arrives to USDC in the user's wallet. */
+export function ReceiveUsdc({ config, vault, solUsd, readOnly, refresh }: { config: Config; vault: Vault; solUsd: number | null; readOnly: boolean; refresh: () => Promise<void> }) {
   const { connection } = useConnection()
   const { publicKey } = useWallet()
   const { sendBuilt } = useSend()
   const act = useAction()
   const [amount, setAmount] = useState('')
   const [slippage, setSlippage] = useState(50)
-  const [quote, setQuote] = useState<{ q: JupiterQuote; swap: SwapInstructions } | null>(null)
+  const [quote, setQuote] = useState<{ q: JupiterQuote; swap: SwapInstructions; plan: Planned; received: bigint } | null>(null)
   const [quoting, setQuoting] = useState(false)
   const [quoteError, setQuoteError] = useState<string | null>(null)
 
@@ -114,8 +116,23 @@ export function ReceiveUsdc({ config, readOnly, refresh }: { config: Config; rea
     if (!publicKey) return
     setQuoting(true); setQuoteError(null); setQuote(null)
     try {
-      const q = await fetchQuote(SOL_MINT, USDC_MINT, lamports, slippage)
-      setQuote({ q, swap: await fetchSwapInstructions(q, publicKey) })
+      // Run the withdrawal first: it says how much SOL really reaches the wallet, and that is what is swapped.
+      const plan = await planWithDebtRoute({ connection, wallet: publicKey, owner: publicKey, config }, vault, solUsd, (route) => [
+        createQuoteAccount(publicKey, publicKey, config.quoteMint, config.quoteTokenProgram),
+        withdraw(publicKey, config, lamports, route),
+      ])
+      if (!plan.ok) {
+        setQuoteError(plan.reason)
+        return
+      }
+      const received = plan.walletDelta !== undefined ? plan.walletDelta : (lamports * 98n) / 100n
+      const swapAmount = (received * 99n) / 100n
+      if (swapAmount <= 0n) {
+        setQuoteError('That amount is too small to swap after the costs of leaving.')
+        return
+      }
+      const q = await fetchQuote(SOL_MINT, USDC_MINT, swapAmount, slippage)
+      setQuote({ q, swap: await fetchSwapInstructions(q, publicKey), plan, received })
     } catch {
       setQuoteError('Could not get a price for the swap right now. Please try again in a moment.')
     } finally {
@@ -124,13 +141,14 @@ export function ReceiveUsdc({ config, readOnly, refresh }: { config: Config; rea
   }
   const go = () => act.run(async () => {
     if (!publicKey || !quote) return
-    const tables = await loadTables(connection, quote.swap.addressLookupTableAddresses)
-    const before = [createQuoteAccount(publicKey, publicKey, config.quoteMint, config.quoteTokenProgram), withdraw(publicKey, config, lamports)]
-    const sig = await sendBuilt('swap', (blockhash, budget) => composeSwapAnd(publicKey, quote.swap, tables, blockhash, undefined, undefined, before, budget).transactions)
+    const swapTables = await loadTables(connection, quote.swap.addressLookupTableAddresses)
+    const tables = [...quote.plan.tables, ...swapTables]
+    const sig = await sendBuilt('swap', (blockhash, budget) => composeSwapAnd(publicKey, quote.swap, tables, blockhash, undefined, undefined, quote.plan.instructions, budget).transactions)
     act.setSignature(sig)
     setAmount(''); setQuote(null)
     await refresh()
   })
+  const cost = quote ? lamports - quote.received : 0n
 
   return (
     <div className="stack">
@@ -141,15 +159,17 @@ export function ReceiveUsdc({ config, readOnly, refresh }: { config: Config; rea
         <span className="suffix"><input className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => { setAmount(e.target.value); setQuote(null) }} /><em>SOL</em></span>
       </label>
       <Slippage value={slippage} onChange={(b) => { setSlippage(b); setQuote(null) }} />
-      {!quote && <button className="btn ghost" disabled={readOnly || quoting || lamports === 0n} onClick={getQuote}>{quoting ? 'Getting a price…' : 'Get a price'}</button>}
+      {!quote && <button className="btn ghost" disabled={readOnly || quoting || lamports === 0n} onClick={getQuote}>{quoting ? 'Checking…' : 'Get a price'}</button>}
       {quoteError && <p className="err" role="alert">{quoteError}</p>}
       {quote && (
         <>
           <ul className="facts">
-            <li><span>SOL withdrawn and sold</span><b>{sol(lamports, 4)}</b></li>
+            <li><span>SOL withdrawn</span><b>{sol(lamports, 4)}</b></li>
+            <li><span>Closing the hedge costs about</span><b>{cost > 0n ? `${sol(cost, 4)}${solUsd !== null ? ` (${usdNumber((Number(cost) / 1e9) * solUsd)})` : ''}` : 'nothing'}</b></li>
+            <li><span>SOL swapped</span><b>{sol((quote.received * 99n) / 100n, 4)}</b></li>
             <li><span>USDC you receive, at least</span><b>{(Number(quote.q.otherAmountThreshold) / 1e6).toFixed(2)} USDC</b></li>
           </ul>
-          <p className="source">If the hedge is down on the day you leave, a little SOL is sold to clear it, so withdrawing can take slightly more than shown from your deposit, never from your wallet.</p>
+          <p className="source">The cost covers selling a little SOL to clear any loss on the hedge, network fees, and the rent for a token account that you own.</p>
           <button className="btn" disabled={readOnly || act.busy} onClick={go}>{act.busy ? 'Waiting for your wallet…' : 'Withdraw and swap'}</button>
         </>
       )}

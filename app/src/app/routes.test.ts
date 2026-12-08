@@ -109,16 +109,67 @@ describe('swap routes from the keeper', () => {
     if (!plan.ok) expect(plan.reason).toBe(TABLE_MISSING)
   })
 
-  it('withdraw with a loss to clear: asks for a route sized from the debt', async () => {
-    serve(sell, (asked) => asked)
-    const { connection } = network(tableFor(sell, programKeys()))
-    const readings = baseVault.readings.map((r, i, all) => (i === all.length - 1 ? { ...r, quoteLots: -1_000_000n } : r))
-    const plan = await planWithDebtRoute({ connection, wallet, owner, config: cfg }, { ...baseVault, readings }, 150, (route) => [withdraw(owner, cfg, 1_000_000n, route)])
+  /** A network whose first answer (no route) is the given simulation, and which accepts a routed transaction, paying the wallet `after` lamports. */
+  const withdrawNet = (first: { err: unknown; logs: string[] } | null, before = 1_000_000_000, after = 1_300_000_000) => {
+    const calls: number[] = []
+    const connection = {
+      getBalance: async () => before,
+      getAddressLookupTable: async () => ({ value: tableFor(sell, programKeys()) }),
+      simulateTransaction: async (tx: { message: { compiledInstructions: unknown[] } }) => {
+        calls.push(tx.message.compiledInstructions.length)
+        const routed = tx.message.compiledInstructions.length > 4
+        if (!routed && first) return { value: { err: first.err, logs: first.logs, accounts: null } }
+        return { value: { err: null, logs: [], accounts: [{ lamports: after }] } }
+      },
+    } as unknown as Connection
+    return { connection, calls }
+  }
+  const needsRoute = { err: { InstructionError: [1, { Custom: 6014 }] }, logs: ['Program log: tidemark: debt sale needs 521937 lamports', 'Program failed'] }
+  const make = (route?: Parameters<typeof withdraw>[3]) => [withdraw(owner, cfg, 1_000_000n, route)]
+
+  it('withdraw that goes through without a route is sent as it is', async () => {
+    const f = vi.fn()
+    vi.stubGlobal('fetch', f)
+    const { connection } = withdrawNet(null, 1_000_000_000, 1_250_000_000)
+    const plan = await planWithDebtRoute({ connection, wallet, owner, config: cfg }, baseVault, 150, make)
     expect(plan.ok).toBe(true)
-    // the sale was sized from the 1 dollar debt at $150: just over 1/150 SOL
-    const asked = new URL(vi.mocked(fetch).mock.calls[0][0] as string).searchParams.get('amount')!
-    expect(BigInt(asked)).toBeGreaterThan(6_666_666n)
-    expect(BigInt(asked)).toBeLessThan(7_300_000n)
+    if (plan.ok) {
+      expect(plan.instructions).toHaveLength(1)
+      expect(plan.walletDelta).toBe(250_000_000n)
+    }
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('withdraw that needs a route: reads the size the program logs and builds the route for exactly that', async () => {
+    serve(sell, (asked) => asked)
+    const { connection, calls } = withdrawNet(needsRoute)
+    const plan = await planWithDebtRoute({ connection, wallet, owner, config: cfg }, baseVault, 150, make)
+    expect(plan.ok).toBe(true)
+    expect(new URL(vi.mocked(fetch).mock.calls[0][0] as string).searchParams.get('amount')).toBe('521937')
+    // run once without a route, then again with it, before anyone is asked to sign
+    expect(calls).toHaveLength(2)
+    expect(calls[1]).toBeGreaterThan(calls[0])
+    if (plan.ok) expect(plan.walletDelta).toBe(300_000_000n)
+  })
+
+  it('refuses in plain words for any other reason', async () => {
+    const f = vi.fn()
+    vi.stubGlobal('fetch', f)
+    const { connection } = withdrawNet({ err: { InstructionError: [1, { Custom: 6011 }] }, logs: [] })
+    const plan = await planWithDebtRoute({ connection, wallet, owner, config: cfg }, baseVault, 150, make)
+    expect(plan).toEqual({ ok: false, reason: 'That is more than your deposit holds.' })
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('without the log line, falls back to the last reading’s loss with 60% added', async () => {
+    serve(sell, (asked) => asked)
+    const readings = baseVault.readings.map((r, i, all) => (i === all.length - 1 ? { ...r, quoteLots: -1_000_000n } : r))
+    const { connection } = withdrawNet({ ...needsRoute, logs: [] })
+    const plan = await planWithDebtRoute({ connection, wallet, owner, config: cfg }, { ...baseVault, readings }, 150, make)
+    expect(plan.ok).toBe(true)
+    const asked = BigInt(new URL(vi.mocked(fetch).mock.calls[0][0] as string).searchParams.get('amount')!)
+    expect(asked).toBeGreaterThan(10_600_000n)
+    expect(asked).toBeLessThan(11_800_000n)
   })
 
   it('refuses to guess when there is no debt to size the sale from', async () => {

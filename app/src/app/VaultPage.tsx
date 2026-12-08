@@ -3,7 +3,7 @@ import { PublicKey, VersionedTransaction } from '@solana/web3.js'
 import { useEffect, useState } from 'react'
 import {
   LAMPORTS_PER_SOL, WITHDRAW_ALL, buildRegisterInstructions, compileRegister, createQuoteAccount, deposit, estimateRegisterRent, hedge, observe, openVault, phoenixTrader,
-  sendRegister, switchHedge, vaultAuthority, withdraw, confirmSignature, rebalance, type Config,
+  sendRegister, switchHedge, vaultAuthority, withdraw, confirmSignature, rebalance, type Config, type Route,
 } from '../tidemark'
 import { VAULT_AT } from '../tidemark/state/vault'
 import { LineChart } from './charts'
@@ -96,6 +96,13 @@ function SetUp({ config }: { config: Config }) {
   )
 }
 
+/** The instructions of a withdrawal: the owner's quote account, the withdrawal, and when it pays Phoenix dollars the redemption for USDC. */
+const withdrawMake = (owner: PublicKey, config: Config, value: bigint, off: boolean, all: boolean) => (route?: Route) => [
+  createQuoteAccount(owner, owner, config.quoteMint, config.quoteTokenProgram),
+  withdraw(owner, config, value, route),
+  ...(off ? redeemInstructions(owner, all ? undefined : value) : []),
+]
+
 export default function VaultPage() {
   const { owner, config, snapshot, solUsd, source, readOnly, refresh } = useApp()
   const { send } = useSend()
@@ -111,6 +118,24 @@ export default function VaultPage() {
 
   const [sw, setSw] = useState<{ status: 'checking' | 'ready' | 'blocked'; reason: string | null }>({ status: 'checking', reason: null })
   const vault0 = snapshot?.vault ?? null
+  const [wdCheck, setWdCheck] = useState<{ status: 'idle' | 'checking' | 'ready' | 'blocked'; delta?: bigint; reason?: string }>({ status: 'idle' })
+
+  useEffect(() => {
+    // Before anyone signs a withdrawal, run it on the network and report what the wallet would end up with.
+    setWdCheck({ status: 'idle' })
+    if (!publicKey || !config || !vault0 || !owner || vault0.hedge === 'never') return
+    const isOff = vault0.hedge === 'off'
+    const all = wdAmount.trim() === ''
+    const value = all ? WITHDRAW_ALL : BigInt(Math.round(Number(wdAmount) * (isOff ? 1_000_000 : LAMPORTS_PER_SOL)) || 0)
+    if (value === 0n || (isOff ? vault0.readings.length === 0 : vault0.solLamports === 0n)) return
+    let live = true
+    setWdCheck({ status: 'checking' })
+    const timer = setTimeout(async () => {
+      const plan = await planWithDebtRoute({ connection, wallet: publicKey, owner, config }, vault0, solUsd, withdrawMake(publicKey, config, value, isOff, all))
+      if (live) setWdCheck(plan.ok ? { status: 'ready', delta: plan.walletDelta } : { status: 'blocked', reason: plan.reason })
+    }, 600)
+    return () => { live = false; clearTimeout(timer) }
+  }, [wdAmount, publicKey, config, owner, vault0?.lastObserved, vault0?.hedge, vault0?.solLamports, connection]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = (kind: 'switch' | 'withdraw' | 'repair', plan: Plan) => {
     if (!plan.ok) throw new PlainError(plan.reason)
@@ -179,7 +204,7 @@ export default function VaultPage() {
   })
   const doWithdraw = () => wd.run(async () => {
     if (!publicKey) return
-    const sig = await run('withdraw', await planWithDebtRoute(ctx(), vault, solUsd, (route) => [createQuoteAccount(publicKey, publicKey, config.quoteMint, config.quoteTokenProgram), withdraw(publicKey, config, wdValue, route), ...(off ? redeemInstructions(publicKey, wdEmpty ? undefined : wdValue) : [])]))
+    const sig = await run('withdraw', await planWithDebtRoute(ctx(), vault, solUsd, withdrawMake(publicKey, config, wdValue, off, wdEmpty)))
     wd.setSignature(sig)
     setWdAmount('')
     await refresh()
@@ -315,10 +340,22 @@ export default function VaultPage() {
             <li><span>You get back</span><b>{wdEmpty && !off ? 'up to ' : ''}{off ? `${usd(wdPreview)} in USDC` : sol(wdPreview, 4)}</b></li>
             {wdEmpty && !off && <li><span>And your earnings</span><b>{usd(vault.earned > 0n ? vault.earned : 0n)} in dollars</b></li>}
           </ul>
+          {wdCheck.status === 'checking' && <p className="source">Checking what you would receive…</p>}
+          {wdCheck.status === 'blocked' && <p className="err" role="alert">{wdCheck.reason}</p>}
+          {wdCheck.status === 'ready' && !off && wdCheck.delta !== undefined && (() => {
+            const asked = wdEmpty ? vault.solLamports : wdValue
+            const cost = asked - wdCheck.delta
+            return (
+              <ul className="facts">
+                <li><span>Your wallet receives</span><b>{sol(wdCheck.delta > 0n ? wdCheck.delta : 0n, 4)}</b></li>
+                <li><span>Closing the hedge costs about</span><b>{cost > 0n ? `${sol(cost, 4)}${solUsd !== null ? ` (${usdNumber((Number(cost) / 1e9) * solUsd)})` : ''}` : 'nothing'}</b></li>
+              </ul>
+            )
+          })()}
           <p className="source">{off ? 'Your deposit is dollars on Phoenix right now. You receive USDC: the withdrawal pays Phoenix dollars (PhUsd), and the same transaction redeems them 1:1 for USDC in your wallet.' : 'If the hedge is down on the day you leave, a small part of your SOL is sold to clear it, so you may get back slightly less than shown.'}</p>
           <button className="btn" disabled={readOnly || wd.busy || wdZero || nothingToTake} onClick={doWithdraw}>{wd.busy ? 'Waiting for your wallet…' : 'Withdraw'}</button>
           <Result {...wd} />
-          {!off && (<><hr className="rule" /><ReceiveUsdc config={config} readOnly={readOnly} refresh={refresh} /></>)}
+          {!off && (<><hr className="rule" /><ReceiveUsdc config={config} vault={vault} solUsd={solUsd} readOnly={readOnly} refresh={refresh} /></>)}
         </div>
       </div>
     </>

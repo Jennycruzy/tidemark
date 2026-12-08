@@ -115,7 +115,7 @@ export function composeSwapAnd(
     } catch {
       // fall through to two
     }
-    return { transactions: [compile(payer, blockhash, before, [], budget), compile(payer, blockhash, swapInstructionList(swap), tables, budget)], single: false }
+    return { transactions: [compile(payer, blockhash, before, tables, budget), compile(payer, blockhash, swapInstructionList(swap), tables, budget)], single: false }
   }
   const swapIxs = swapInstructionList(swap)
   if (!then) return { transactions: [compile(payer, blockhash, swapIxs, tables, budget)], single: true }
