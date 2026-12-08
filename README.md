@@ -1,8 +1,50 @@
 # Tidemark
 
-[![tests](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml/badge.svg)](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml)
+**Bet on the match. Keep your deposit. Stake days, not dollars.**
 
-**Bet on the match without risking your deposit. Stake days, not dollars.**
+[![tests](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml/badge.svg)](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml)
+[![live on Solana mainnet](https://img.shields.io/badge/live-Solana%20mainnet-1f6f54)](https://solscan.io/account/xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57)
+[![app](https://img.shields.io/badge/app-usetidemark.site-9fe870)](https://usetidemark.site)
+
+[![Tidemark: bet on the match, keep your deposit](docs/img/landing.jpg)](https://usetidemark.site)
+
+## Open it in seconds
+
+No wallet, no install, no sign-up. Every link below opens something real.
+
+| See | Open | Takes |
+| --- | --- | --- |
+| The app, showing a vault that is live on Solana mainnet | [usetidemark.site/app](https://usetidemark.site/app) | 10 seconds |
+| A stake that won and one that lost, with every transaction | [usetidemark.site/app/stakes](https://usetidemark.site/app/stakes) | 10 seconds |
+| What a stake of your days would buy on World right now | [usetidemark.site/app/stake](https://usetidemark.site/app/stake) | 20 seconds |
+| The winnings of a time-stake paid out to its owner, on chain | [`withdraw_winnings` on Solscan](https://solscan.io/tx/4ps5SKBdmkogaqyQpZTdvdSknKDAzMxS8vccbXjUXmMGLyLkLdsRf4SyUx1ak6euwFjHffw5Pam76W4ES8FsCFdP) | 10 seconds |
+| The program, deployed on mainnet | [`xwcaDqNy…ukg57` on Solscan](https://solscan.io/account/xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57) | 10 seconds |
+| The tests passing on the latest commit | [GitHub Actions](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml) | 10 seconds |
+
+| The vault, live | Staking days |
+| --- | --- |
+| [![The live vault, dark theme](docs/img/vault.jpg)](https://usetidemark.site/app) | [![Choosing days and a market](docs/img/stake-days.jpg)](https://usetidemark.site/app/stake) |
+
+## What is built
+
+- **A Solana program, live on mainnet.** One program written with Pinocchio, 13 instructions, holding a
+  real deposit on Phoenix with an equal short and paying real advances.
+- **The whole loop, run with real money.** Days staked, the advance paid, a World position bought and
+  attached, World's payout received, the winnings credited and withdrawn by the owner:
+  [seven transactions](#live-on-mainnet).
+- **A web app that works before you connect anything.** It reads the live vault, prices a stake against
+  the vault's own recorded funding, lists World's live markets and shows every stake's result. Light and
+  dark, phone and desktop.
+- **A keeper that runs around the clock.** It records the vault's funding every hour, keeps the short equal
+  to the SOL, and watches the markets that stakes are waiting on: the winning stake was credited one second
+  after World paid.
+- **Tests against the real thing.** 182 program tests run every instruction against Phoenix's own mainnet
+  binaries; the keeper has 72 tests and the app 170.
+- **Numbers from public data, with the scripts.** A $1,000 hedged SOL deposit on Phoenix earned $38.18 from
+  1 September to 7 December 2026; over six years of SOL funding the same rule earned 8.1% a year on average
+  and the deposit never stood below its start.
+
+## Why it exists
 
 Most people who bet on prediction markets lose money. We drew 150 wallets at random from everyone holding
 an open prediction position on Solana and read their last 90 days: of those with settled bets,
@@ -231,7 +273,7 @@ the same time.**
 - **182 program tests**: integration tests that run every instruction against Phoenix's real mainnet
   binaries, plus property tests that throw random inputs at the program's math (hedge size, stake limit,
   swap floors, cost reserve, credit cap, rebalance size) and check the rules above never break. The keeper
-  has 72 tests and the app 166, including swap routes checked byte for byte against real mainnet Phoenix
+  has 72 tests and the app 170, including swap routes checked byte for byte against real mainnet Phoenix
   swaps.
 
 ## Safe by design
