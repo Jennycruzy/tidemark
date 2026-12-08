@@ -147,36 +147,38 @@ the program's upgrade authority and the pause key is given at run time.
 | `haircut_bps` | 5,000 | An advance is priced on half the funding rate the vault recorded, so funding can halve and still repay it. |
 | `max_stake_bps` | 500 | Advances outstanding never exceed 5% of the deposit's value. |
 | `min_days` / `max_days` | 1 / 30 | A stake is at least a day and no longer than the 30 days of funding the switch looks back over. |
-| `min_readings` | 24 | A full day of hourly readings before a stake is priced, so the rate covers every hour of a day. |
+| `min_readings` | 6 | Six hourly readings before a stake is priced, so the first stake comes about six hours after the deposit. See below. |
 | `funding_age_minutes` | 120 | Phoenix updates its funding index hourly; two intervals is the oldest reading still believed. |
 | `stop_bps` | 2,500 | The stop sits 25% above the mark: far enough to survive a wick, near enough to bind well before liquidation at 1x. |
 | `min_health_bps` | 15,000 | Rebalance runs below 1.5 times maintenance margin, long before Phoenix would liquidate. |
-| `reserve_bps` | 2 | See below. |
+| `reserve_bps` | 0 | No cost reserve is held back; see below. |
 
 The `init_config` transaction is 903 bytes with an empty signature, inside the 1,232-byte limit.
 
 ### How long until a new vault can stake
 
-A vault can stake only when it has `min_readings` hourly readings **and** has earned its full reserve. The
-readings take `min_readings` - 1 hours after the first `observe`: 23 hours at 24.
+A vault can stake once it has `min_readings` hourly readings and has earned its reserve. The readings take
+`min_readings` - 1 hours after the first `observe`: 5 hours at 6, so the first stake is about six hours after
+the deposit. With `reserve_bps` 0 there is no reserve to fill, so the readings are the only wait.
 
-The reserve is `reserve_bps` of the deposit's dollar value, filled by funding. The deposit earns about its
-value times the hourly funding rate, because the short equals the SOL held. Phoenix's SOL funding rate
-(`evidence/funding/phoenix_sol.json`, read 7 December) averaged, in the last day, 7 days and 30 days
-respectively, 1.26e-5, 9.7e-6 and 7.2e-6 of position value an hour (0.030%, 0.023% and 0.017% a day):
+Why these two values are acceptable: each vault belongs to one owner, and an advance is paid only to that
+owner, out of that vault's own future funding. An advance that is priced too high therefore puts nobody
+else's money at risk; the owner is advanced against their own earnings. The 5% cap on advances outstanding
+bounds it further: for a 1 SOL deposit (about $59) the most that can be advanced is about $2.95, however the
+rate was estimated. At the current funding rate (about 0.025% of the deposit a day) a normal 30-day advance is
+about $0.22, so the cap is reached only if the estimated rate is more than about 13 times the true rate.
 
-| `reserve_bps` | Reserve | Hours to fill at the 1-day rate | 7-day rate | 30-day rate |
-| --- | --- | --- | --- | --- |
-| 1 | 0.01% | 8 | 10 | 14 |
-| 2 | 0.02% | 16 | 21 | 28 |
-| 7 | 0.07% | 56 | 72 | 97 |
+What a short history costs. The price uses only the vault's own funding totals from its readings: the funding
+earned per day over the last week and over the last three days, whichever is lower, times the days staked, times
+the 50% haircut. With fewer than 72 readings both windows start at the same reading, so the "lower of the two"
+protection does nothing and the price is one extrapolation from the hours recorded. One unusual hour counts for
+more in a short window. To reach the 5% cap on a 30-day stake, one hour would have to pay about 63 times a normal
+hour at 6 readings, about 136 times at 12 and about 284 times at 24. The program checks only that the funding
+rate is positive; it does not look for such a spike.
 
-With `reserve_bps` 2 and `min_readings` 24 the first stake is possible about 23 hours after the first
-reading at the current rate, and about 28 hours if funding falls back to its 30-day average. That is the
-proposal. It is not free: 2 basis points cover only part of the roughly 7 basis points it costs to close and
-reopen the short (3.5 basis points each way), so a vault that must be unwound soon after its first stake
-carries the rest. A reserve that covers the whole round trip (`reserve_bps` 7) is the shortest wait that
-leaves nothing uncovered: about three days at the 7-day rate. The program accepts both, up to 200.
+What `reserve_bps` 0 gives up. A reserve holds back the first funding a vault earns so that the roughly 7
+basis points it costs to close and reopen the short are covered. With 0 nothing is held back, so those exit fees
+come out of the deposit itself. The program accepts any value from 0 to 200.
 
 ## Errors
 

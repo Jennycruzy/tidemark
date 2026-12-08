@@ -32,11 +32,11 @@ export const MAINNET: { [K in keyof Settings]: { value: Settings[K]; why: string
   maxStakeBps: { value: 500, why: "Advances outstanding never exceed 5% of the deposit's value, small beside the 25% stop distance and the SOL held." },
   minDays: { value: 1, why: "A one-day stake is the shortest the funding history can price." },
   maxDays: { value: 30, why: "No longer than the thirty days of funding the switch itself looks back over." },
-  minReadings: { value: 24, why: "A full day of hourly readings, so the rate an advance is priced on covers every hour of a day." },
+  minReadings: { value: 6, why: "Six hourly readings, so the first stake comes about six hours after the deposit. Each vault belongs to one owner and an advance is paid only to that owner, out of that vault's own future earnings, so an overpriced advance puts nobody else's money at risk; the 5% cap on advances bounds it." },
   fundingAgeMinutes: { value: 120, why: "Phoenix updates its funding index hourly; a reading two intervals old is the oldest still believed." },
   stopBps: { value: 2_500, why: "The stop sits 25% above the mark: far enough to survive a violent wick, near enough to bind well before liquidation at 1x." },
   minHealthBps: { value: 15_000, why: "Rebalance runs when effective collateral falls under 1.5 times maintenance margin, long before Phoenix would liquidate." },
-  reserveBps: { value: 2, why: "0.02% of the deposit's value, filled by the first funding earned in under a day at the current rate (about 0.025% a day); it covers 2 of the 7 basis points of exit fees, and 7 would take about three days." },
+  reserveBps: { value: 0, why: "No cost reserve is held back from funding, so a stake does not wait for one to fill and the first stake is possible about six hours after the deposit. The exit fees (about 7 basis points of the deposit) are then paid from the deposit itself; the vault is the owner's own and the 5% cap on advances still applies." },
 };
 
 export interface Pins {
