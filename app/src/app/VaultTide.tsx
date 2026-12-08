@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../water/clock'
-import { advanceSpring, fracFor, ticks, vaultLevel, vaultScale, windowFor, type SpringState } from '../water/tide'
+import { advanceSpring, fracFor, tickLabels, vaultLevel, vaultScale, windowFor, type SpringState } from '../water/tide'
 import WaterCanvas, { newScene, type WaterScene } from '../water/WaterCanvas'
 import { count, usdNumber } from './format'
 
@@ -68,7 +68,7 @@ export default function VaultTide({ mark, outstanding, limit, hourly, empty, hel
     sc.level = lf
     sc.calm = Math.abs(level.current.v) < 0.5 ? 0.6 : 0
     sc.band = t.outstanding > 0 ? { top: mf, bottom: Math.min(lf, mf), a: 1 } : null
-    sc.ruler = ticks(w, 5).map((v) => ({ f: fracFor(v, w), label: usdNumber(v, 0) })).filter((r) => r.f > 0.05 && r.f < 0.95)
+    sc.ruler = tickLabels(w, 5).map((t) => ({ f: fracFor(t.value, w), label: t.label })).filter((r) => r.f > 0.05 && r.f < 0.95)
     sc.dots = dots.map((_, k) => ({ x: (k + 1) / (dots.length + 1), a: 0.4 + 0.6 * ((k + 1) / dots.length) }))
     if (readout.current) {
       readout.current.style.transform = `translateY(${-(lf * H).toFixed(1)}px)`

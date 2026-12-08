@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advanceSpring, fracFor, levelAtTime, levelFor, refillProgress, sequenceAt, SEQ_END, storyAt, STORY, tickStep, ticks, vaultLevel, vaultScale, windowFor } from './tide'
+import { advanceSpring, fracFor, levelAtTime, levelFor, refillProgress, sequenceAt, SEQ_END, storyAt, STORY, tickLabels, tickStep, ticks, vaultLevel, vaultScale, windowFor } from './tide'
 
 const S = { deposit: 1000, advance: 11.81, medianDays: 22 }
 
@@ -109,6 +109,20 @@ describe('the scroll story', () => {
       expect(Math.abs(cur - prev)).toBeLessThan(0.02)
       prev = cur
     }
+  })
+})
+
+describe('ruler labels', () => {
+  it('shows cents, never repeating a label, when the step is under a dollar', () => {
+    const mark = 29.66
+    const w = windowFor(mark, vaultScale(mark, 2.9, 0))
+    const labels = tickLabels(w, 5).map((l) => l.label)
+    expect(new Set(labels).size).toBe(labels.length)
+    expect(labels.every((l) => /\.\d\d$/.test(l))).toBe(true)
+  })
+  it('keeps whole dollars for large steps, still without repeats', () => {
+    const labels = tickLabels(windowFor(1037.18, vaultScale(1037.18, 100, 1.63)), 5).map((l) => l.label)
+    expect(new Set(labels).size).toBe(labels.length)
   })
 })
 

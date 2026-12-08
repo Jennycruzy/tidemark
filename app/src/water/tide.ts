@@ -159,6 +159,15 @@ export function levelAtTime(t: number, s: Sequence): { level: number; seq: SeqSt
   return { level: seq.phase === 'settled' || seq.phase === 'rest' ? (Math.abs(spring.x - seq.target) < 0.005 ? seq.target : spring.x) : spring.x, seq }
 }
 
+/** Decimal places a ruler needs so that no two labels repeat: whole dollars for steps of a dollar or more, cents below that. */
+export const tickDigits = (step: number): number => (step >= 1 ? 0 : 2)
+
+/** The ruler's ticks with their dollar labels, in cents when the step is under a dollar. */
+export function tickLabels(w: Window, want = 5): { value: number; label: string }[] {
+  const digits = tickDigits(tickStep(w, want))
+  return ticks(w, want).map((value) => ({ value, label: `$${value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}` }))
+}
+
 /* ---- the vault panel ---------------------------------------------------------------------- */
 
 /**
