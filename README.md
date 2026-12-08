@@ -256,7 +256,7 @@ the same time.**
 | World market accounts | `attach` checks authority, CASH settlement, YES/NO mints and decision slot | [`world.rs`](programs/tidemark/src/world.rs), [`attach.rs`](programs/tidemark/src/instructions/attach.rs) |
 | World Token-2022 outcome tokens | Held in the vault's own token account, one stake per mint | [`attach.rs`](programs/tidemark/src/instructions/attach.rs), [`tests/attach.rs`](programs/tidemark/tests/attach.rs) |
 | World auto-redemption and redemption value | `credit` counts the CASH World paid, capped by the market's redemption value | [`credit.rs`](programs/tidemark/src/instructions/credit.rs), [`tests/credit.rs`](programs/tidemark/tests/credit.rs) |
-| Solflare wallet adapter | Solflare is the wallet the app offers to connect; every deposit, stake and withdrawal is signed there | [`app/src/app/context.tsx`](app/src/app/context.tsx) |
+| Solflare wallet adapter | Solflare is the wallet the app offers to connect; every deposit, stake and withdrawal is signed there. Connecting was checked with a real Solflare wallet on 8 December 2026 | [`app/src/app/context.tsx`](app/src/app/context.tsx) |
 | Solflare browse deep link | "Open in Solflare" on the landing page opens the app in the wallet's own browser, already connected, on a phone | [`app/src/links.ts`](app/src/links.ts), [`app/src/links.test.ts`](app/src/links.test.ts) |
 
 ## Measured, not guessed
