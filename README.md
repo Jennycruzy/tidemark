@@ -27,6 +27,7 @@ nothing is taken from your deposit: the earnings that come in over the next week
 [![tests](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml/badge.svg)](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml)
 [![live on Solana mainnet](https://img.shields.io/badge/live-Solana%20mainnet-1f6f54)](https://solscan.io/account/xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57)
 [![app](https://img.shields.io/badge/app-usetidemark.site-9fe870)](https://usetidemark.site)
+[![demo video](https://img.shields.io/badge/demo%20video-3%20min-c4302b)](https://youtu.be/sopJvw74Sac)
 
 [![Tidemark: no-loss betting on Solana](docs/img/landing.jpg)](https://usetidemark.site)
 
@@ -36,6 +37,7 @@ No wallet, no install, no sign-up. Every link below opens something real.
 
 | See | Open | Takes |
 | --- | --- | --- |
+| The demo video: a stake made, won and paid out on mainnet | [youtu.be/sopJvw74Sac](https://youtu.be/sopJvw74Sac) | 3 minutes |
 | The app, showing a vault that is live on Solana mainnet | [usetidemark.site/app](https://usetidemark.site/app) | 10 seconds |
 | A stake that won and one that lost, with every transaction | [usetidemark.site/app/stakes](https://usetidemark.site/app/stakes) | 10 seconds |
 | What a stake of your days would buy on World right now | [usetidemark.site/app/stake](https://usetidemark.site/app/stake) | 20 seconds |
