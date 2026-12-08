@@ -27,6 +27,28 @@ Built on **[Phoenix](https://phoenix.trade)** (the savings engine) and **[World]
 web app in [`app/`](app) and a keeper in [`keeper/`](keeper). World's docs describe its outcome tokens as
 "ready to plug into yield, lending, or hedging products built on top"; Tidemark is one.
 
+## Live on mainnet
+
+- **App:** [tidemark-chi.vercel.app](https://tidemark-chi.vercel.app) (landing page at `/`, the app at `/app`)
+- **Program:** [`xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57`](https://solscan.io/account/xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57),
+  the same bytes the tests run
+- **Settings account:** [`4XBrhuz6…CmLmL`](https://solscan.io/account/4XBrhuz6ek96MdxYMzxN9TNW9ap6BpbfSwxZ8spCmLmL), written once
+
+A real vault is open with 0.5 SOL in it, hedged on Phoenix, with a keeper recording its funding every hour:
+
+| Step | Transaction |
+| --- | --- |
+| Settings written once | [`4sdfSHVG…`](https://solscan.io/tx/4sdfSHVG2BeBVMnNwVsKio2CWmh7jFrj7pw9bnFB5N9AemRefW9JeNTvB3c6bY5rFfuNPwnchG6cW4fqxdThDAtU) |
+| The vault's program address registered as a Phoenix trader, co-signed by Phoenix | [`5mM7fVZY…`](https://solscan.io/tx/5mM7fVZYRPyct1SEZ5wQvPEg1FFn5dKEKD25FsJrpoCyVGJzUxFNVDuYoiczggHgJcVQZ6Xc7BQZfuvt8M4o4XAF) |
+| Vault opened | [`5oc32qyY…`](https://solscan.io/tx/5oc32qyYDDMYRia8cMEGXa6GnHmryJ6ZRXBYnCvRmKFPvW8ie6i9j6WrCh1FdZuYYcwKR4JhnJHYWdNxyCV7Y2sT) |
+| 0.5 SOL deposited as native SOL collateral | [`42VrwhVT…`](https://solscan.io/tx/42VrwhVTgZni2jQ3SyEDHhmB2MwhHv62cuXvwhTqZtMXrDkArxzuK1187mzjFTaBtLtLU8E7ZFYscfHUSHS2DJVy) |
+| Equal short opened and the stop armed | [`2FgqCG5C…`](https://solscan.io/tx/2FgqCG5CWTXJPqhJZdpQKj8fJKaGEnWgKJs9LZj4X4CHCMBUYF4nquNLrSwqznYAYkG124hkjvng9NXkiJDE54ua) |
+| First hourly reading | [`2RmQY8qN…`](https://solscan.io/tx/2RmQY8qNPPuaY6iN6VNcvwB3VkY61z4YKeUtUnNJHCFgLinP9Vu6fiZbdFJpbvXv8dAG4w4i1a1PyJoTSUxe3eaZ) |
+| A World position bought with SOL straight into the vault's own account | [`H7XBJ6Zo…`](https://solscan.io/tx/H7XBJ6ZoGjvkynw2aNB4jSBAMMVgmbh7n3JcbVQmQ5ua8qR3E8Ky1Mjmbao1LVAkNjb6uWQy1urYiQ2ZzGkiNFs) |
+
+Before any of this ran on mainnet, the whole sequence was rehearsed on a fork of mainnet state with the
+real Phoenix, Ember and Jupiter programs ([results](evidence/fork/results.md)).
+
 ## Judges: start here
 
 | | What you check | Needs | Time |
@@ -47,7 +69,7 @@ cargo build-sbf --manifest-path programs/tidemark/Cargo.toml
 PHOENIX_MAINNET_BPF_PROGRAMS=1 cargo test --workspace
 ```
 
-**172 tests pass**, including the attacks in [Safe by design](#safe-by-design) and the price shocks in
+**182 tests pass**, including the attacks in [Safe by design](#safe-by-design) and the price shocks in
 [Measured, not guessed](#measured-not-guessed). To watch one flow, run
 `cargo test --test vault_lifecycle -- --nocapture` (open, deposit, hedge, withdraw) or
 `cargo test --test spikes -- --nocapture` (SOL up 300% with nobody watching).
@@ -166,10 +188,10 @@ the same time.**
   | Funding turns hard against the short for a day | 14.57 USD (0.97%, the funding itself) |
 
   The fixed cost in each case is Phoenix's trading fees and the swap that clears the loss.
-- **172 program tests**: integration tests that run every instruction against Phoenix's real mainnet
+- **182 program tests**: integration tests that run every instruction against Phoenix's real mainnet
   binaries, plus property tests that throw random inputs at the program's math (hedge size, stake limit,
   swap floors, cost reserve, credit cap, rebalance size) and check the rules above never break. The keeper
-  has 54 tests and the app 74, including swap routes checked byte for byte against real mainnet Phoenix
+  has 69 tests and the app 112, including swap routes checked byte for byte against real mainnet Phoenix
   swaps.
 
 ## Safe by design
