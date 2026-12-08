@@ -1,4 +1,4 @@
-import { isEligible } from './countries.ts'
+import { isEligible } from './countries.js'
 
 export interface ApiRequest {
   method: string

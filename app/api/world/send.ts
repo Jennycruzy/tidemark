@@ -1,4 +1,4 @@
-import { send } from '../_lib/world.ts'
-import { adapt } from '../_lib/vercel.ts'
+import { send } from '../_lib/world.js'
+import { adapt } from '../_lib/vercel.js'
 
 export default adapt(send)

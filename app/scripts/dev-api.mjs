@@ -1,7 +1,17 @@
 // Serves the api/world handlers on a local port for development.
 //   WORLD_API_KEY=... DEV_COUNTRY=DE node --experimental-strip-types scripts/dev-api.mjs
 import { createServer } from 'node:http'
-import { events, order, send, eligibility } from '../api/_lib/world.ts'
+import { register } from 'node:module'
+
+// The handlers import each other by their compiled names (.js), which is what
+// the host runs. Here the sources run directly, so .js resolves to .ts.
+register(
+  'data:text/javascript,' +
+    encodeURIComponent(
+      "export async function resolve(s, c, next) { try { return await next(s, c) } catch (e) { if (s.startsWith('.') && s.endsWith('.js')) return next(s.slice(0, -3) + '.ts', c); throw e } }",
+    ),
+)
+const { events, order, send, eligibility } = await import('../api/_lib/world.ts')
 
 const routes = { '/api/world/events': events, '/api/world/order': order, '/api/world/send': send, '/api/world/eligibility': eligibility }
 const port = Number(process.env.PORT ?? 8787)
