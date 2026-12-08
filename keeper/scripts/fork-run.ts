@@ -453,6 +453,7 @@ async function handReadings(n: number) {
   data.writeBigInt64LE(BigInt(now - 3601), V.LAST_OBSERVED);
   await fork.setAccount("5", stateKey, `${n} hourly readings written into the vault state (timestamps one hour apart ending an hour ago, short ${100 * DEPOSIT_SOL} lots, funding +${700 * DEPOSIT_SOL} quote lots an hour, market index fresh) and the last-observed time set to an hour ago, because a scenario cannot wait ${n} hours`, { data });
 }
+let today = 0;
 /** One keeper cycle against the fork, as the service runs it: its own process, its own key, one pass. */
 async function keeperCycle(step: string, dry: boolean): Promise<string> {
   const { spawnSync } = await import("node:child_process");
@@ -522,7 +523,6 @@ if (SCEN === "b" || SCEN === "c" || SCEN === "d") {
   process.exit(0);
 }
 
-let today = 0;
 try {
 spot = await jupSpot();
 await oracle("6", PREMIUM);
