@@ -184,12 +184,14 @@ These rules are enforced by the program and attacked by tests, not promised.
 | Only real World markets can be attached | Owner program, authority, CASH settlement, mint and decision slot checked from bytes; one stake per mint | [`attach.rs`](programs/tidemark/tests/attach.rs) |
 | No key can move, freeze or redirect funds | The only privileged key can pause new stakes; deposits, withdrawals and winnings never look at it | [`stake.rs`](programs/tidemark/tests/stake.rs) |
 | Nobody types in a price | `hedge`, `observe`, `switch`, `credit` and `rebalance` take no numbers; `stake` takes only days; swap amounts and floors come from Phoenix's oracle | [`hedge.rs`](programs/tidemark/tests/hedge.rs), [`switch.rs`](programs/tidemark/tests/switch.rs), [`rebalance.rs`](programs/tidemark/tests/rebalance.rs) |
+| A swap route can only swap | Routes come from the caller, so every step is checked: pinned programs only, the System and Token programs limited to transfer, sync and close-to-vault, no winnings or position account in a route, and the vault's signing address unchanged afterwards | [`real_route.rs`](programs/tidemark/tests/real_route.rs) |
 | Settings are fixed at setup | `init_config` runs once and only for the program's upgrade authority; nothing writes the config again | [`init_config.rs`](programs/tidemark/tests/init_config.rs) |
 
 Attacks the tests make: withdrawing to a stranger, staking past the cap, attaching a look-alike market from
 another authority, a mint that is not the market's, a decided market, another vault's stake, a pre-funded
 marker address, crediting the same CASH to two stakes, dust sent to block a credit, a swap route through an
-unpinned program, a route that pays below the oracle floor, switching on a stalled funding index, forged
+unpinned program, a route that pays below the oracle floor, a route that tries to reassign the vault's
+signing address, approve a spender, change a token account's owner or reach the winnings, switching on a stalled funding index, forged
 numbers passed to `switch`, and a withdrawal while new stakes are paused.
 
 ## What we found building it

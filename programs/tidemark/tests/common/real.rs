@@ -172,6 +172,8 @@ pub struct Settings {
     pub reserve_bps: u16,
     /// Also pin the programs a real route calls besides the stand-in venue.
     pub pin_real_programs: bool,
+    /// One more program to pin as a route program.
+    pub also_pin: Option<Pubkey>,
 }
 
 impl Default for Settings {
@@ -187,6 +189,7 @@ impl Default for Settings {
             min_health_bps: 15_000,
             reserve_bps: 0,
             pin_real_programs: false,
+            also_pin: None,
         }
     }
 }
@@ -199,7 +202,7 @@ pub fn real_programs() -> Vec<Pubkey> {
         "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
         "ComputeBudget111111111111111111111111111111",
         "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
-        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        "AddressLookupTab1e1111111111111111111111111",
     ]
     .iter()
     .map(|s| s.parse().unwrap())
@@ -217,7 +220,8 @@ impl Real {
 
     pub fn init_config_ix(&self, deployer: Pubkey, settings: Settings) -> Instruction {
         let p = &self.pins;
-        let extra = if settings.pin_real_programs { real_programs() } else { vec![] };
+        let mut extra = if settings.pin_real_programs { real_programs() } else { vec![] };
+        extra.extend(settings.also_pin);
         let mut data = vec![0u8, p.index.len() as u8, p.buffer.len() as u8, 1 + extra.len() as u8, 0];
         data.extend_from_slice(&settings.tolerance_bps.to_le_bytes());
         data.extend_from_slice(&settings.band_bps.to_le_bytes());

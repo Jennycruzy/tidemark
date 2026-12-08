@@ -314,7 +314,14 @@ impl<'a> Phx<'a> {
         for info in venue_accounts {
             call.add(info, info.is_writable(), info.key() == authority.key());
         }
-        call.invoke(self.program.key(), &data, signers)
+        call.invoke(self.program.key(), &data, signers)?;
+        // The route ran with the vault authority's signature. Whatever it did,
+        // the authority must still be what every later swap needs: a plain
+        // system account with no data.
+        require(
+            authority.is_owned_by(&SYSTEM_PROGRAM) && authority.data_is_empty(),
+            TidemarkError::AuthorityChanged,
+        )
     }
 
     /// Market order (immediate-or-cancel) from the vault's trader account.

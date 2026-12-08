@@ -115,6 +115,15 @@ choose a router. What it checks is the route's shape and the result:
 
 - every program the route calls must be one of the pinned programs (no wildcard);
 - only the vault may sign inside the route, and no bytes may follow it;
+- the System and Token programs act on whatever account signs, so a route may use them only for what a
+  swap needs: a plain System transfer, Token `SyncNative`, and Token `CloseAccount` whose destination and
+  owner are both the vault. Any other System or Token step is refused (`VenueStepNotAllowed`);
+- a route may not list a Token-2022 account held by the vault. Its World positions and CASH winnings
+  are Token-2022 accounts and no swap needs them;
+- after every swap the vault's signing address must still be a plain system account with no data
+  (`AuthorityChanged`);
+- Phoenix, its view program, Token-2022 and this program can never be pinned as route programs
+  (`init_config` refuses them);
 - the amount sold or spent comes from Phoenix's collateral, and the least accepted back is computed from
   Phoenix's oracle price less `tolerance_bps` (`sale_floor`, `purchase_floor`). Phoenix reverts the swap if
   it returns less.
@@ -124,7 +133,7 @@ is `tolerance_bps` of the amount swapped. With the proposed tolerance of 50 basi
 that is $0.50 per $100 of deposit for one swap. `switch` runs only when the funding rule allows it and not
 more than once in seven days, so a vault can lose at most that much on the way off and again on the way
 back on in any week, and only if someone sends a hostile route before the keeper's honest one.
-`rebalance` runs only while the vault is unhealthy, and swaps only what the debt needs. `withdraw` and
+`rebalance` runs only while the vault owes dollars to Phoenix or is unhealthy, and swaps only what the debt needs. `withdraw` and
 `stake` routes are sent by the owner, who has no reason to cheat their own vault.
 
 A tighter tolerance would cost nothing for real routes on SOL against USDC, which fill within a few basis
@@ -207,4 +216,5 @@ come out of the deposit itself. The program accepts any value from 0 to 200.
 | 6020 | NotUpgradeAuthority | 6042 | RebalanceNotNeeded |
 | 6021 | TooFewReadings | 6043 | SwitchTooSoon |
 | 6044 | SwapIncomplete | 6045 | DepositWhileHedgeOff |
-| 6046 | ReserveNotFull | | |
+| 6046 | ReserveNotFull | 6047 | VenueStepNotAllowed |
+| 6048 | AuthorityChanged | | |

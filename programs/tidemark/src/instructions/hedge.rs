@@ -21,16 +21,18 @@ use crate::phoenix::Phx;
 use crate::state::{Config, VAULT_SEED, Vault};
 
 /// Bring the short to `collateral_lots`, selling or buying back whatever is
-/// needed, and check it did not end above the collateral.
+/// needed, and check it did not end above the collateral. Returns whether a
+/// short was opened where none was held.
 pub fn hedge_to(
     phx: &Phx,
     authority: &AccountInfo,
     cfg: &Config,
     signers: &[Signer],
     collateral_lots: u64,
-) -> ProgramResult {
+) -> Result<bool, pinocchio::program_error::ProgramError> {
     let asset = hawkeye::view_asset(phx)?;
     require(asset.mark_price_ticks > 0, TidemarkError::PriceUnavailable)?;
+    let was_flat = asset.base_lots >= 0;
     match hedge_adjust(asset.base_lots, collateral_lots) {
         Adjust::Nothing => {}
         Adjust::Sell(lots) => {
@@ -47,7 +49,8 @@ pub fn hedge_to(
     require(
         after.base_lots >= 0 || after.base_lots.unsigned_abs() <= collateral_lots,
         TidemarkError::ShortExceedsCollateral,
-    )
+    )?;
+    Ok(was_flat && after.base_lots < 0)
 }
 
 /// Index Phoenix gives the vault's stop: the first free slot of its
@@ -55,6 +58,8 @@ pub fn hedge_to(
 const STOP_INDEX: u8 = 1;
 const COND_HEADER: usize = 96;
 const COND_ENTRY: usize = 112;
+/// Bytes a conditional-orders account needs to hold the stop's slot.
+pub const STOP_ROOM: usize = COND_HEADER + COND_ENTRY * (STOP_INDEX as usize + 1);
 /// Where an entry's greater-than leg keeps its flags; bit 0 is "active".
 const COND_GREATER_FLAGS: usize = 81;
 
@@ -114,11 +119,14 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let bump_seed = [bump];
     let seeds = [Seed::from(VAULT_SEED), Seed::from(owner.as_ref()), Seed::from(&bump_seed)];
     let signers = [Signer::from(&seeds)];
-    hedge_to(&phx, authority, &cfg, &signers, collateral_lots)?;
+    let opened = hedge_to(&phx, authority, &cfg, &signers, collateral_lots)?;
     refresh_stop(&phx, authority, tail.first(), &cfg, &signers)?;
 
     let mut data = state.try_borrow_mut_data()?;
     let mut vault = Vault(&mut data[..]);
+    if opened {
+        vault.position_reopened();
+    }
     vault.set_sol_lamports(sol_lamports);
     vault.set_hedge_on(true);
     Ok(())

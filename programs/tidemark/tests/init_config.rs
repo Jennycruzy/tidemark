@@ -88,3 +88,19 @@ fn the_cost_reserve_is_set_once_within_its_bound() {
         assert_error(env.send(vec![ix]), TidemarkError::ConfigAlreadyInitialized);
     }
 }
+
+#[test]
+fn programs_that_hold_the_deposit_or_the_winnings_cannot_be_route_programs() {
+    // A route runs with the vault's signature, so the exchange, its views,
+    // this program and Token-2022 (World positions and CASH) are never pinned.
+    let token_2022: solana_pubkey::Pubkey = tidemark::world::TOKEN_2022.into();
+    let phoenix: solana_pubkey::Pubkey = tidemark::PHOENIX_PROGRAM.into();
+    let hawkeye: solana_pubkey::Pubkey = tidemark::HAWKEYE_PROGRAM.into();
+    let own: solana_pubkey::Pubkey = tidemark::ID.into();
+    for program in [token_2022, phoenix, hawkeye, own] {
+        let mut env = real::setup();
+        let owner = env.owner;
+        let ix = env.init_config_ix(owner, Settings { also_pin: Some(program), ..Settings::default() });
+        assert_error(env.send(vec![ix]), TidemarkError::ConfigInvalid);
+    }
+}

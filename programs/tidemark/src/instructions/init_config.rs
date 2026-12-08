@@ -23,7 +23,8 @@ use crate::error::TidemarkError;
 use crate::state::{
     CONFIG_SEED, CONFIG_TAG, MAX_INDEX_ACCOUNTS, MAX_VENUES, MIN_DEPOSIT_FLOOR, RING_CAPACITY, config,
 };
-use crate::{ID, SYSTEM_PROGRAM, UPGRADEABLE_LOADER};
+use crate::world::TOKEN_2022;
+use crate::{HAWKEYE_PROGRAM, ID, PHOENIX_PROGRAM, SYSTEM_PROGRAM, UPGRADEABLE_LOADER};
 
 /// Largest cost reserve the config may ask for: 2 percent of the deposit.
 pub const MAX_RESERVE_BPS: u16 = 200;
@@ -90,6 +91,17 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     require(valid, TidemarkError::ConfigInvalid)?;
     let keys = &data[FIXED..];
     require(keys.len() == 32 * (10 + n_venues + n_index + n_buffer), TidemarkError::InvalidInstruction)?;
+
+    // A route runs with the vault's signature, so these can never be route
+    // programs: Phoenix and this program hold the deposit, and Token-2022
+    // holds the World positions and winnings.
+    let venues = &keys[32 * 10..32 * (10 + n_venues)];
+    for venue in venues.chunks_exact(32) {
+        require(
+            venue != PHOENIX_PROGRAM.as_ref() && venue != ID.as_ref() && venue != TOKEN_2022.as_ref() && venue != HAWKEYE_PROGRAM.as_ref(),
+            TidemarkError::ConfigInvalid,
+        )?;
+    }
 
     let bump_seed = [bump];
     let seeds = [Seed::from(CONFIG_SEED), Seed::from(&bump_seed)];

@@ -98,3 +98,28 @@ fn the_conditional_account_must_be_the_vaults_own() {
     hedge.accounts.pop();
     assert!(env.send(vec![hedge]).is_err());
 }
+
+#[test]
+fn a_short_reopened_within_the_hour_does_not_count_as_a_funding_loss() {
+    let mut env = hedged(2);
+    env.observed_hours(30, 1.02);
+    let earned = |env: &Real| env.day_records().iter().map(|d| d.earned).sum::<i64>();
+    let before = earned(&env);
+    assert!(before > 0, "the short earned funding: {before}");
+
+    // The stop fires and the hedge is put back before the next reading.
+    env.ctx.set_mark_price("SOL", 195.0).unwrap();
+    env.ctx.refresh_all_prices().unwrap();
+    let vault_actor = env.vault_actor.clone();
+    env.ctx.execute_conditional_orders(&vault_actor, "SOL").expect("the stop fires");
+    assert_eq!(env.position_lots(), 0);
+    let hedge = env.hedge_ix();
+    env.send(vec![hedge]).expect("hedge again");
+    assert_eq!(env.position_lots(), -200);
+
+    // Phoenix's running total started again; the next reading must not book
+    // that as a loss of everything earned so far.
+    env.observed_hours_at(195.0, 1, 1.02);
+    assert!(earned(&env) >= before, "earned fell from {before} to {}", earned(&env));
+    assert!(env.day_records().iter().all(|d| d.earned >= 0), "{:?}", env.day_records());
+}

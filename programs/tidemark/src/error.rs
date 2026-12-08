@@ -100,6 +100,10 @@ pub enum TidemarkError {
     DepositWhileHedgeOff = 6045,
     /// The vault has not yet earned the funding that fills its cost reserve.
     ReserveNotFull = 6046,
+    /// A swap route asked the System or Token program for a step a swap does not need.
+    VenueStepNotAllowed = 6047,
+    /// After a swap the vault authority was no longer a plain system account.
+    AuthorityChanged = 6048,
 }
 
 impl From<TidemarkError> for ProgramError {

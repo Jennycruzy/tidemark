@@ -76,7 +76,15 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     create_pda(owner, state, vault::SIZE, program_id, &[Signer::from(&seeds)])?;
 
     // The stop's home, paid for by the owner.
-    crate::phoenix::create_conditional_orders(phoenix, log_authority, global_config, owner, authority, trader, conditional, system_program)?;
+    // Phoenix lets anyone create this account for a trader, so it may already
+    // be there; then it only has to be Phoenix's and big enough for the stop.
+    if conditional.data_is_empty() {
+        crate::phoenix::create_conditional_orders(phoenix, log_authority, global_config, owner, authority, trader, conditional, system_program)?;
+    }
+    require(
+        conditional.is_owned_by(&PHOENIX_PROGRAM) && conditional.data_len() >= crate::instructions::hedge::STOP_ROOM,
+        TidemarkError::TraderAccountInvalid,
+    )?;
 
     let mut out = state.try_borrow_mut_data()?;
     Vault::init(&mut out, state_bump, authority_bump, owner.key(), trader.key());

@@ -43,6 +43,8 @@ export const PROGRAM_ERRORS: Record<number, string> = {
   6044: 'The switch could not finish, so nothing was changed. Try again in a moment.',
   6045: 'The deposit is held in dollars on Phoenix while the hedge is off. You can deposit again once it is back on.',
   6046: 'Your first earnings are still filling the safety reserve. Staking opens when it is full.',
+  6047: 'The swap route included a step the vault does not allow, so nothing was changed. Try again.',
+  6048: 'The swap would have changed the vault itself, so it was refused. Nothing was changed.',
 }
 
 const text = (e: unknown): string => {

@@ -419,6 +419,18 @@ impl<'a> Vault<'a> {
         self.0[vault::RING_HEAD..vault::RING_HEAD + 2].copy_from_slice(&(next as u16).to_le_bytes());
         self.0[vault::LAST_OBSERVED..vault::LAST_OBSERVED + 8].copy_from_slice(&now.to_le_bytes());
     }
+    /// A short was just opened where none was held, so Phoenix's running
+    /// funding total started again. The newest reading is marked as taken with
+    /// no position: the interval up to the next reading then counts as zero,
+    /// rather than as the loss of everything the closed position had earned.
+    pub fn position_reopened(&mut self) {
+        if self.ring_len() == 0 {
+            return;
+        }
+        let newest = (self.ring_head() + RING_CAPACITY - 1) % RING_CAPACITY;
+        let at = vault::RING + newest * READING_SIZE;
+        self.0[at + 4..at + 8].copy_from_slice(&0i32.to_le_bytes());
+    }
     /// Every daily record that has been written.
     pub fn days(&self) -> alloc::vec::Vec<DayRecord> {
         (0..DAY_SLOTS).filter_map(|slot| self.day_at(slot)).filter(|d| d.flags & DAY_PRESENT != 0).collect()

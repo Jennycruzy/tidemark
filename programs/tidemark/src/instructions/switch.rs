@@ -81,6 +81,7 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
     let seeds = [Seed::from(VAULT_SEED), Seed::from(owner.as_ref()), Seed::from(&bump_seed)];
     let signers = [Signer::from(&seeds)];
     let lot = cfg.lots_lamports();
+    let mut opened = false;
     if turn_off {
         close_short_to(&phx, authority, &cfg, &signers, 0)?;
         // The order is immediate-or-cancel inside a price band: if the market
@@ -116,11 +117,14 @@ pub fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pr
             require(data.is_empty(), TidemarkError::InvalidInstruction)?;
         }
         let sol = phx.collateral_lamports()?;
-        hedge_to(&phx, authority, &cfg, &signers, lots_for(sol, lot))?;
+        opened = hedge_to(&phx, authority, &cfg, &signers, lots_for(sol, lot))?;
     }
     super::hedge::refresh_stop(&phx, authority, Some(conditional), &cfg, &signers)?;
     let mut data = state.try_borrow_mut_data()?;
     let mut vault = Vault(&mut data[..]);
+    if opened {
+        vault.position_reopened();
+    }
     vault.set_hedge_on(turn_on);
     vault.set_last_switch(now);
     vault.set_sol_lamports(phx.collateral_lamports()?);
