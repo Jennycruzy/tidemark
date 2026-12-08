@@ -33,7 +33,8 @@ export const asRoute = (b: BuiltRoute): Route => ({
 })
 
 /** The optional address lookup table for routes that are too big for one plain transaction. */
-export const configuredTable = (): PublicKey | null => {
+export const configuredTable = (override?: string | PublicKey | null): PublicKey | null => {
+  if (override) return new PublicKey(override)
   const v = import.meta.env.VITE_LOOKUP_TABLE
   try {
     return v ? new PublicKey(v) : null
@@ -44,8 +45,8 @@ export const configuredTable = (): PublicKey | null => {
 
 export const TABLE_MISSING = 'This swap needs more room than one transaction has, and this site has no lookup table set up for it. Nothing was changed.'
 
-async function tablesFor(connection: Pick<Connection, 'getAddressLookupTable'>, extra: string[]): Promise<AddressLookupTableAccount[]> {
-  const addresses = [...new Set([configuredTable()?.toBase58(), ...extra].filter((a): a is string => !!a))]
+async function tablesFor(connection: Pick<Connection, 'getAddressLookupTable'>, extra: string[], table?: PublicKey | string | null): Promise<AddressLookupTableAccount[]> {
+  const addresses = [...new Set([configuredTable(table)?.toBase58(), ...extra].filter((a): a is string => !!a))]
   const out: AddressLookupTableAccount[] = []
   for (const a of addresses) {
     const { value } = await connection.getAddressLookupTable(new PublicKey(a))
@@ -54,18 +55,47 @@ async function tablesFor(connection: Pick<Connection, 'getAddressLookupTable'>, 
   return out
 }
 
-const budget = ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 })
+/** Most compute units each kind of transaction is given, from what a rehearsal against mainnet state measured. */
+export const UNIT_LIMITS = {
+  stake: 1_400_000, withdraw: 1_400_000, switch: 1_400_000, repair: 1_400_000, swap: 1_400_000,
+  observe: 900_000, hedge: 400_000, attach: 400_000, open: 200_000, deposit: 150_000, accounts: 100_000, winnings: 150_000,
+} as const
+export type Kind = keyof typeof UNIT_LIMITS
+
+export const MIN_PRIORITY = 1_000
+export const MAX_PRIORITY = 200_000
+
+/** Median of recent prioritisation fees, in micro-lamports per compute unit, kept between the floor and the cap. */
+export async function priorityFee(connection: Pick<Connection, 'getRecentPrioritizationFees'>): Promise<number> {
+  try {
+    const fees = (await connection.getRecentPrioritizationFees()).map((f) => f.prioritizationFee).sort((a, b) => a - b)
+    const median = fees.length === 0 ? 0 : fees.length % 2 ? fees[(fees.length - 1) / 2] : Math.floor((fees[fees.length / 2 - 1] + fees[fees.length / 2]) / 2)
+    return Math.min(MAX_PRIORITY, Math.max(MIN_PRIORITY, median))
+  } catch {
+    return MIN_PRIORITY
+  }
+}
+
+export const budgetInstructions = (units: number, microLamports: number): TransactionInstruction[] => [
+  ComputeBudgetProgram.setComputeUnitLimit({ units }),
+  ComputeBudgetProgram.setComputeUnitPrice({ microLamports }),
+]
+
+/** The limit to send with: what a simulation used plus 20%, when that is lower than the limit for this kind. */
+export const unitsFromSimulation = (used: number | undefined, limit: number): number => (used && used > 0 ? Math.min(limit, Math.ceil(used * 1.2)) : limit)
+
+const budget = budgetInstructions(UNIT_LIMITS.stake, MIN_PRIORITY)
 
 /** Compiles to a version-0 transaction. Throws the plain table message when it does not fit and no table is configured. */
-export function compile(payer: PublicKey, blockhash: string, instructions: TransactionInstruction[], tables: AddressLookupTableAccount[]): VersionedTransaction {
-  const tx = new VersionedTransaction(new TransactionMessage({ payerKey: payer, recentBlockhash: blockhash, instructions: [budget, ...instructions] }).compileToV0Message(tables))
+export function compile(payer: PublicKey, blockhash: string, instructions: TransactionInstruction[], tables: AddressLookupTableAccount[], budgetIxs: TransactionInstruction[] = budget): VersionedTransaction {
+  const tx = new VersionedTransaction(new TransactionMessage({ payerKey: payer, recentBlockhash: blockhash, instructions: [...budgetIxs, ...instructions] }).compileToV0Message(tables))
   let size = Infinity
   try {
     size = tx.serialize().length
   } catch {
     // web3.js refuses to write more than one packet; that is the same answer
   }
-  if (size > MAX_TX_BYTES) throw new PlainError(tables.length === 0 && !configuredTable() ? TABLE_MISSING : 'This swap is too large for one transaction, even with its lookup table. Nothing was changed.')
+  if (size > MAX_TX_BYTES) throw new PlainError(tables.length === 0 ? TABLE_MISSING : 'This swap is too large for one transaction, even with its lookup table. Nothing was changed.')
   return tx
 }
 
@@ -81,11 +111,13 @@ export async function simulate(connection: Connection, payer: PublicKey, instruc
   }
 }
 
-interface Ctx {
+export interface Ctx {
   connection: Connection
   wallet: PublicKey
   owner: PublicKey
   config: Config
+  /** Our lookup table, when the caller has one; otherwise VITE_LOOKUP_TABLE. */
+  table?: PublicKey | string | null
 }
 
 const pinned = (c: Config) => c.venues.map((k) => k.toBase58())
@@ -97,7 +129,7 @@ async function route(ctx: Ctx, direction: 'sell' | 'buy', amount: bigint): Promi
     route: asRoute(built),
     // The wallet pays for the vault's token accounts: the route's own, and the quote account the vault needs.
     setup: [createQuoteAccount(ctx.wallet, authority, ctx.config.quoteMint, ctx.config.quoteTokenProgram), ...built.setup.map(toIx)],
-    tables: await tablesFor(ctx.connection, built.lookupTables),
+    tables: await tablesFor(ctx.connection, built.lookupTables, ctx.table),
   }
 }
 

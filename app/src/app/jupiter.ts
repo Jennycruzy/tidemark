@@ -62,10 +62,9 @@ const toIx = (ix: ApiInstruction): TransactionInstruction =>
     data: Buffer.from(ix.data, 'base64'),
   })
 
-/** The swap's own instructions in order: compute budget, setup, swap, cleanup. */
+/** The swap's own instructions in order: setup, swap, cleanup. Its compute budget is left out: the app sets its own. */
 export function swapInstructionList(s: SwapInstructions): TransactionInstruction[] {
   return [
-    ...s.computeBudgetInstructions.map(toIx),
     ...s.setupInstructions.map(toIx),
     ...(s.otherInstructions ?? []).map(toIx),
     toIx(s.swapInstruction),
@@ -82,8 +81,8 @@ export async function loadTables(connection: Pick<Connection, 'getAddressLookupT
   return out
 }
 
-const compile = (payer: PublicKey, blockhash: string, instructions: TransactionInstruction[], tables: AddressLookupTableAccount[]) =>
-  new VersionedTransaction(new TransactionMessage({ payerKey: payer, recentBlockhash: blockhash, instructions }).compileToV0Message(tables))
+const compile = (payer: PublicKey, blockhash: string, instructions: TransactionInstruction[], tables: AddressLookupTableAccount[], budget: TransactionInstruction[]) =>
+  new VersionedTransaction(new TransactionMessage({ payerKey: payer, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message(tables))
 
 export interface Composition {
   /** Unsigned transactions to send in order. */
@@ -105,27 +104,28 @@ export function composeSwapAnd(
   then?: TransactionInstruction,
   maxBytes: number = MAX_TX_BYTES,
   before?: TransactionInstruction[],
+  budget: TransactionInstruction[] = [],
 ): Composition {
   if (before?.length) {
     // The swap spends what `before` pays out (a withdrawal), so they go together or in order.
     const all = [...before, ...swapInstructionList(swap)]
     try {
-      const one = compile(payer, blockhash, all, tables)
+      const one = compile(payer, blockhash, all, tables, budget)
       if (one.serialize().length <= maxBytes) return { transactions: [one], single: true }
     } catch {
       // fall through to two
     }
-    return { transactions: [compile(payer, blockhash, before, []), compile(payer, blockhash, swapInstructionList(swap), tables)], single: false }
+    return { transactions: [compile(payer, blockhash, before, [], budget), compile(payer, blockhash, swapInstructionList(swap), tables, budget)], single: false }
   }
   const swapIxs = swapInstructionList(swap)
-  if (!then) return { transactions: [compile(payer, blockhash, swapIxs, tables)], single: true }
+  if (!then) return { transactions: [compile(payer, blockhash, swapIxs, tables, budget)], single: true }
   try {
-    const one = compile(payer, blockhash, [...swapIxs, then], tables)
+    const one = compile(payer, blockhash, [...swapIxs, then], tables, budget)
     if (one.serialize().length <= maxBytes) return { transactions: [one], single: true }
   } catch {
     // too many accounts for one message: fall through to two
   }
-  return { transactions: [compile(payer, blockhash, swapIxs, tables), compile(payer, blockhash, [then], [])], single: false }
+  return { transactions: [compile(payer, blockhash, swapIxs, tables, budget), compile(payer, blockhash, [then], [], budget)], single: false }
 }
 
 /** Lamports the swap is guaranteed to pay out, and so exactly what is deposited. */

@@ -109,7 +109,7 @@ export function refillProgress(stake: Stake, readings: Reading[], earnedNow: big
   return Math.min(1, Number(gained) / Number(stake.refillTarget))
 }
 
-/** Funding earned per day over the last week, quote lots, for display. */
+/** Funding earned per day over the recent readings, quote lots, for display. */
 export const weekRate = (vault: Vault): bigint | null => {
   const pts = fundingPoints(vault.readings)
   const last = pts[pts.length - 1]

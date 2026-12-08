@@ -10,8 +10,8 @@ import { useApp } from './context'
 import { EligibilityNotice } from './Eligibility'
 import { date, dateTime, sol, usd, usdNumber } from './format'
 import { maxDaysAllowed, quoteStake, type StakeBlock } from './model'
-import { useSendTransaction, useSendVersioned } from './send'
-import { compile, planWithDebtRoute } from './routes'
+import { useSend } from './send'
+import { planWithDebtRoute } from './routes'
 import { PlainError } from './errors'
 import { explain, type ErrorInfo } from './errors'
 import { ConnectButton, ErrorText, Notice } from './ui'
@@ -33,8 +33,7 @@ export default function StakePage() {
   const { owner, config, snapshot, solUsd, source, eligible, readOnly, refresh } = useApp()
   const { connection } = useConnection()
   const { publicKey, signTransaction } = useWallet()
-  const send = useSendTransaction()
-  const sendV = useSendVersioned()
+  const { send } = useSend()
   const [params] = useSearchParams()
   const resume = params.get('stake') !== null ? Number(params.get('stake')) : null
   const existing = resume !== null ? snapshot?.stakes.find((s) => s.stake.n === resume && s.stake.status === 'open') : undefined
@@ -98,21 +97,21 @@ export default function StakePage() {
         // A stake needs a swap only if the hedge has a loss to clear; the route is fetched and attached then.
         const plan = await planWithDebtRoute({ connection, wallet: publicKey, owner: publicKey, config }, vault, solUsd, (route) => [stakeIx(publicKey, config, n, effDays, route)])
         if (!plan.ok) throw new PlainError(plan.reason)
-        await sendV((blockhash) => [compile(publicKey, blockhash, plan.instructions, plan.tables)])
+        await send('stake', plan.instructions, plan.tables)
         const fresh = await source.getSnapshot(publicKey)
         const row = fresh.stakes.find((s) => s.stake.n === n)
         if (!row) throw new Error('The stake was sent but could not be read back yet. Open My stakes in a moment.')
         lamports = row.stake.advanceLamports
       }
       setStep(1)
-      await send([createToken2022Account(publicKey, authority, mint)], { computeUnits: 200_000 })
+      await send('accounts', [createToken2022Account(publicKey, authority, mint)])
       setStep(2)
       const order = await requestOrder(API_BASE, { outputMint: mint, lamports, user: publicKey, destination: token2022Ata(authority, mint) })
       const signed = await partialSign(order.transaction, async (tx) => (await signTransaction(tx as never)) as never)
       const signature = await sendSigned(API_BASE, signed)
       await confirmSignature(connection, signature, order.lastValidBlockHeight)
       setStep(3)
-      const sig = await send([attach(publicKey, n, new PublicKey(chosen.address), mint)], { computeUnits: 400_000 })
+      const sig = await send('attach', [attach(publicKey, n, new PublicKey(chosen.address), mint)])
       setDoneSig(sig)
       setStep(null)
       await refresh()

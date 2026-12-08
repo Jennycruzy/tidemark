@@ -6,13 +6,13 @@ import { credit, withdrawWinnings, createToken2022Account, CASH_MINT } from '../
 import { useApp } from './context'
 import { cash, date, shortKey, sol, solscanTx, usd } from './format'
 import { refillProgress, stakeState } from './model'
-import { useSendTransaction } from './send'
+import { useSend } from './send'
 import { Notice, Result, useAction } from './ui'
 
 export default function StakesPage() {
   const { owner, snapshot, source, readOnly, refresh } = useApp()
   const { publicKey } = useWallet()
-  const send = useSendTransaction()
+  const { send } = useSend()
   const act = useAction()
   const [markets, setMarkets] = useState<WorldMarket[]>([])
   const [slot, setSlot] = useState(0n)
@@ -31,12 +31,12 @@ export default function StakesPage() {
   const doCredit = (n: number, market: string, mint: string) => act.run(async () => {
     if (!publicKey) return
     const { PublicKey } = await import('@solana/web3.js')
-    act.setSignature(await send([credit(publicKey, n, new PublicKey(market), new PublicKey(mint))]))
+    act.setSignature(await send('winnings', [credit(publicKey, n, new PublicKey(market), new PublicKey(mint))]))
     await refresh()
   })
   const doWithdraw = () => act.run(async () => {
     if (!publicKey) return
-    act.setSignature(await send([createToken2022Account(publicKey, publicKey, CASH_MINT), withdrawWinnings(publicKey)]))
+    act.setSignature(await send('winnings', [createToken2022Account(publicKey, publicKey, CASH_MINT), withdrawWinnings(publicKey)]))
     await refresh()
   })
 

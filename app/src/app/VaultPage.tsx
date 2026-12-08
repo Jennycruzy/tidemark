@@ -10,10 +10,10 @@ import { LineChart } from './charts'
 import { useApp } from './context'
 import { date, sol, usd, usdNumber } from './format'
 import { depositValue, lookbackRate, reserveGap, weekRate } from './model'
-import { compile, planSwitch, planWithDebtRoute, redeemInstructions, simulate, type Plan } from './routes'
+import { planSwitch, planWithDebtRoute, redeemInstructions, simulate, type Plan } from './routes'
 import { PlainError } from './errors'
 import { SWITCH_LOOKBACK_DAYS } from '../rules'
-import { useSendTransaction, useSendVersioned } from './send'
+import { useSend } from './send'
 import { Notice, Result, useAction } from './ui'
 import { DepositUsdc, ReceiveUsdc } from './UsdcPanels'
 
@@ -30,7 +30,7 @@ function SetUp({ config }: { config: Config }) {
   const { connection } = useConnection()
   const { publicKey, signTransaction } = useWallet()
   const { snapshot, refresh, readOnly } = useApp()
-  const send = useSendTransaction()
+  const { send } = useSend()
   const reg = useAction()
   const open = useAction()
   const [rent, setRent] = useState<{ setup: bigint | null; vault: bigint } | null>(null)
@@ -72,7 +72,7 @@ function SetUp({ config }: { config: Config }) {
     open.run(async () => {
       if (!publicKey) return
       const authority = vaultAuthority(publicKey)
-      const sig = await send([createQuoteAccount(publicKey, authority, config.quoteMint, config.quoteTokenProgram), openVault(publicKey, config)])
+      const sig = await send('open', [createQuoteAccount(publicKey, authority, config.quoteMint, config.quoteTokenProgram), openVault(publicKey, config)])
       open.setSignature(sig)
       await refresh()
     })
@@ -98,7 +98,7 @@ function SetUp({ config }: { config: Config }) {
 
 export default function VaultPage() {
   const { owner, config, snapshot, solUsd, source, readOnly, refresh } = useApp()
-  const send = useSendTransaction()
+  const { send } = useSend()
   const { publicKey } = useWallet()
   const { connection } = useConnection()
   const dep = useAction()
@@ -109,13 +109,12 @@ export default function VaultPage() {
   const [needsRepair, setNeedsRepair] = useState(false)
   const repair = useAction()
 
-  const sendV = useSendVersioned()
   const [sw, setSw] = useState<{ status: 'checking' | 'ready' | 'blocked'; reason: string | null }>({ status: 'checking', reason: null })
   const vault0 = snapshot?.vault ?? null
 
-  const run = (plan: Plan) => {
+  const run = (kind: 'switch' | 'withdraw' | 'repair', plan: Plan) => {
     if (!plan.ok) throw new PlainError(plan.reason)
-    return sendV((blockhash) => [compile(publicKey!, blockhash, plan.instructions, plan.tables)])
+    return send(kind, plan.instructions, plan.tables)
   }
   const ctx = () => ({ connection, wallet: publicKey!, owner: owner!, config: config! })
 
@@ -173,14 +172,14 @@ export default function VaultPage() {
 
   const doDeposit = () => dep.run(async () => {
     if (!publicKey) return
-    const sig = await send([deposit(publicKey, config, lamports)])
+    const sig = await send('deposit', [deposit(publicKey, config, lamports)])
     dep.setSignature(sig)
     setAmount('')
     await refresh()
   })
   const doWithdraw = () => wd.run(async () => {
     if (!publicKey) return
-    const sig = await run(await planWithDebtRoute(ctx(), vault, solUsd, (route) => [createQuoteAccount(publicKey, publicKey, config.quoteMint, config.quoteTokenProgram), withdraw(publicKey, config, wdValue, route), ...(off ? redeemInstructions(publicKey, wdEmpty ? undefined : wdValue) : [])]))
+    const sig = await run('withdraw', await planWithDebtRoute(ctx(), vault, solUsd, (route) => [createQuoteAccount(publicKey, publicKey, config.quoteMint, config.quoteTokenProgram), withdraw(publicKey, config, wdValue, route), ...(off ? redeemInstructions(publicKey, wdEmpty ? undefined : wdValue) : [])]))
     wd.setSignature(sig)
     setWdAmount('')
     await refresh()
@@ -188,15 +187,15 @@ export default function VaultPage() {
   const doKeep = (which: 'hedge' | 'observe' | 'switch') => keep.run(async () => {
     if (!publicKey) return
     if (which === 'switch') {
-      keep.setSignature(await run(await planSwitch(ctx(), vault)))
+      keep.setSignature(await run('switch', await planSwitch(ctx(), vault)))
     } else {
-      keep.setSignature(await send([which === 'hedge' ? hedge(publicKey, config) : observe(publicKey, config)]))
+      keep.setSignature(await send(which === 'hedge' ? 'hedge' : 'observe', [which === 'hedge' ? hedge(publicKey, config) : observe(publicKey, config)]))
     }
     await refresh()
   })
   const doRepair = () => repair.run(async () => {
     if (!publicKey) return
-    repair.setSignature(await run(await planWithDebtRoute(ctx(), vault, solUsd, (route) => [rebalance(publicKey, config, route)])))
+    repair.setSignature(await run('repair', await planWithDebtRoute(ctx(), vault, solUsd, (route) => [rebalance(publicKey, config, route)])))
     await refresh()
   })
   void connection; void PublicKey

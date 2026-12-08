@@ -6,7 +6,7 @@ import { decodeVault, switchHedge, vaultAuthority, withdraw } from '../tidemark'
 import { fixtureConfig } from '../data/fixture'
 import { DEPOSIT_ALL_PROGRAM, EMBER_PROGRAM, JUPITER_PROGRAM, SYSTEM_PROGRAM, TOKEN_PROGRAM, decodeRoute } from '@keeper/route'
 import { fromBase64 } from '../tidemark/bytes'
-import { planSwitch, planWithDebtRoute, redeemInstructions, TABLE_MISSING } from './routes'
+import { budgetInstructions, compile, MAX_PRIORITY, MIN_PRIORITY, planSwitch, planWithDebtRoute, priorityFee, redeemInstructions, TABLE_MISSING, UNIT_LIMITS, unitsFromSimulation } from './routes'
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`../../../keeper/test/fixtures/${name}`, import.meta.url), 'utf8'))
 const sell = fixture('jupiter-sell.json')
@@ -135,5 +135,54 @@ describe('swap routes from the keeper', () => {
     expect(Buffer.from(ixs.at(-1)!.data).readBigUInt64LE(ixs.at(-1)!.data.length - 8)).toBe(5_000_000n)
     const all = redeemInstructions(owner)
     expect(all.at(-1)!.data.at(-1)).toBe(0)
+  })
+})
+
+describe('lookup tables', () => {
+  it('uses the table the caller passes in, without a build-time variable', async () => {
+    serve(sell)
+    const asked: string[] = []
+    const net = network(tableFor(sell, programKeys()))
+    const connection = { ...net.connection, getAddressLookupTable: async (k: PublicKey) => { asked.push(k.toBase58()); return { value: tableFor(sell, programKeys()) } } } as unknown as Connection
+    const ours = '7ZqVvXK6ST9Hbn4wz6rPvJbCS7bqXjvwXH2mYqVbvr1o'
+    const plan = await planSwitch({ connection, wallet, owner, config: cfg, table: ours }, { ...baseVault, hedge: 'on', solLamports: 2_000_000_000n })
+    expect(plan.ok).toBe(true)
+    expect(asked).toContain(ours)
+    // the router's own tables are passed along with ours
+    expect(asked.length).toBeGreaterThan(1)
+  })
+})
+
+describe('compute budget and priority fee', () => {
+  const fees = (values: number[]) => ({ getRecentPrioritizationFees: async () => values.map((prioritizationFee, slot) => ({ slot, prioritizationFee })) })
+  it('uses the median of recent fees', async () => {
+    expect(await priorityFee(fees([0, 5_000, 9_000, 20_000, 30_000]))).toBe(9_000)
+    expect(await priorityFee(fees([4_000, 6_000]))).toBe(5_000)
+  })
+  it('never goes below the floor or above the cap, and falls back to the floor', async () => {
+    expect(await priorityFee(fees([0, 0, 0]))).toBe(MIN_PRIORITY)
+    expect(await priorityFee(fees([]))).toBe(MIN_PRIORITY)
+    expect(await priorityFee(fees([9_000_000, 9_000_000]))).toBe(MAX_PRIORITY)
+    expect(await priorityFee({ getRecentPrioritizationFees: async () => { throw new Error('down') } })).toBe(MIN_PRIORITY)
+  })
+  it('gives each kind the limit the rehearsal calls for', () => {
+    expect([UNIT_LIMITS.stake, UNIT_LIMITS.withdraw, UNIT_LIMITS.switch, UNIT_LIMITS.repair]).toEqual([1_400_000, 1_400_000, 1_400_000, 1_400_000])
+    expect([UNIT_LIMITS.observe, UNIT_LIMITS.hedge]).toEqual([900_000, 400_000])
+  })
+  it('uses the simulated use plus 20% only when that is lower than the limit', () => {
+    expect(unitsFromSimulation(500_000, 1_400_000)).toBe(600_000)
+    expect(unitsFromSimulation(1_300_000, 1_400_000)).toBe(1_400_000)
+    expect(unitsFromSimulation(undefined, 900_000)).toBe(900_000)
+  })
+  it('puts the limit and the price first in every transaction', () => {
+    const tx = compile(wallet, '11111111111111111111111111111111', [switchHedge(owner, cfg)], [], budgetInstructions(777_000, 4_321))
+    const first = tx.message.compiledInstructions.slice(0, 2).map((i) => tx.message.staticAccountKeys[i.programIdIndex].toBase58())
+    expect(first).toEqual(['ComputeBudget111111111111111111111111111111', 'ComputeBudget111111111111111111111111111111'])
+    const limit = Buffer.from(tx.message.compiledInstructions[0].data)
+    expect(limit[0]).toBe(2)
+    expect(limit.readUInt32LE(1)).toBe(777_000)
+    const price = Buffer.from(tx.message.compiledInstructions[1].data)
+    expect(price[0]).toBe(3)
+    expect(price.readBigUInt64LE(1)).toBe(4_321n)
   })
 })

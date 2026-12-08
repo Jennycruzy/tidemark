@@ -8,7 +8,7 @@ import {
   composeSwapAnd, fetchQuote, fetchSwapInstructions, guaranteedOut, loadTables, SOL_MINT, USDC_MINT,
   type JupiterQuote, type SwapInstructions,
 } from './jupiter'
-import { useSendVersioned } from './send'
+import { useSend } from './send'
 import { Notice, Result, useAction } from './ui'
 
 const SLIPPAGE = [10, 50, 100]
@@ -28,7 +28,7 @@ function Slippage({ value, onChange }: { value: number; onChange: (bps: number) 
 export function DepositUsdc({ config, readOnly, refresh }: { config: Config; readOnly: boolean; refresh: () => Promise<void> }) {
   const { connection } = useConnection()
   const { publicKey } = useWallet()
-  const send = useSendVersioned()
+  const { sendBuilt } = useSend()
   const act = useAction()
   const [amount, setAmount] = useState('')
   const [slippage, setSlippage] = useState(50)
@@ -59,8 +59,8 @@ export function DepositUsdc({ config, readOnly, refresh }: { config: Config; rea
     const tables = await loadTables(connection, quote.swap.addressLookupTableAddresses)
     const then = deposit(publicKey, config, exact)
     let single = true
-    const sig = await send((blockhash) => {
-      const c = composeSwapAnd(publicKey, quote.swap, tables, blockhash, then)
+    const sig = await sendBuilt('swap', (blockhash, budget) => {
+      const c = composeSwapAnd(publicKey, quote.swap, tables, blockhash, then, undefined, undefined, budget)
       single = c.single
       return c.transactions
     })
@@ -101,7 +101,7 @@ export function DepositUsdc({ config, readOnly, refresh }: { config: Config; rea
 export function ReceiveUsdc({ config, readOnly, refresh }: { config: Config; readOnly: boolean; refresh: () => Promise<void> }) {
   const { connection } = useConnection()
   const { publicKey } = useWallet()
-  const send = useSendVersioned()
+  const { sendBuilt } = useSend()
   const act = useAction()
   const [amount, setAmount] = useState('')
   const [slippage, setSlippage] = useState(50)
@@ -126,7 +126,7 @@ export function ReceiveUsdc({ config, readOnly, refresh }: { config: Config; rea
     if (!publicKey || !quote) return
     const tables = await loadTables(connection, quote.swap.addressLookupTableAddresses)
     const before = [createQuoteAccount(publicKey, publicKey, config.quoteMint, config.quoteTokenProgram), withdraw(publicKey, config, lamports)]
-    const sig = await send((blockhash) => composeSwapAnd(publicKey, quote.swap, tables, blockhash, undefined, undefined, before).transactions)
+    const sig = await sendBuilt('swap', (blockhash, budget) => composeSwapAnd(publicKey, quote.swap, tables, blockhash, undefined, undefined, before, budget).transactions)
     act.setSignature(sig)
     setAmount(''); setQuote(null)
     await refresh()
