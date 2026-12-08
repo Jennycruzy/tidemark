@@ -353,7 +353,8 @@ not been audited. An advance follows the vault's own recent funding, so it moves
 8 December 2026 a 30-day stake advanced about $2.59 per $1,000 deposited, against a typical $5.20 over the
 autumn. World closes an hourly market's account seconds after it is decided, and `credit` reads that
 account, so the keeper has to be quick; the vault's first two winning stakes were not credited inside
-that window, and the CASH World paid for them still sits in the vault's account, not counted as winnings ([findings](docs/findings.md#world)).
+that window, and the CASH World paid for them (0.35, beside 0.10 from a position bought before any stake
+existed) still sits in the vault's account, not counted as winnings ([findings](docs/findings.md#world)).
 
 ## License
 

@@ -102,6 +102,8 @@ export default function StakesPage() {
                 const tail = text.side ? ` · ${text.side}` : ''
                 const question = tail && text.title.endsWith(tail) ? text.title.slice(0, -tail.length) : text.title
                 const won = state.kind === 'won' || state.kind === 'ready-to-credit'
+                // World closes a short market's account soon after paying out; a stake not credited by then stays as it was.
+                const closed = state.kind === 'open' && !market && info?.closeTime != null && info.closeTime * 1000 < Date.now()
                 return (
                   <tr key={address.toBase58()}>
                     <th scope="row" data-label="Market and side">
@@ -122,8 +124,9 @@ export default function StakesPage() {
                     </td>
                     <td data-label="Result">
                       <span className={`pill ${won ? 'on' : state.kind === 'lost' ? 'lost' : ''}`}>
-                        {waiting ? 'Waiting for a position' : state.kind === 'open' ? 'Open' : won ? 'Won' : 'Lost'}
+                        {waiting ? 'Waiting for a position' : closed ? 'Market closed' : state.kind === 'open' ? 'Open' : won ? 'Won' : 'Lost'}
                       </span>
+                      {closed && <small>Settled by World before this stake was counted</small>}
                       {!waiting && decided !== null && <small>{resultText(text.side, decided)}</small>}
                       {state.kind === 'won' && <small>Winnings <b className="num">{cash(state.winnings)}</b></small>}
                       {state.kind !== 'won' && (
