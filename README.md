@@ -64,7 +64,7 @@ No wallet, no install, no sign-up. Every link below opens something real.
   to the SOL, and watches the markets that stakes are waiting on: the winning stake was credited one second
   after World paid.
 - **Tests against the real thing.** 182 program tests run every instruction against Phoenix's own mainnet
-  binaries; the keeper has 72 tests and the app 170.
+  binaries; the keeper has 72 tests and the app 177.
 - **Numbers from public data, with the scripts.** A $1,000 hedged SOL deposit on Phoenix earned $38.18 from
   1 September to 7 December 2026; over six years of SOL funding the same rule earned 8.1% a year on average
   and the deposit never stood below its start.
@@ -91,7 +91,8 @@ The bets are already there to be made. Read from World's own live data on 8 Dece
 
 Built on **[Phoenix](https://phoenix.trade)** (the savings engine) and **[World](https://world.xyz)**
 (where stakes are bet, and who pays the winnings), as one Solana program written with Pinocchio, with a
-web app in [`app/`](app) and a keeper in [`keeper/`](keeper). World's docs describe its outcome tokens as
+web app in [`app/`](app) and a keeper in [`keeper/`](keeper). **[Solflare](https://solflare.com)** is the wallet it is built for first: the landing page's
+"Open in Solflare" link opens the app inside the wallet, already connected. World's docs describe its outcome tokens as
 "ready to plug into yield, lending, or hedging products built on top"; Tidemark is one.
 
 ## Live on mainnet
@@ -285,7 +286,7 @@ the same time.**
 - **182 program tests**: integration tests that run every instruction against Phoenix's real mainnet
   binaries, plus property tests that throw random inputs at the program's math (hedge size, stake limit,
   swap floors, cost reserve, credit cap, rebalance size) and check the rules above never break. The keeper
-  has 72 tests and the app 170, including swap routes checked byte for byte against real mainnet Phoenix
+  has 72 tests and the app 177, including swap routes checked byte for byte against real mainnet Phoenix
   swaps.
 
 ## Safe by design
