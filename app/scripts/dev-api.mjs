@@ -1,4 +1,4 @@
-// Serves the api/world handlers on a local port for development.
+// Serves the api handlers on a local port for development.
 //   WORLD_API_KEY=... DEV_COUNTRY=DE node --experimental-strip-types scripts/dev-api.mjs
 import { createServer } from 'node:http'
 import { register } from 'node:module'
@@ -12,8 +12,9 @@ register(
     ),
 )
 const { events, order, send, eligibility } = await import('../api/_lib/world.ts')
+const { funding } = await import('../api/_lib/funding.ts')
 
-const routes = { '/api/world/events': events, '/api/world/order': order, '/api/world/send': send, '/api/world/eligibility': eligibility }
+const routes = { '/api/world/events': events, '/api/world/order': order, '/api/world/send': send, '/api/world/eligibility': eligibility, '/api/phoenix/funding': funding }
 const port = Number(process.env.PORT ?? 8787)
 
 createServer(async (req, res) => {

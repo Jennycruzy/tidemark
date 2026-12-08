@@ -205,3 +205,12 @@
   .tide .tide-read { margin-bottom: -36px; font-size: 24px; }
 }
 @media (max-width: 560px) { .hero .row { flex-wrap: nowrap; gap: 10px; } .hero .row .btn { padding: 12px 16px; font-size: 16px; white-space: nowrap; } }
+
+/* ---- the ticket line and the live funding rates ------------------------------------------ */
+.tide-ticket { margin-top: 16px; font-size: 17px; font-weight: 600; color: var(--heading); max-width: 40em; }
+.ticket-line { font-weight: 600; color: var(--heading); }
+.facts.rates { margin-top: 32px; max-width: 34em; }
+.watchline { margin: 0 0 22px; font-size: 14px; color: var(--muted); }
+.watchline .link { font-weight: 500; }
+.connect-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.connect-prompt p { flex: 1 1 100%; margin: 0; }

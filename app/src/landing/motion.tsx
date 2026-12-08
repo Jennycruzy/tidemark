@@ -1,20 +1,31 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { prefersReducedMotion } from '../water/clock'
 
-/** True once the element has entered view (and stays true). */
-export function useInView<T extends Element>(threshold = 0.35): [React.RefObject<T>, boolean] {
+/**
+ * How an entrance animation stands. Everything starts `shown`: the finished state, with the real numbers on the
+ * page, so nothing depends on a scroll to be readable. Only when the reader starts to scroll, and the element is
+ * still below the screen, does it step back to `waiting`; it plays (`entering`) as it comes into view.
+ */
+export type Entrance = 'shown' | 'waiting' | 'entering'
+
+export function useEntrance<T extends Element>(threshold = 0.35): [React.RefObject<T>, Entrance] {
   const ref = useRef<T>(null)
-  const [seen, setSeen] = useState(false)
+  const [phase, setPhase] = useState<Entrance>('shown')
   useEffect(() => {
-    if (seen || !ref.current) return
-    if (typeof IntersectionObserver === 'undefined') {
-      setSeen(true)
-      return
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return
+    const arm = () => {
+      const el = ref.current
+      if (el && el.getBoundingClientRect().top >= window.innerHeight) setPhase('waiting')
     }
+    window.addEventListener('scroll', arm, { once: true, passive: true })
+    return () => window.removeEventListener('scroll', arm)
+  }, [])
+  useEffect(() => {
+    if (phase !== 'waiting' || !ref.current) return
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
-          setSeen(true)
+          setPhase('entering')
           io.disconnect()
         }
       },
@@ -22,41 +33,45 @@ export function useInView<T extends Element>(threshold = 0.35): [React.RefObject
     )
     io.observe(ref.current)
     return () => io.disconnect()
-  }, [seen, threshold])
-  return [ref, seen]
+  }, [phase, threshold])
+  return [ref, phase]
 }
 
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 3)
 
 /**
- * A figure that counts up once when it first enters view. The final text is always in the layout
- * (invisible), so the width never changes and screen readers read the real number.
+ * A figure that shows its real value, and counts up to it when it scrolls into view. The final text is always
+ * in the layout (invisible), so the width never changes and screen readers read the real number.
  */
 export function CountUp({ value, format, ms = 1100 }: { value: number; format: (n: number) => string; ms?: number }) {
-  const [ref, seen] = useInView<HTMLSpanElement>(0.4)
+  const [ref, phase] = useEntrance<HTMLSpanElement>(0.4)
   const live = useRef<HTMLSpanElement>(null)
   useEffect(() => {
-    if (!seen || !live.current) return
-    if (prefersReducedMotion()) {
-      live.current.textContent = format(value)
+    const el = live.current
+    if (!el) return
+    if (phase !== 'entering') {
+      el.textContent = format(phase === 'waiting' ? 0 : value)
       return
     }
     let raf = 0
     const t0 = performance.now()
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / ms)
-      live.current!.textContent = format(value * easeOut(k))
+      el.textContent = format(value * easeOut(k))
       if (k < 1) raf = requestAnimationFrame(step)
-      else live.current!.textContent = format(value)
+      else el.textContent = format(value)
     }
     raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      el.textContent = format(value)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seen, value])
+  }, [phase, value])
   return (
     <span className="count num" ref={ref}>
       <span className="count-final">{format(value)}</span>
-      <span className="count-live" ref={live} aria-hidden="true">{format(0)}</span>
+      <span className="count-live" ref={live} aria-hidden="true">{format(value)}</span>
     </span>
   )
 }
@@ -73,9 +88,9 @@ export function WaveEdge({ into, flip = false }: { into: 'deep' | 'paper'; flip?
   )
 }
 
-/** The wallets sample: 59 marks that sort into the 35 that lost and the 24 that did not, then the sentence. */
+/** The wallets sample: 59 marks in two blocks, the 35 that lost and the 24 that did not, then the sentence. Scrolled into view, they sort themselves from a scatter. */
 export function BettorMarks({ total, lost, children }: { total: number; lost: number; children: ReactNode }) {
-  const [ref, seen] = useInView<HTMLDivElement>(0.5)
+  const [ref, phase] = useEntrance<HTMLDivElement>(0.5)
   const field = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = field.current
@@ -106,7 +121,7 @@ export function BettorMarks({ total, lost, children }: { total: number; lost: nu
     }
   })
   return (
-    <div className={`marks ${seen ? 'sorted' : ''}`} ref={ref}>
+    <div className={`marks ${phase === 'waiting' ? '' : 'sorted'}`} ref={ref}>
       <div className="marks-field" ref={field} role="img" aria-label={`${total} wallets with settled bets: ${lost} lost money overall and ${total - lost} did not.`}>
         {marks.map((m, k) => (
           <i

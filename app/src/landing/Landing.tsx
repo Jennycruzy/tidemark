@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { LineChart } from '../app/charts'
-import { DEMO_VIDEO_URL, MAINNET_TRANSACTIONS, PHOENIX_URL, REPO_URL, SOLFLARE_URL, WORLD_URL } from '../links'
-import { BETTORS, FUNDING, PROTECTIONS } from './data'
+import { DEMO_VIDEO_URL, MAINNET_TRANSACTIONS, PHOENIX_URL, REPO_URL, SOLFLARE_URL, WORLD_URL, solflareBrowseLink } from '../links'
+import { BETTORS, FUNDING, PROTECTIONS, TIME_STAKES } from './data'
+import { percent, stakesAtRate } from './live'
+import { useExampleMarket, useLiveRates } from './useLive'
 import { RESULTS_URL, SIX_YEAR_AVERAGE_PERCENT } from '../figures'
 import series from './fundingSeries.json'
 import Story from './Story'
@@ -12,6 +14,10 @@ const usd0 = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
 
 export default function Landing() {
   const points = series.points.map(([t, v]) => ({ t, v }))
+  const rates = useLiveRates()
+  const market = useExampleMarket()
+  const { stakes, live } = stakesAtRate(TIME_STAKES, rates, 1000)
+  const inSolflare = solflareBrowseLink(`${location.origin}/app`, location.origin)
   return (
     <div>
       <header className="wrap nav">
@@ -31,15 +37,16 @@ export default function Landing() {
           </div>
           <div className="hero-copy">
             <p className="lead">
-              Stake days, not dollars.<span className="lead-more"> Deposit once and it earns every hour. When you want a stake in a match, you stake time: “30 days on Arsenal”. You get about 30 days of your earnings now, to bet with. If you lose, your deposit is untouched.</span>
+              Stake days, not dollars.<span className="lead-more"> Deposit once and it earns every hour. When you want a stake in a match, you stake time: “30 days on Arsenal”. You get an advance on those 30 days of earnings now, to bet with. If you lose, your deposit is untouched.</span>
             </p>
             <div className="row">
               <Link className="btn" to="/app">Open the app</Link>
               <a className="btn ghost" href="#how">See how it works</a>
+              <a className="link" href={inSolflare}>Open in Solflare</a>
             </div>
           </div>
           <p className="hero-note source">Leave whenever you like. The most a stake can cost you is the advance you already spent.</p>
-          <TideGauge />
+          <TideGauge stakes={stakes} live={live} rates={rates} market={market} />
         </section>
 
         <WaveEdge into="deep" />
@@ -78,6 +85,12 @@ export default function Landing() {
                 <p className="source">Funding earned by a $1,000 deposit on Phoenix, in dollars, one point a day. Source: Phoenix hourly funding in the repository’s evidence folder.</p>
               </div>
             </div>
+            {rates && (rates.last30Days !== null || rates.last90Days !== null) && (
+              <ul className="facts rates">
+                {rates.last30Days !== null && <li><span>Phoenix paid SOL shorts, last 30 days</span><b className="num">{percent(rates.last30Days)} a year</b></li>}
+                {rates.last90Days !== null && <li><span>Phoenix paid SOL shorts, last 90 days</span><b className="num">{percent(rates.last90Days)} a year</b></li>}
+              </ul>
+            )}
             <p className="sub" style={{ marginTop: 32 }}>
               Six years of SOL funding, <a className="link" href={RESULTS_URL}>replayed</a> with Tidemark’s rule and its real switching costs: the hedge earned an average of {SIX_YEAR_AVERAGE_PERCENT}% a year, and it stepped aside into dollars whenever funding turned against it.
             </p>
@@ -85,7 +98,7 @@ export default function Landing() {
         </section>
 
         <WaveEdge into="deep" />
-        <Story />
+        <Story stake={stakes[1]} />
         <WaveEdge into="paper" />
 
         <section className="section" id="safe">
@@ -134,6 +147,7 @@ export default function Landing() {
             <p className="sub">Phoenix holds the deposit and pays the earnings. World is where the bets are placed and who pays the winnings. Solflare is the wallet we build for first.</p>
             <div className="row" style={{ marginTop: 32 }}>
               <Link className="btn" to="/app">Open the app</Link>
+              <a className="btn ghost" href={inSolflare}>Open in Solflare</a>
               <a className="btn ghost" href={REPO_URL}>Read the code on GitHub</a>
             </div>
           </div>

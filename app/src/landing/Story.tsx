@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { prefersReducedMotion, previewParam } from '../water/clock'
 import { storyAt, STORY } from '../water/tide'
 import WaterCanvas, { newScene, type WaterScene } from '../water/WaterCanvas'
-import { TIME_STAKES } from './data'
 import hourly from './hourly.json'
 
 const STEPS = [
@@ -14,14 +13,15 @@ const STEPS = [
 
 const HOURS = hourly.hours.length
 const EARNED = hourly.hours.map(([, v]) => v as number)
-const stake = TIME_STAKES[1]
 
 /**
  * One scene driven by scroll: the same water carries four states. The deposit pours in, hourly payments
  * raise the level, a stake draws it down and a ticket slides out, and the result either splashes into a
  * separate winnings glass or refills the water quietly.
  */
-export default function Story() {
+export default function Story({ stake }: { stake: { days: number; advance: number } }) {
+  const stakeRef = useRef(stake)
+  stakeRef.current = stake
   const outer = useRef<HTMLElement>(null)
   const scene = useRef<WaterScene>(newScene())
   const panel = useRef<HTMLDivElement>(null)
@@ -64,7 +64,7 @@ export default function Story() {
     const earned = EARNED.slice(0, st.dots).reduce((a, b) => a + b, 0)
     if (read.current) {
       read.current.style.transform = `translateY(${-(st.level * H).toFixed(1)}px)`
-      read.current.textContent = st.phase === 0 ? `$${Math.round(1000 * (st.level / STORY.markFrac)).toLocaleString('en-US')}` : `$${(1000 + earned - (st.mark !== null ? stake.advance * st.draw : 0)).toFixed(2)}`
+      read.current.textContent = st.phase === 0 ? `$${Math.round(1000 * (st.level / STORY.markFrac)).toLocaleString('en-US')}` : `$${(1000 + earned - (st.mark !== null ? stakeRef.current.advance * st.draw : 0)).toFixed(2)}`
     }
     if (mark.current) {
       mark.current.style.opacity = st.mark === null ? '0' : '1'
@@ -108,7 +108,7 @@ export default function Story() {
   }, [])
   useEffect(() => {
     canvasHost.current?.querySelector('canvas')?.dispatchEvent(new Event('water:redraw'))
-  }, [win])
+  }, [win, stake.advance])
 
   return (
     <section className="story scene-deep" id="how" ref={outer} data-phase="0">

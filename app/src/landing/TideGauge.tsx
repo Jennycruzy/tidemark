@@ -2,7 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { clockNow, prefersReducedMotion, previewParam } from '../water/clock'
 import { advanceSpring, fracFor, levelAtTime, sequenceAt, SEQ_END, ticks, windowFor, type SpringState } from '../water/tide'
 import WaterCanvas, { newScene, type WaterScene } from '../water/WaterCanvas'
+import type { WorldMarket } from '../data/types'
+import { outcomeName, ticketLine } from '../app/ticket'
 import { FUNDING, TIME_STAKES } from './data'
+import { percent, type LiveRates } from './live'
+import type { TimeStakeRow } from './results'
 
 const DEPOSIT = 1000
 const usd0 = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
@@ -13,11 +17,14 @@ const usd2 = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigit
  * stake's advance, carries the advance out to the chip, then refills it over the real median number of
  * days and settles at the mark. The gauge is zoomed around the mark so a few dollars can be seen; its
  * tick labels are real dollars.
+ *
+ * `stakes` are the example stakes to show: priced at Phoenix's last 30 days when `live`, otherwise the bundled
+ * replay rows. `market` is a live World market the advance is priced against, when one could be read.
  */
-export default function TideGauge() {
-  const [i, setI] = useState(1)
-  const s = TIME_STAKES[i]
-  const biggest = Math.max(...TIME_STAKES.map((t) => t.advance))
+export default function TideGauge({ stakes, live, rates, market }: { stakes: TimeStakeRow[]; live: boolean; rates: LiveRates | null; market: WorldMarket | null }) {
+  const [i, setI] = useState(stakes.length - 1)
+  const s = stakes[i]
+  const biggest = Math.max(...stakes.map((t) => t.advance))
   const win = useMemo(() => windowFor(DEPOSIT, biggest), [biggest])
   const markFrac = fracFor(DEPOSIT, win)
 
@@ -78,7 +85,7 @@ export default function TideGauge() {
     spring.current = { x: DEPOSIT, v: 0 }
     if (reduced.current) paint(DEPOSIT, 'settled', s.typicalRefill, 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [i])
+  }, [i, s.advance])
 
   const tick = (now: number, dt: number) => {
     if (reduced.current || started.current === null) return
@@ -97,6 +104,7 @@ export default function TideGauge() {
 
   const gaugeTicks = ticks(win, 7).filter((v) => fracFor(v, win) > 0.06 && fracFor(v, win) < 0.95)
   const afterDraw = DEPOSIT - s.advance
+  const ticket = market ? ticketLine(s.advance, market.yesPrice, outcomeName(market, 'yes'), usd0(DEPOSIT)) : null
 
   return (
     <div className="tide-wrap">
@@ -108,7 +116,7 @@ export default function TideGauge() {
       />
       <div className="tide-top">
         <div className="seg" role="group" aria-label="Days to stake">
-          {TIME_STAKES.map((t, n) => (
+          {stakes.map((t, n) => (
             <button key={t.days} aria-pressed={n === i} onClick={() => setI(n)}>
               {t.days} days
             </button>
@@ -139,7 +147,12 @@ export default function TideGauge() {
         <p className="tide-small">Usually refilled in <b className="num">{s.typicalRefill} days</b>. Slowest 1 in 10: <b className="num">{s.p90Refill} days</b>.</p>
       </div>
     </div>
-    <p className="tide-scale">With a $1,000 deposit on Phoenix, from the funding it really earned. The advance is what a {s.days}-day stake pays at the average funding rate from {FUNDING.from} to {FUNDING.to}. The longest refill was {s.longestRefill} days. The gauge is zoomed so a few dollars can be seen; its labels are real dollars.</p>
+    {ticket && <p className="tide-ticket">{ticket}</p>}
+    {live && rates?.last30Days != null ? (
+      <p className="tide-scale">With a $1,000 deposit on Phoenix. The advance is what a {s.days}-day stake pays now: half of what those days would earn at the rate Phoenix paid shorts over the last 30 days, {percent(rates.last30Days)} a year{rates.last90Days !== null ? ` (last 90 days: ${percent(rates.last90Days)} a year)` : ''}. Refill times are from the funding Phoenix really paid from {FUNDING.from} to {FUNDING.to}, when the same stake typically paid {usd2(TIME_STAKES[i].advance)}; the longest refill was {s.longestRefill} days.{ticket ? ' The market and its price are live from World.' : ''} The gauge is zoomed so a few dollars can be seen; its labels are real dollars.</p>
+    ) : (
+      <p className="tide-scale">With a $1,000 deposit on Phoenix, from the funding it really earned. The advance is what a {s.days}-day stake typically paid from {FUNDING.from} to {FUNDING.to}: half of what those days would earn at the rate the vault had recorded. The longest refill was {s.longestRefill} days.{ticket ? ' The market and its price are live from World.' : ''} The gauge is zoomed so a few dollars can be seen; its labels are real dollars.</p>
+    )}
     </div>
   )
 }
