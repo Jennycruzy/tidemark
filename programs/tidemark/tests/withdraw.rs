@@ -152,7 +152,10 @@ fn a_loss_on_the_short_is_paid_by_selling_sol_before_the_withdrawal() {
 #[test]
 fn a_loss_with_no_route_is_refused() {
     let mut env = hedged_after_a_rise(10 * SOL);
-    assert_error(withdraw(&mut env, 2 * SOL), TidemarkError::VenueDataInvalid);
+    let refused = withdraw(&mut env, 2 * SOL);
+    // The refusal says how much SOL the route must sell, so a caller can size it from a simulation.
+    assert!(format!("{refused:?}").contains("debt sale needs"), "the log names the sale: {:.600}", format!("{refused:?}"));
+    assert_error(refused, TidemarkError::VenueDataInvalid);
     assert_eq!(env.phoenix_sol(), 10 * SOL, "nothing moved");
     assert_eq!(env.position_lots(), -1000);
 }

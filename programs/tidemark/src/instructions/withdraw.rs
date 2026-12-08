@@ -104,7 +104,12 @@ pub fn settle_for_staying<'a>(
         let amounts = swap_amounts(debt, index, cfg.tick_size(), lot, cfg.tolerance_bps())
             .ok_or(TidemarkError::MathOverflow)?;
         require(amounts.amount_in <= available, TidemarkError::CollateralTooLowForDebt)?;
-        require(!tail.is_empty(), TidemarkError::VenueDataInvalid)?;
+        if tail.is_empty() {
+            // The route has to sell what the debt is after the close, which only the program knows exactly. Saying so lets
+            // the caller size the route from a simulation instead of guessing from the last reading.
+            pinocchio::log::sol_log(&alloc::format!("tidemark: debt sale needs {} lamports", amounts.amount_in));
+            return Err(TidemarkError::VenueDataInvalid.into());
+        }
         let venue_accounts = tail;
         venue::check_route(route, venue_accounts, cfg, authority.key())?;
         phx.swap_native_sell(

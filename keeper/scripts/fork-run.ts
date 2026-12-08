@@ -39,23 +39,6 @@ const DEPOSIT_SOL = Number(process.env.FORK_SOL ?? 1);
 const LAMPORTS = BigInt(Math.round(DEPOSIT_SOL * 1e9));
 const stateFile = process.env.FORK_STATE;
 
-function toAppConfig(b: Buffer): AppConfig {
-  const k = (at: number) => new PublicKey(b.subarray(at, at + 32));
-  const list = (at: number, n: number) => Array.from({ length: n }, (_, i) => k(at + 32 * i));
-  return {
-    quoteTokenProgram: new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"),
-    toleranceBps: b.readUInt16LE(C.TOLERANCE_BPS), bandBps: b.readUInt16LE(C.BAND_BPS), minDeposit: b.readBigUInt64LE(C.MIN_DEPOSIT),
-    tickSize: b.readBigUInt64LE(C.TICK_SIZE), lotsLamports: b.readBigUInt64LE(C.LOTS_LAMPORTS), quoteMint: k(C.QUOTE_MINT),
-    perpAssetMap: k(C.PERP_ASSET_MAP), orderbook: k(C.ORDERBOOK), spline: k(C.SPLINE), withdrawQueue: k(C.WITHDRAW_QUEUE), globalConfig: k(C.GLOBAL_CONFIG),
-    logAuthority: k(C.LOG_AUTHORITY), globalVault: k(C.GLOBAL_VAULT), nativeSolAuthority: k(C.NATIVE_SOL_AUTHORITY),
-    venues: list(C.VENUES, b[C.N_VENUES]), index: list(C.INDEX, b[C.N_INDEX]), buffer: list(C.BUFFER, b[C.N_BUFFER]),
-    assetId: Number(b.readBigUInt64LE(C.ASSET_ID)), haircutBps: b.readUInt16LE(C.HAIRCUT_BPS), maxStakeBps: b.readUInt16LE(C.MAX_STAKE_BPS),
-    minDays: b.readUInt16LE(C.MIN_DAYS), maxDays: b.readUInt16LE(C.MAX_DAYS), minReadings: b.readUInt16LE(C.MIN_READINGS), paused: b[C.PAUSED] !== 0,
-    fundingAgeMinutes: b.readUInt16LE(C.FUNDING_AGE_MINUTES), stopBps: b.readUInt16LE(C.STOP_BPS), minHealthBps: b.readUInt16LE(C.MIN_HEALTH_BPS),
-    reserveBps: b.readUInt16LE(C.RESERVE_BPS), pauseKey: k(C.PAUSE_KEY),
-  };
-}
-
 process.on("uncaughtException", async (e) => {
   console.error(e);
   await fork.rpc("surfnet_resumeClock").catch(() => {});
@@ -260,15 +243,7 @@ if (until < 4) process.exit(0);
 // ---- 4. open the vault, deposit, hedge --------------------------------------
 
 heading(4, `open_vault, deposit ${DEPOSIT_SOL} SOL, hedge`);
-// The app's own decoder only reads the older, four-venue config layout, so the settings
-// it needs are read here with the program's offsets (see the notes at the end).
-let app: AppConfig;
-try {
-  app = appConfig(configData);
-} catch (e) {
-  note("4", `the app's decodeConfig refuses the ${configData.length}-byte config (${String(e).slice(0, 60)}): its layout still has 4 route programs where the program has 8. The script builds the app's Config object from the program's layout instead.`);
-  app = toAppConfig(configData);
-}
+const app: AppConfig = appConfig(configData);
 await oracle("4", 1.0001);
 must(await fork.send("4", "create the vault's dollar token account and open_vault (app client, one transaction as the app sends it)", [createQuoteAccount(owner, authority, app.quoteMint, app.quoteTokenProgram), openVault(owner, app)], [keys.owner], { payer: keys.payer }));
 must(await fork.send("4", `deposit ${DEPOSIT_SOL} SOL (app client)`, [deposit(owner, app, LAMPORTS)], [keys.owner], { payer: keys.payer }));
@@ -293,7 +268,7 @@ heading(5, "observe hour by hour until the vault can stake, then stake 7 days");
 
 
 const PREMIUM = Number(process.env.FORK_PREMIUM ?? 1.0005);
-const appView = (data: Buffer) => appVault(data.subarray(0, 6864));
+const appView = (data: Buffer) => appVault(data);
 async function hour(label: string, premium = PREMIUM) {
   await fork.advance(3600);
     await oracle("5", premium);
@@ -306,7 +281,7 @@ async function hour(label: string, premium = PREMIUM) {
 async function routedSend(step: string, what: string, direction: "sell" | "buy", amount: bigint, make: (route: Awaited<ReturnType<typeof buildRoute>>) => TransactionInstruction[], signer: Keypair, payer: PublicKey, extraTables: string[] = []) {
   let last;
   for (let attempt = 1; attempt <= 12; attempt++) {
-    const built = await buildRoute({ direction, amount, vault: authority.toBase58(), payer: payer.toBase58(), pinned: app.venues.map((k) => k.toBase58()), slippageBps: Number(process.env.FORK_SLIP ?? 300) });
+    const built = await buildRoute({ direction, amount, vault: authority.toBase58(), payer: payer.toBase58(), pinned: app.venues.map((k) => k.toBase58()), slippageBps: Number(process.env.FORK_SLIP ?? 300), dexes: process.env.FORK_DEXES });
     if (!SCEN) await catchUp(step, Number((built.quote as any).contextSlot ?? 0));
     // Pools are copies taken when first used; copy them again now so they are as fresh as the quote. The vault's own accounts are left alone.
     const own = new Set([authority, associated(authority, new PublicKey(WSOL_MINT)), associated(authority, new PublicKey(USDC_MINT)), associated(authority, new PublicKey(cfg.quoteMint)), ...[WSOL_MINT, USDC_MINT, PHOENIX_USD_MINT]].map((k) => k.toString()));
@@ -320,6 +295,7 @@ async function routedSend(step: string, what: string, direction: "sell" | "buy",
     last = await fork.send(step, `${what}, attempt ${attempt} (${built.accounts.length} route accounts)`, make(built), [signer], { payer: signer, tables });
     if (last.ok) return { ...last, attempts: attempt, built };
     console.log(`  attempt ${attempt} failed: ${last.row.outcome}`);
+    if (process.env.FORK_DUMP) writeFileSync(`${process.env.FORK_DUMP}.${attempt}`, last.logs.join("\n"));
     console.log(last.logs.filter((l) => l.startsWith("Program log")).slice(-2).map((l) => `    ${l.slice(0, 220)}`).join("\n"));
   }
   throw new Error(`step failed after 12 routes: ${last!.row.outcome}`);
@@ -443,11 +419,10 @@ async function withdrawStep(step: string, what: string, lamports: bigint) {
   if (!sim.value.err) {
     result = must(await fork.send(step, what, plain, [keys.owner], { payer: keys.owner, tables: [table!] }));
   } else {
-    const m = await view("margin");
-    const a = await view("asset");
-    // the whole loss, realised or not, is a safe size: a route that sells a little more than the debt only leaves a little more dollars behind
-    const loss = BigInt(Math.max(0, -Number(m.readBigInt64LE(16)))) + BigInt(Math.max(0, -Number(a.readBigInt64LE(64))));
-    const sell = debtSaleLamports(loss, priceTicks(spot, app), app.tickSize, app.lotsLamports, app.toleranceBps);
+    // The program says how much SOL the debt takes once the short is closed; the route is sized from that.
+    const said = sim.value.logs?.map((l) => /debt sale needs (\d+) lamports/.exec(l)?.[1]).find(Boolean);
+    const sell = said ? BigInt(said) : 0n;
+    const loss = 0n;
     console.log(`  plain withdraw refused (${JSON.stringify(sim.value.err)}); loss to clear ${loss} quote lots, route sells ${sell} lamports`);
     if (!sell) throw new Error("cannot size the debt sale");
     result = await routedSend(step, `${what} (with a debt route)`, "sell", sell, (route) => [ownerQuote, ...route.setup.map(toIx), withdrawIx(owner, app, lamports, asRoute(route))], keys.owner, owner, [table!.key.toBase58()]);

@@ -270,6 +270,8 @@ export interface BuildRouteInput {
   pinned: string[];
   /** Slippage the aggregator is asked to protect, in basis points. */
   slippageBps?: number;
+  /** Venue names the aggregator may use, comma separated; unset lets it choose any. */
+  dexes?: string;
   apiUrl?: string;
   fetchFn?: typeof fetch;
 }
@@ -299,6 +301,7 @@ export async function buildRoute(input: BuildRouteInput): Promise<BuiltRoute> {
     onlyDirectRoutes: "true",
     maxAccounts: "30",
     swapMode: "ExactIn",
+    ...(input.dexes ? { dexes: input.dexes } : {}),
   });
   const quoteRes = await f(`${base}/quote?${q}`);
   if (!quoteRes.ok) throw new Error(`quote failed: ${quoteRes.status}`);
