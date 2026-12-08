@@ -4,6 +4,26 @@
 
 You bet what your deposit earns, never the deposit.
 
+Most people who bet on prediction markets lose money. We drew 150 wallets at random from everyone holding
+an open prediction position on Solana and read their last 90 days: of those with settled bets,
+**59% (35 of 59) lost money overall**, and together they were down **$16,284**
+([sample and script](evidence/bettors/results.md)).
+Larger studies find the same or worse: The Motley Fool counted about 313,000 Polymarket wallets across 210
+markets resolved in 2025 and found that
+[more than 82% lost money overall](https://www.fool.com/research/prediction-markets-vs-stock-market-returns/);
+the Roosevelt Institute puts retail losses on Kalshi at
+[$583.5 million](https://rooseveltinstitute.org/?p=22369) from July 2021 to May 2026.
+
+**Tidemark lets you bet without putting your money on the table.** You deposit SOL once. Tidemark's
+program keeps it on Phoenix as collateral with an equal short on SOL-PERP, so price moves cancel out and
+the deposit holds its dollar value, while Phoenix funding pays the short every hour. If funding turns
+against the short, the program moves the deposit into dollars on Phoenix and waits for it to turn back.
+When you want a
+stake in a match, you don't stake money. You stake **time**: "30 days on Argentina". The program pays you
+an advance on those 30 days of your deposit's earnings now, in SOL. You buy the World position with it and attach
+it to your stake. If it wins, World pays the winnings straight into your Tidemark vault. If it loses,
+nothing is taken from your deposit: the earnings that come in over the next weeks pay the advance back.
+
 [![tests](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml/badge.svg)](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml)
 [![live on Solana mainnet](https://img.shields.io/badge/live-Solana%20mainnet-1f6f54)](https://solscan.io/account/xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57)
 [![app](https://img.shields.io/badge/app-usetidemark.site-9fe870)](https://usetidemark.site)
@@ -46,27 +66,7 @@ No wallet, no install, no sign-up. Every link below opens something real.
   1 September to 7 December 2026; over six years of SOL funding the same rule earned 8.1% a year on average
   and the deposit never stood below its start.
 
-## Why it exists
-
-Most people who bet on prediction markets lose money. We drew 150 wallets at random from everyone holding
-an open prediction position on Solana and read their last 90 days: of those with settled bets,
-**59% (35 of 59) lost money overall**, and together they were down **$16,284**
-([sample and script](evidence/bettors/results.md)).
-Larger studies find the same or worse: The Motley Fool counted about 313,000 Polymarket wallets across 210
-markets resolved in 2025 and found that
-[more than 82% lost money overall](https://www.fool.com/research/prediction-markets-vs-stock-market-returns/);
-the Roosevelt Institute puts retail losses on Kalshi at
-[$583.5 million](https://rooseveltinstitute.org/?p=22369) from July 2021 to May 2026.
-
-**Tidemark lets you bet without putting your money on the table.** You deposit SOL once. Tidemark's
-program keeps it on Phoenix as collateral with an equal short on SOL-PERP, so price moves cancel out and
-the deposit holds its dollar value, while Phoenix funding pays the short every hour. If funding turns
-against the short, the program moves the deposit into dollars on Phoenix and waits for it to turn back.
-When you want a
-stake in a match, you don't stake money. You stake **time**: "30 days on Argentina". The program pays you
-an advance on those 30 days of your deposit's earnings now, in SOL. You buy the World position with it and attach
-it to your stake. If it wins, World pays the winnings straight into your Tidemark vault. If it loses,
-nothing is taken from your deposit: the earnings that come in over the next weeks pay the advance back.
+## How it earns, and who it is for
 
 A $1,000 hedged SOL deposit on Phoenix earned **$38.18** in funding from 1 September to 7 December
 2026 ([replay](evidence/funding/results.md)). That is the money a time-stake spends, and the only money it
