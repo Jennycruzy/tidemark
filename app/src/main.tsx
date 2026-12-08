@@ -1,4 +1,4 @@
-import { Buffer } from 'buffer'
+import './polyfill'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Landing from './landing/Landing'
@@ -9,7 +9,6 @@ import StakesPage from './app/StakesPage'
 import VaultPage from './app/VaultPage'
 import './styles.css'
 
-;(globalThis as { Buffer?: typeof Buffer }).Buffer ??= Buffer
 
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
