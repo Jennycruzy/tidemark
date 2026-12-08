@@ -126,7 +126,7 @@ The full loop of a time-stake has run on mainnet with real money, on World's hou
 | The market is decided; World burns the tokens and pays CASH into the vault | [`2FrMNxZS…`](https://solscan.io/tx/2FrMNxZSsGsq8zCw3GG1fiuyjmpjBg3NxuijUcWX4s4orbuDjj8MtiWRnAWDismpZyzLwVr7rKTAcXiw2xVKYdrf) |
 | `credit`, one second later, counts it as the stake's winnings | [`HLw8LCor…`](https://solscan.io/tx/HLw8LCorc2nxdWyf67Chg7dshMpAFBqCvGhL7i8Ger41NMoEJiPsN8pwfeentGbzFebD5V2P2j6sUWgTrkKELJz) |
 | `withdraw_winnings` pays the CASH to the owner | [`4ps5SKBd…`](https://solscan.io/tx/4ps5SKBdmkogaqyQpZTdvdSknKDAzMxS8vccbXjUXmMGLyLkLdsRf4SyUx1ak6euwFjHffw5Pam76W4ES8FsCFdP) |
-| A stake on the losing side, credited with nothing; the deposit is untouched | [`2banCoTr…`](https://solscan.io/tx/2banCoTrx4gkc8s3go25iNt7FC7SQqVj6MhkkZFPBx39oKxfZx6s7m4v5Wfua3T1oEQQpyPsiExoFHyjupgvmmLz) |
+| A stake on the losing side, credited with nothing; nothing more taken from the deposit | [`2banCoTr…`](https://solscan.io/tx/2banCoTrx4gkc8s3go25iNt7FC7SQqVj6MhkkZFPBx39oKxfZx6s7m4v5Wfua3T1oEQQpyPsiExoFHyjupgvmmLz) |
 | `withdraw` returns part of the deposit to its owner while the hedge stays on | [`3yfZG96C…`](https://solscan.io/tx/3yfZG96CPWW7f6YzJaBv8XoDFTEN8ov8nUK1GBtUCLQspnk7D7PSJ3DSdigCLVKY1SgS9byWF12Cnnkqo5KCb2ar) |
 
 The vault staked both sides of that market on purpose, to put a win and a loss on chain in the same hour.
@@ -195,8 +195,8 @@ python3 scripts/bettor_sample.py --cached    # the random bettor sample
 4. **Stake days.** `stake` takes one number from you, the days, and works out the advance itself: the
    lower of the vault's trailing 7-day and 3-day funding rate, times one half, times the days. It pays the
    advance to you in SOL and shrinks the short by the same SOL, so the short never exceeds what is held.
-   The total advanced and not yet paid back is capped at 5% of the deposit, and `stake` is refused while
-   the vault is not earning.
+   The total advanced and not yet paid back is capped at 5% of the deposit's value, and `stake` is refused
+   while the vault is not earning (its recent funding is not positive, or the hedge is off).
 5. **Bet on World.** Buy a YES or NO position on world.xyz and move the tokens into the vault's account.
    `attach` checks, from the account bytes alone, that the market is a real World market that settles in
    CASH and is still open, and links the position to your stake.
@@ -208,7 +208,7 @@ python3 scripts/bettor_sample.py --cached    # the random bettor sample
    advance: it comes out of your own vault and your own later earnings refill it, so if earnings run
    slower than the quote, the refill simply takes longer. Your deposit can always be withdrawn; `withdraw`
    sends it to you and nobody else. Withdrawn before the refill is done, it comes back less the part of the
-   advance not yet paid back, which the cap above keeps to 5% at most.
+   advance not yet paid back, which the cap above keeps to at most 5% of the deposit's value.
 8. **Step aside when funding turns.** `switch` turns the hedge off when the vault's own funding over the
    last 30 days is negative: it closes the short and sells the SOL for Phoenix dollars (PhUsd, redeemable
    1:1 for USDC), so the deposit keeps its dollar value while it waits. When the market's last 30 days are

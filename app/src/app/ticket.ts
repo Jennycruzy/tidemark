@@ -24,13 +24,13 @@ const dollars = (n: number) => `$${n.toLocaleString('en-US', Number.isInteger(n)
 export const cents = (price: number) => `${(Math.round(price * 1000) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 })}c`
 
 /**
- * The ticket in one line: "$11.81 buys 236 shares of Arsenal at 5c: pays $236 if it happens. Your $1,000 stays either way."
+ * The ticket in one line: "$11.81 buys 236 shares of Arsenal at 5c: pays $236 if it happens. Your $1,000 is never bet."
  * `deposit` is the deposit as the reader should see it ("$1,000"), or null when its value is not known.
  */
 export function ticketLine(advanceUsd: number | null, price: number | null, outcome: string, deposit: string | null, whose: 'your' | 'the' = 'your'): string | null {
   const t = ticketFor(advanceUsd, price)
   if (!t || advanceUsd === null) return null
-  const stays = deposit ? (whose === 'your' ? `Your ${deposit} stays either way.` : `The ${deposit} deposit stays either way.`) : whose === 'your' ? 'Your deposit stays either way.' : 'The deposit stays either way.'
+  const stays = deposit ? (whose === 'your' ? `Your ${deposit} is never bet.` : `The ${deposit} deposit is never bet.`) : whose === 'your' ? 'Your deposit is never bet.' : 'The deposit is never bet.'
   return `$${advanceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} buys ${plain(t.shares)} ${t.shares === 1 ? 'share' : 'shares'} of ${outcome} at ${cents(t.price)}: pays ${dollars(t.payout)} if it happens. ${stays}`
 }
 

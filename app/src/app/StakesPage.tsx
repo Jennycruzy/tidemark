@@ -131,8 +131,8 @@ export default function StakesPage() {
                     <td data-label="Result">
                       <span className={`pill ${p.result === 'won' ? 'on' : p.result === 'lost' ? 'lost' : ''}`}>{p.result === 'won' ? 'Won' : p.result === 'lost' ? 'Lost' : left === 'closed' || left === null ? 'Waiting for World’s result' : 'Open'}</span>
                       {p.result === null && left !== null && left !== 'closed' && <small>Closes in <b className="num">{left}</b></small>}
-                      {p.result === 'won' && <small>World would have paid <b className="num">{usdNumber(p.shares)}</b> into the vault, with the {usdNumber(p.depositUsd, 0)} deposit still there</small>}
-                      {p.result === 'lost' && <small>Nothing more taken. The {usdNumber(p.depositUsd, 0)} deposit stays{p.refillAt ? `, and earnings refill the advance by about ${date(p.refillAt)}` : ''}</small>}
+                      {p.result === 'won' && <small>World would have paid <b className="num">{usdNumber(p.shares)}</b> into the vault, and the {usdNumber(p.depositUsd, 0)} deposit was never bet</small>}
+                      {p.result === 'lost' && <small>Nothing more taken: the {usdNumber(p.depositUsd, 0)} deposit was never bet{p.refillAt ? `, and earnings refill the advance by about ${date(p.refillAt)}` : ''}</small>}
                     </td>
                   </tr>
                 )

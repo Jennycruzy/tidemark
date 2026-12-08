@@ -21,9 +21,9 @@ describe('the ticket', () => {
     expect(cents(1)).toBe('100c')
   })
   it('says it in one line', () => {
-    expect(ticketLine(11.81, 0.05, 'Arsenal', '$1,000')).toBe('$11.81 buys 236 shares of Arsenal at 5c: pays $236 if it happens. Your $1,000 stays either way.')
-    expect(ticketLine(0.31, 0.54, 'Arsenal', '$41.20', 'the')).toBe('$0.31 buys 0.57 shares of Arsenal at 54c: pays $0.57 if it happens. The $41.20 deposit stays either way.')
-    expect(ticketLine(0.5, 0.5, 'Arsenal', null)).toBe('$0.50 buys 1 share of Arsenal at 50c: pays $1 if it happens. Your deposit stays either way.')
+    expect(ticketLine(11.81, 0.05, 'Arsenal', '$1,000')).toBe('$11.81 buys 236 shares of Arsenal at 5c: pays $236 if it happens. Your $1,000 is never bet.')
+    expect(ticketLine(0.31, 0.54, 'Arsenal', '$41.20', 'the')).toBe('$0.31 buys 0.57 shares of Arsenal at 54c: pays $0.57 if it happens. The $41.20 deposit is never bet.')
+    expect(ticketLine(0.5, 0.5, 'Arsenal', null)).toBe('$0.50 buys 1 share of Arsenal at 50c: pays $1 if it happens. Your deposit is never bet.')
     expect(ticketLine(0.5, null, 'Arsenal', null)).toBeNull()
   })
   it('names the side', () => {

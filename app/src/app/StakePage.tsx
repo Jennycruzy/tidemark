@@ -174,7 +174,7 @@ export default function StakePage() {
               <li><span>{watching ? 'This vault would get now' : 'You get now'}</span><b>{advanceUsd !== null ? <Tween value={advanceUsd} format={usdNumber} /> : 'Not available yet'}</b></li>
               <li><span>In SOL, at today’s price</span><b>{existing ? sol(existing.stake.advanceLamports, 4) : quote.advanceLamports !== null ? `about ${sol(quote.advanceLamports, 4)}` : solUsd === null ? 'Price not available yet' : '—'}</b></li>
               <li><span>Earnings refill it by about</span><b>{!existing && quote.refillAt ? `${date(quote.refillAt)} (${quote.refillDays} ${quote.refillDays === 1 ? 'day' : 'days'})` : existing ? 'See My stakes' : '—'}</b></li>
-              <li><span>{watching ? 'The deposit' : 'Your deposit'}</span><b>untouched</b></li>
+              <li><span>{watching ? 'The deposit' : 'Your deposit'}</span><b>never bet</b></li>
             </ul>
             <p className="source">The program prices the advance from the lower of {watching ? 'the' : 'your'} vault’s weekly and three-day average earnings, then takes {100 - config.haircutBps / 100}% off for safety.{quote.room !== null ? ` Room left to advance: ${usd(quote.room)}.` : ''}</p>
           </div>
@@ -189,7 +189,7 @@ export default function StakePage() {
                 <li><span>{watching ? 'It spends' : 'You spend'}</span><b>{advanceUsd !== null ? usdNumber(advanceUsd) : '—'} from the advance</b></li>
                 <li><span>Price per share</span><b>{price !== null ? usdNumber(price) : 'Price not available yet'}</b></li>
                 <li><span>{watching ? 'It pays if it happens' : 'It pays if you win'}</span><b>{payout !== null ? `about ${usdNumber(payout)}` : 'Not available yet'}</b></li>
-                <li><span>{watching ? 'If it does not' : 'If you lose'}</span><b>{watching ? 'Nothing from the deposit' : 'Nothing from your deposit'}</b></li>
+                <li><span>{watching ? 'If it does not' : 'If you lose'}</span><b>Nothing more is taken</b></li>
               </ul>
               {watching ? (
                 <>
