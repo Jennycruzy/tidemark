@@ -42,6 +42,7 @@ No wallet, no install, no sign-up. Every link below opens something real.
 | A stake that won and one that lost, with every transaction | [usetidemark.site/app/stakes](https://usetidemark.site/app/stakes) | 10 seconds |
 | What a stake of your days would buy on World right now | [usetidemark.site/app/stake](https://usetidemark.site/app/stake) | 20 seconds |
 | Place a practice stake yourself: pick days and a live World market, no wallet and no money, settled by World's real result | [usetidemark.site/app/stake](https://usetidemark.site/app/stake) | 1 minute; a result in 15 minutes or less on the BTC market |
+| The app inside Solflare, wallet already connected | [Open in Solflare](https://solflare.com/ul/v1/browse/https%3A%2F%2Fusetidemark.site%2Fapp?ref=https%3A%2F%2Fusetidemark.site) | 10 seconds, on a phone with Solflare |
 | The winnings of a time-stake paid out to its owner, on chain | [`withdraw_winnings` on Solscan](https://solscan.io/tx/4ps5SKBdmkogaqyQpZTdvdSknKDAzMxS8vccbXjUXmMGLyLkLdsRf4SyUx1ak6euwFjHffw5Pam76W4ES8FsCFdP) | 10 seconds |
 | The program, deployed on mainnet | [`xwcaDqNy…ukg57` on Solscan](https://solscan.io/account/xwcaDqNyaGQaaHyGC1UMm1qw8k5RTTTJEPrUtoukg57) | 10 seconds |
 | The tests passing on the latest commit | [GitHub Actions](https://github.com/Jennycruzy/tidemark/actions/workflows/test.yml) | 10 seconds |
@@ -239,7 +240,7 @@ the same time.**
 - **Fast settlement keeps the loop short.** World's 5-, 15- and 60-minute markets were decided 1 to 7
   seconds after they closed in the mainnet markets we read.
 
-## Every Phoenix and World part Tidemark uses
+## Every Phoenix, World and Solflare part Tidemark uses
 
 | Part | What it does in Tidemark | Where |
 | --- | --- | --- |
@@ -255,6 +256,8 @@ the same time.**
 | World market accounts | `attach` checks authority, CASH settlement, YES/NO mints and decision slot | [`world.rs`](programs/tidemark/src/world.rs), [`attach.rs`](programs/tidemark/src/instructions/attach.rs) |
 | World Token-2022 outcome tokens | Held in the vault's own token account, one stake per mint | [`attach.rs`](programs/tidemark/src/instructions/attach.rs), [`tests/attach.rs`](programs/tidemark/tests/attach.rs) |
 | World auto-redemption and redemption value | `credit` counts the CASH World paid, capped by the market's redemption value | [`credit.rs`](programs/tidemark/src/instructions/credit.rs), [`tests/credit.rs`](programs/tidemark/tests/credit.rs) |
+| Solflare wallet adapter | Solflare is the wallet the app offers to connect; every deposit, stake and withdrawal is signed there | [`app/src/app/context.tsx`](app/src/app/context.tsx) |
+| Solflare browse deep link | "Open in Solflare" on the landing page opens the app in the wallet's own browser, already connected, on a phone | [`app/src/links.ts`](app/src/links.ts), [`app/src/links.test.ts`](app/src/links.test.ts) |
 
 ## Measured, not guessed
 
