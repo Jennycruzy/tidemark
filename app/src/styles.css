@@ -35,9 +35,10 @@ button, input, select { font: inherit; color: inherit; }
 .navlinks { display: flex; gap: 28px; align-items: center; font-weight: 500; }
 .navlinks a { text-decoration: none; }
 .navlinks a:hover { text-decoration: underline; }
-.hero { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); grid-template-areas: 'head tide' 'copy tide'; grid-template-rows: auto 1fr; column-gap: 56px; padding-top: 28px; padding-bottom: 72px; align-items: start; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); grid-template-areas: 'head tide' 'copy tide' 'note tide'; grid-template-rows: auto auto 1fr; column-gap: 56px; padding-top: 28px; padding-bottom: 72px; align-items: start; }
 .hero-head { grid-area: head; }
 .hero-copy { grid-area: copy; align-self: start; }
+.hero-note { grid-area: note; margin-top: 18px; font-size: 16px; align-self: start; max-width: 32em; }
 .hero .tide-wrap { grid-area: tide; }
 .hero h1 { font-size: var(--fs-display); color: var(--heading); line-height: 0.92; }
 .hero .lead { font-size: var(--fs-lead); margin: 24px 0 28px; max-width: 32em; }
@@ -158,7 +159,7 @@ button, input, select { font: inherit; color: inherit; }
 .preview { background: var(--ink); color: var(--paper); text-align: center; padding: 8px; font-size: 14px; }
 
 @media (max-width: 900px) {
-  .hero { grid-template-columns: 1fr; grid-template-areas: 'head' 'tide' 'copy'; }
+  .hero { grid-template-columns: 1fr; grid-template-areas: 'head' 'copy' 'tide' 'note'; }
   .example, .grid2, .protect { grid-template-columns: 1fr; }
   .hero { padding-top: 12px; padding-bottom: 56px; }
   .hero .lead { margin-top: 28px; }

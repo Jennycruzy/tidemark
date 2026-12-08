@@ -31,14 +31,14 @@ export default function Landing() {
           </div>
           <div className="hero-copy">
             <p className="lead">
-              Stake days, not dollars. Deposit once and it earns every hour. When you want a stake in a match, you stake time: “30 days on Arsenal”. You get about 30 days of your earnings now, to bet with. If you lose, your deposit is untouched.
+              Stake days, not dollars.<span className="lead-more"> Deposit once and it earns every hour. When you want a stake in a match, you stake time: “30 days on Arsenal”. You get about 30 days of your earnings now, to bet with. If you lose, your deposit is untouched.</span>
             </p>
             <div className="row">
               <Link className="btn" to="/app">Open the app</Link>
               <a className="btn ghost" href="#how">See how it works</a>
             </div>
-            <p className="source" style={{ marginTop: 18, fontSize: 16 }}>Leave whenever you like. The most a stake can cost you is the advance you already spent.</p>
           </div>
+          <p className="hero-note source">Leave whenever you like. The most a stake can cost you is the advance you already spent.</p>
           <TideGauge />
         </section>
 
